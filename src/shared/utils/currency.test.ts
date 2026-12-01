@@ -18,4 +18,25 @@ describe('currency symbols', () => {
     expect(withCurrencySymbol('0.00', 'USD')).toBe('$0.00');
     expect(withCurrencySymbol('12.00')).toBe('12.00');
   });
+
+  it.each([
+    ['SEK', 'kr'],
+    ['NOK', 'kr'],
+    ['DKK', 'kr'],
+    ['RUB', '₽'],
+    ['PLN', 'zł'],
+  ])('puts the symbol of %s after the amount', (code, symbol) => {
+    expect(withCurrencySymbol('100.00', code)).toBe(`100.00\u00a0${symbol}`);
+    expect(withCurrencySymbol('-75.00', code)).toBe(`-75.00\u00a0${symbol}`);
+    expect(currencySymbol(code)).toBe(symbol);
+  });
+
+  it('keeps a suffix currency after the amount when the device cannot format it', () => {
+    const format = jest.spyOn(Intl, 'NumberFormat').mockImplementation(() => {
+      throw new RangeError('unsupported');
+    });
+
+    expect(withCurrencySymbol('12.00', 'CZK')).toBe('12.00\u00a0CZK');
+    format.mockRestore();
+  });
 });
