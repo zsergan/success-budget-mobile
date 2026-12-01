@@ -89,6 +89,17 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       letterSpacing: 0.3,
       color: colors.muted,
     },
+    load: {
+      alignItems: 'center',
+      rowGap: scaleSpace(theme.spacing.md, layout),
+      paddingVertical: scaleSpace(theme.spacing.xxl, layout),
+    },
+    loadError: {
+      textAlign: 'center',
+      fontFamily: theme.fonts.medium,
+      fontSize: scaleFont(theme.fontSizes.bodySm, layout),
+      color: colors.danger,
+    },
     empty: {
       paddingVertical: scaleSpace(theme.spacing.xxl, layout),
       textAlign: 'center',

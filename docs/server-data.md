@@ -155,6 +155,12 @@ described in "Lifecycle".
   newly joined one can be assigned), at most once every 30 s per space. Stats follows through its revision and also
   restarts its own cycle when it is older than 30 s. Open details are read
   again on a return to the app; a form being edited keeps its draft.
+- **The space itself.** Its currency, name, role and member count are in
+  `Spaces`, which `refreshSpaceData` leaves alone: switching screens never
+  asks for it. `useSessionData` refetches it once on each return from the
+  background (never on `inactive` → `active` alone, nor before the app is
+  open); a device in constant use keeps its cached currency until then. A
+  failed refetch keeps the list, and an open transaction keeps its draft.
 - **Invitation emails.** Members asks for the roster again every 5 s
   while an invitation's email is `queued` or `sending` and the screen is
   in focus, for at most 2 minutes after the screen comes into focus or the

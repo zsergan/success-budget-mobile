@@ -339,8 +339,11 @@ const renderFlow = (spaceType?: SpaceType) => {
 
 // Keeps the record's cache entry, as an open screen would, so a failed read could fall back on it.
 // The spaces as the signed-in app holds them, so the flow knows the active space's type.
-const withSpaces = (store: ReturnType<typeof createAppStore>, type: SpaceType) => {
-  const currency = { id: 1, code: 'USD', name: 'US Dollar' };
+const withSpaces = (
+  store: ReturnType<typeof createAppStore>,
+  type: SpaceType,
+  currency = { id: 1, code: 'USD', name: 'US Dollar' },
+) => {
   const space = (id: number, spaceType: SpaceType): Space => ({
     id,
     name: `Space ${id}`,
@@ -443,6 +446,23 @@ describe('TransactionFlowSheet', () => {
     expect(screen.getByLabelText('Amount').props.value).toBe('12');
     expect(selectTransactionFlow(store.getState())?.draft).toMatchObject({ amount: '12' });
     expect(screen.getByText('Save expense')).toHaveStyle({ color: colorThemes.dark.colors.onAccent });
+  });
+
+  it('keeps the draft as typed when the owner changes the space currency elsewhere', async () => {
+    const { store, open, flow } = renderFlow(SpaceType.GROUP);
+
+    open();
+    await settle();
+    fillExpense();
+    const before = flow();
+
+    await act(async () => withSpaces(store, SpaceType.GROUP, { id: 2, code: 'EUR', name: 'Euro' }));
+    await settle();
+
+    expect(screen.getByText('€')).toBeTruthy();
+    expect(screen.getByLabelText('Amount').props.value).toBe('12');
+    expect(flow()).toEqual(before);
+    expect(routeNames()).toEqual(WITH_EDITOR);
   });
 
   it('opens one editor screen, never the sheet, and keeps it when asked to open again', async () => {
