@@ -1,14 +1,16 @@
-import { ActivityIndicator, TouchableOpacity, View } from 'react-native';
+import { useRef } from 'react';
+import type { ScrollView } from 'react-native';
+import { ActivityIndicator, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 
 import type { LimitModel } from '@api/models';
 import { BottomSheetModal as BottomModal, EmptyState, FrameScrollView, Icon, ScreenFrame } from '@components';
-import { useConfirmAction, useSpaceRefresh, useTheme, useThemedStyles } from '@hooks';
+import { useConfirmAction, useScreenRefresh, useSpaceRefresh, useTheme, useThemedStyles } from '@hooks';
 import { getLoadState } from '@redux/api/loadState';
 import { useAppSelector, useSpaceArg } from '@redux/hooks';
 import { useGetLimitsQuery } from '@redux/state/limit/api';
 import { EMPTY_LIMITS } from '@redux/state/limit/selectors';
 import { selectCurrentSpaceCurrencyCode } from '@redux/state/space/selectors';
-import LimitEditorSheet, { LIMIT_EDITOR_SNAP_POINT } from './components/LimitEditor/LimitEditorSheet';
+import LimitEditorSheet from './components/LimitEditor/LimitEditorSheet';
 import DeleteLimitDialog from './components/DeleteLimitDialog/DeleteLimitDialog';
 import TotalLimitCard from './components/TotalLimitCard/TotalLimitCard';
 import OverAllocationBanner from './components/OverAllocationBanner/OverAllocationBanner';
@@ -19,12 +21,18 @@ import useLimitEditor from './hooks/useLimitEditor';
 
 import createStyles from './style';
 
+// The part of the screen left above the editor, which fills the rest: with no room to rise, the keyboard only shrinks it.
+const EDITOR_TOP_GAP = 0.06;
+
 const LimitsScreen = () => {
   const { colors } = useTheme().colorTheme;
   const styles = useThemedStyles(createStyles);
+  const { height: windowHeight } = useWindowDimensions();
   useSpaceRefresh();
   const limitsQuery = useGetLimitsQuery(useSpaceArg());
   const { currentData, refetch } = limitsQuery;
+  const scrollRef = useRef<ScrollView>(null);
+  const screenRefresh = useScreenRefresh({ scrollRef, refresh: refetch, isBusy: limitsQuery.isFetching });
   const { isLoading, hasError } = getLoadState(limitsQuery);
   const { total, categoryLimits, overAllocation } = currentData ?? EMPTY_LIMITS;
   const currencyCode = useAppSelector(selectCurrentSpaceCurrencyCode);
@@ -36,7 +44,7 @@ const LimitsScreen = () => {
 
   return (
     <>
-      <BottomModal ref={editorRef} snapPoint={LIMIT_EDITOR_SNAP_POINT}>
+      <BottomModal ref={editorRef} fillContent snapPoint="100%" topInset={windowHeight * EDITOR_TOP_GAP}>
         <LimitEditorSheet
           key={editorKey}
           limit={editorTarget.limit}
@@ -48,7 +56,7 @@ const LimitsScreen = () => {
       <DeleteLimitDialog deletion={limitDeletion} currencyCode={currencyCode} />
 
       <ScreenFrame edges={['top', 'left', 'right']} blurredStatusBar>
-        <FrameScrollView style={styles.body} showsVerticalScrollIndicator={false}>
+        <FrameScrollView ref={scrollRef} {...screenRefresh} style={styles.body} showsVerticalScrollIndicator={false}>
           <LimitsHeader />
 
           <View style={styles.container}>

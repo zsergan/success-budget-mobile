@@ -1,9 +1,10 @@
+import { useRef } from 'react';
 import { ActivityIndicator, FlatList, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import DraggableFlatList from 'react-native-draggable-flatlist';
 
 import { BottomSheetModal as BottomModal, CategoryEditorSheet, EmptyState, Icon } from '@components';
-import { useConfirmAction, useSpaceRefresh, useTheme, useThemedStyles } from '@hooks';
+import { useConfirmAction, useScreenRefresh, useSpaceRefresh, useTheme, useThemedStyles } from '@hooks';
 import type { CategoryModel } from '@api/models';
 import type { RootStackScreenProps } from '@shared/types';
 import type { ScreenNames } from '@shared/enums';
@@ -43,6 +44,7 @@ const CategoriesScreen = ({ navigation }: Props) => {
     isLoading,
     hasError,
     retry,
+    isRefreshing,
     handleReorder,
     handleRestore,
     defaultTransactionType,
@@ -51,6 +53,13 @@ const CategoriesScreen = ({ navigation }: Props) => {
   const { editorRef, editingCategory, openCreate, openEdit } = useCategoryEditor();
 
   const isManual = sortMode === 'manual' && segment !== 'archived';
+  const listRef = useRef<FlatList<CategoryModel>>(null);
+  const { refreshControl } = useScreenRefresh({ scrollRef: listRef, refresh: retry, isBusy: isRefreshing });
+
+  // Inside the list, so an empty result can be pulled to refresh too.
+  const isEmpty = list.length === 0;
+  const contentStyle = isEmpty ? styles.emptyContent : styles.listContent;
+  const emptyState = <CategoriesEmptyState segment={segment} isSearching={isSearching} />;
 
   const handleRequestDelete = (category: CategoryModel) => {
     editorRef.current?.dismiss();
@@ -146,12 +155,12 @@ const CategoriesScreen = ({ navigation }: Props) => {
             actionLabel="Retry"
             onActionPress={retry}
           />
-        ) : list.length === 0 ? (
-          <CategoriesEmptyState segment={segment} isSearching={isSearching} />
         ) : isManual ? (
           <DraggableFlatList
+            refreshControl={refreshControl}
             style={styles.body}
-            contentContainerStyle={styles.listContent}
+            contentContainerStyle={contentStyle}
+            ListEmptyComponent={emptyState}
             data={list}
             keyExtractor={(category) => String(category.id)}
             onDragEnd={({ data }) => handleReorder(data)}
@@ -161,8 +170,11 @@ const CategoriesScreen = ({ navigation }: Props) => {
           />
         ) : (
           <FlatList
+            ref={listRef}
+            refreshControl={refreshControl}
             style={styles.body}
-            contentContainerStyle={styles.listContent}
+            contentContainerStyle={contentStyle}
+            ListEmptyComponent={emptyState}
             data={list}
             keyExtractor={(category) => String(category.id)}
             showsVerticalScrollIndicator={false}
@@ -174,7 +186,7 @@ const CategoriesScreen = ({ navigation }: Props) => {
               )
             }
             ListFooterComponent={
-              segment === 'archived' ? (
+              segment === 'archived' && !isEmpty ? (
                 <View style={styles.archiveFootnoteRow}>
                   <Icon name="refresh" size={13} color={colors.muted} strokeWidth={1.9} />
                   <Text style={styles.archiveFootnoteText}>{ARCHIVE_FOOTNOTE}</Text>

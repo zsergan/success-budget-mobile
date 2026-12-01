@@ -38,6 +38,11 @@ interface Props {
    * around an inner scroll view, which the library's dynamic sizing would size to that scroll view alone.
    */
   fitContent?: boolean;
+  /**
+   * With a fixed snap point: give the content exactly the sheet's visible height, less the keyboard while one of its
+   * BottomSheetTextInputs is focused. Without it the content is as tall as it is, unbounded by the sheet.
+   */
+  fillContent?: boolean;
   /** Shows the drag handle above the content. Defaults to fitContent. */
   showHandle?: boolean;
   /** Fixed snap point when neither sizing is set. Defaults to '85%'. */
@@ -63,6 +68,7 @@ const CustomBottomSheetModal = forwardRef<Ref, Props>(function CustomBottomSheet
     onDismiss,
     dynamicSizing = false,
     fitContent = false,
+    fillContent = false,
     showHandle = fitContent,
     snapPoint = '85%',
     topInset,
@@ -174,6 +180,8 @@ const CustomBottomSheetModal = forwardRef<Ref, Props>(function CustomBottomSheet
           >
             {children}
           </View>
+        ) : fillContent ? (
+          <View style={styles.filledContent}>{children}</View>
         ) : (
           <BottomSheetView style={styles.contentContainer}>{children}</BottomSheetView>
         )}

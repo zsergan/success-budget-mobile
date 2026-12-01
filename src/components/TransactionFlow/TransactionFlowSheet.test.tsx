@@ -529,6 +529,26 @@ describe('TransactionFlowSheet', () => {
     expect(routeNames()).toEqual(WITH_EDITOR);
   });
 
+  it('takes the back swipe only while nothing is entered, keyboard up or not', async () => {
+    const swipeEnabled = () =>
+      (navigationRef.getCurrentOptions() as { gestureEnabled?: boolean } | undefined)?.gestureEnabled;
+
+    const { open } = renderFlow();
+    open();
+    await settle();
+    expect(swipeEnabled()).toBe(true);
+
+    fireEvent.changeText(screen.getByLabelText('Amount'), '12');
+    expect(swipeEnabled()).toBe(false);
+
+    fireEvent.press(screen.getByLabelText('Back'));
+    expect(asked()).toEqual(['Discard transaction?']);
+    answer('Keep editing');
+
+    fireEvent.changeText(screen.getByLabelText('Amount'), '');
+    expect(swipeEnabled()).toBe(true);
+  });
+
   it('opens one confirmation at a time, whichever way it is asked for', async () => {
     const { open, flow } = renderFlow();
     open();
@@ -2435,23 +2455,66 @@ describe('TransactionFlowSheet', () => {
     expect(routeNames()).toEqual(HOME_ONLY);
   });
 
-  it('explains a typed or pasted amount that is not one and keeps it as entered', async () => {
+  it('takes an amount only as a whole, typed or pasted, and shows its thousands apart', async () => {
     const { open, flow } = renderFlow();
 
     open();
     await settle();
     fireEvent.press(screen.getByText('Food'));
+    fireEvent.changeText(screen.getByLabelText('Amount'), '12.34');
     fireEvent.changeText(screen.getByLabelText('Amount'), '12.345');
 
-    expect(screen.getByText('Use at most two decimal places')).toBeTruthy();
-    expect(screen.getByText('Save expense')).toBeDisabled();
-    expect(flow()?.draft?.amount).toBe('12.345');
+    expect(flow()?.draft?.amount).toBe('12.34');
+    expect(screen.getByLabelText('Amount').props.value).toBe('12.34');
+    expect(screen.queryByText('Use at most two decimal places')).toBeNull();
 
     fireEvent.changeText(screen.getByLabelText('Amount'), '1 234,50');
 
-    expect(screen.queryByText('Use at most two decimal places')).toBeNull();
+    expect(flow()?.draft?.amount).toBe('1234.50');
+    expect(screen.getByLabelText('Amount').props.value).toBe('1 234.50');
     expect(screen.getByText('Save expense')).toBeEnabled();
     expect(screen.getByText('−', { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it.each(['1,234.50', '1.234,50', '1 234,50', '1234.50'])('creates with the value of a pasted %j', async (pasted) => {
+    const { open } = renderFlow();
+
+    open();
+    await settle();
+    fireEvent.press(screen.getByText('Food'));
+    fireEvent.changeText(screen.getByLabelText('Amount'), pasted);
+    fireEvent.press(screen.getByText('Save expense'));
+    await settle();
+
+    const [post] = mockedRequest.mock.calls.filter(([config]) => config.method === 'POST');
+    expect(post[0]).toMatchObject({ url: '/spaces/1/transactions', data: { amount: '1234.50' } });
+  });
+
+  it('updates with the value of a pasted amount', async () => {
+    const { openDetails } = renderFlow();
+
+    openDetails();
+    await settle();
+    fireEvent.press(screen.getByText('Edit'));
+    fireEvent.changeText(screen.getByLabelText('Amount'), '1,234.50');
+    fireEvent.press(screen.getByText('Save changes'));
+    await settle();
+
+    const [patch] = mockedRequest.mock.calls.filter(([config]) => config.method === 'PATCH');
+    expect(patch[0]).toMatchObject({ url: '/spaces/1/transactions/tx-1', data: { amount: '1234.50' } });
+  });
+
+  it('leaves the draft alone when what is pasted over its amount is none', async () => {
+    const { open, flow } = renderFlow();
+
+    open();
+    await settle();
+    fillExpense();
+    const before = flow();
+    fireEvent.changeText(screen.getByLabelText('Amount'), '$1,234.567');
+
+    expect(flow()).toBe(before);
+    expect(screen.getByLabelText('Amount').props.value).toBe('12');
   });
 
   it('searches a long list of categories and says when nothing matches', async () => {
@@ -2607,8 +2670,8 @@ describe('TransactionFlowSheet', () => {
     const lastPatch = () => mockedRequest.mock.calls.filter(([config]) => config.method === 'PATCH').at(-1)?.[0];
 
     it.each([
-      [SpaceType.GROUP, 'New expense', { kind: 'space' }],
-      [SpaceType.GROUP, 'New income', { kind: 'space' }],
+      [SpaceType.GROUP, 'New expense', { kind: 'member', userId: 1 }],
+      [SpaceType.GROUP, 'New income', { kind: 'member', userId: 1 }],
       [SpaceType.PERSONAL, 'New expense', { kind: 'member', userId: 1 }],
       [SpaceType.PERSONAL, 'New income', { kind: 'member', userId: 1 }],
     ])('starts a new transaction in a %s space (%s) on its default', async (spaceType, action, assignment) => {
@@ -2621,16 +2684,16 @@ describe('TransactionFlowSheet', () => {
       expect(flow()?.draft?.assignment).toEqual(assignment);
     });
 
-    it('starts on the whole space, listed first, in a group space with only the user', async () => {
+    it('starts on the user, with the whole space listed first, in a group space with only the user', async () => {
       membersResponse = [memberRow(1, 'Anna')];
       const { flow } = renderFlow(SpaceType.GROUP);
 
       fireEvent.press(screen.getByText('New expense'));
       await settle();
 
-      expect(flow()?.draft?.assignment).toEqual({ kind: 'space' });
-      expect(screen.queryByText('Tap to assign to Whole space or No member assigned')).toBeNull();
-      expect(screen.getByRole('button', { name: 'Whole space' }).props.accessibilityState).toMatchObject({
+      expect(flow()?.draft?.assignment).toEqual({ kind: 'member', userId: 1 });
+      fireEvent.press(screen.getByText('Tap to assign to Whole space or No member assigned'));
+      expect(screen.getByRole('button', { name: 'You (Anna)' }).props.accessibilityState).toMatchObject({
         selected: true,
       });
       const chips = screen.getAllByRole('button', { name: /^(Whole space|You \(Anna\)|No member assigned)$/ });
@@ -2667,7 +2730,7 @@ describe('TransactionFlowSheet', () => {
       fireEvent.press(screen.getByText('New expense'));
       await settle();
       fireEvent.press(screen.getByText('Income'));
-      expect(flow()?.draft?.assignment).toEqual({ kind: 'space' });
+      expect(flow()?.draft?.assignment).toEqual({ kind: 'member', userId: 1 });
 
       fireEvent.press(screen.getByRole('button', { name: 'Lena' }));
       fireEvent.press(screen.getByText('Expense'));
@@ -2675,7 +2738,7 @@ describe('TransactionFlowSheet', () => {
     });
 
     it.each([
-      [SpaceType.GROUP, { kind: 'space' }],
+      [SpaceType.GROUP, { kind: 'member', userId: 1 }],
       [SpaceType.PERSONAL, { kind: 'member', userId: 1 }],
     ])('starts another in a %s space on its default once the last member has left', async (spaceType, fallback) => {
       membersResponse = team;

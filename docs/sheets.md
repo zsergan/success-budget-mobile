@@ -36,7 +36,9 @@ Pick the sizing by the shape of the content:
   (absolutely, capped by the screen): inside the library's container its
   height followed the snap point measured from it, and a first opening
   grew about 20 pt a frame before it settled.
-- Neither: a fixed `snapPoint`.
+- Neither: a fixed `snapPoint`. The library lays its content out apart from
+  the sheet's height, so it can run past the screen; `fillContent` bounds it
+  to what is visible, above the keyboard too (the limit editor).
 
 Every sheet opens and closes with `SHEET_ANIMATION`: 250 ms, cubic
 ease-out, no bounce. Don't pass other timings from a screen. With Reduce
@@ -87,9 +89,14 @@ do: it dismisses the keyboard and shows the sheet once it has gone.
   still creates the category but changes neither the draft, the stack nor
   a sheet opened since.
 - Every way out of the editor (header Back, Android Back, the back swipe)
-  is held by `usePreventRemove` and asks the flow (`useFlowClose`), so it
-  never leaves a draft behind or closes during a write. With the category
-  sheet open, Back closes that sheet alone and its screen stays.
+  goes through the flow (`useFlowClose`), so it never leaves a draft
+  behind or closes during a write. iOS cannot hold a back swipe, it snaps
+  the screen back after it has gone, so while there is something to ask
+  (changes, an open save, a write, the date picker, a sheet or
+  confirmation over the form) the swipe is off and `usePreventRemove`
+  sends Back to the flow. An untouched form leaves with the swipe and
+  closes its flow on `beforeRemove`. With the category sheet open, Back
+  closes that sheet alone and its screen stays.
 - A result that ends the flow from the editor (a delete, a create found
   deleted) is a toast handed to the next screen with `showAfterNavigation`,
   before the flow ends.

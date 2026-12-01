@@ -100,6 +100,10 @@ const createStyles = ({ colors, elevation }: ColorTheme, layout: Layout) =>
       paddingBottom: scaleSpace(120, layout),
       rowGap: scaleSpace(theme.spacing.sm, layout) + 2,
     },
+    emptyContent: {
+      flexGrow: 1,
+      paddingBottom: scaleSpace(120, layout),
+    },
     archiveFootnoteRow: {
       marginTop: scaleSpace(theme.spacing.sm, layout),
       flexDirection: 'row',

@@ -14,6 +14,9 @@ const createStyles = ({ colors }: ColorTheme) =>
       left: 0,
       right: 0,
     },
+    filledContent: {
+      flex: 1,
+    },
     background: {
       borderRadius: 28,
       backgroundColor: colors.elevated,
