@@ -20,8 +20,8 @@ use it, and nothing converts between currencies. Redux Toolkit + RTK Query, Reac
 - While implementing, run the checks relevant to what you touched (e.g.
   the affected test files, `npm run typecheck`).
 - Before calling the whole task finished, run `npm run typecheck`,
-  `npm run lint` and `npm test`; CI runs the same on every push/PR to
-  `main`.
+  `npm run lint` and `npm test`; CI runs the same on every push to
+  `main` and every PR, whatever its base.
 - `npm run lint:fix` for auto-fixable lint and Prettier issues.
 - `npm start` (or `ios`/`android`/`web`) to run the app; backend
   environment setup is in `README.md`.

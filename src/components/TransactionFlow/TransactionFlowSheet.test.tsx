@@ -389,6 +389,8 @@ const answer = (label: string) => fireEvent.press(confirmation().getByRole('butt
 const pressFlowDelete = () => fireEvent.press(screen.getAllByText('Delete transaction')[0]);
 
 beforeEach(() => {
+  // Every settle() moves the clock on by a minute or so; from noon no test gets to midnight and a new today.
+  jest.setSystemTime(new Date().setHours(12, 0, 0, 0));
   jest.clearAllMocks();
   mockToasts.clear();
   mockCategorySheet.holdDismiss = false;

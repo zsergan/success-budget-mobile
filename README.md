@@ -56,8 +56,8 @@ migrate to the strict API before that compatibility option is removed.
 | `npm run typecheck` | Type-check the project with `tsc` |
 | `npm test`          | Run the test suite with Jest      |
 
-Linting, type-checking and tests also run in CI on every push/PR to `main`
-(see [`.github/workflows/ci.yml`](./.github/workflows/ci.yml)). A `pre-commit`
+Linting, type-checking and tests also run in CI on every push to `main`
+and every PR, whatever its base (see [`.github/workflows/ci.yml`](./.github/workflows/ci.yml)). A `pre-commit`
 hook (Husky + lint-staged) runs ESLint on staged files before each commit.
 
 ## Backend
