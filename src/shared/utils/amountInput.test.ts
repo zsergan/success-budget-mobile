@@ -54,6 +54,7 @@ describe('readAmountInput', () => {
     ['12 3,45', '12 345', '123.45'],
     ['1 234 567.', '1 234 567', '1234567.'],
     ['51 234', '1 234', '51234'],
+    ['1 99.5', '1 234.50', '199.5'],
     ['', '1 234', ''],
   ])('reads %j edited from %j as %s', (text, before, expected) => {
     expect(readAmountInput(text, [before])).toBe(expected);
@@ -66,6 +67,11 @@ describe('readAmountInput', () => {
     ['12.5.', '12.5'],
     ['1 234 ,50', '1 234'],
     ['5 0', '5'],
+    // A double tap selects only "234.50", and the paste goes next to the "1".
+    ['1 1.234,50', '1 234.50'],
+    ['1 1,234.50', '1 234.50'],
+    ['1 1.234.567', '1 234.50'],
+    ['1 1 234,50', '1 234.50'],
     ['1 2 50', '1 234.50'],
   ])('refuses %j edited from %j', (text, before) => {
     expect(readAmountInput(text, [before])).toBeNull();

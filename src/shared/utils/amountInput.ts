@@ -41,8 +41,10 @@ const readWhole = (text: string) => {
   return parts.fraction || /[.,]$/.test(amount) ? `${whole}.${parts.fraction}` : whole;
 };
 
+const TYPED = /^\d*[.,]?\d*$/;
+
 // An edit leaves the spaces of the text it was made in out of place: without them, "1 2345" is one digit more than
-// "1 234". The spaces of what was put in stay, to be checked.
+// "1 234". Null when what was put in has groups of its own: a formatted amount never joins the digits around it.
 const dropShownSpaces = (text: string, before: string) => {
   const shared = Math.min(text.length, before.length);
   let start = 0;
@@ -50,17 +52,17 @@ const dropShownSpaces = (text: string, before: string) => {
   let end = 0;
   while (end < shared - start && text[text.length - 1 - end] === before[before.length - 1 - end]) end += 1;
 
-  const drop = (part: string) => part.replace(/ /g, '');
-  const tail = text.length - end;
+  const plain = text.replace(/ /g, '');
+  const isPlainEdit = !/\s/.test(text.slice(start, text.length - end)) && TYPED.test(plain);
 
-  return drop(text.slice(0, start)) + text.slice(start, tail) + drop(text.slice(tail));
+  return isPlainEdit ? plain : null;
 };
 
 // The plain amount ("1234.5", "0." while typing) in what the field now holds, or null for what is none; never cut or
 // rounded into another amount. `before` is what the field may have held just before the edit.
 export const readAmountInput = (text: string, before: string[] = []): string | null =>
   [text, ...before.map((shown) => dropShownSpaces(text, shown))].reduce<string | null>(
-    (found, candidate) => found ?? readWhole(candidate),
+    (found, candidate) => found ?? (candidate === null ? null : readWhole(candidate)),
     null,
   );
 
