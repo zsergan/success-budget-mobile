@@ -86,14 +86,37 @@ describe('AmountField', () => {
     expect(amountInputHeight(2)).toBeGreaterThan(amountInputHeight(1));
   });
 
-  it('passes on only digits and one decimal point, with no sign in it', () => {
+  it.each([
+    ['1,234.50', '1234.50'],
+    ['1.234,50', '1234.50'],
+    ['1.234.567', '1234567'],
+    ['1 234,50', '1234.50'],
+    ['1234.50', '1234.50'],
+    ['12,5', '12.5'],
+    ['.', '0.'],
+    ['', ''],
+  ])('passes a pasted or typed %j on as %j', (text, expected) => {
     const onChange = jest.fn();
-    render(field({ onChange }));
+    render(field({ value: '7', onChange }));
 
-    fireEvent.changeText(screen.getByLabelText('Amount'), ' 1 234,5x6 ');
+    fireEvent.changeText(screen.getByLabelText('Amount'), text);
 
-    expect(onChange).toHaveBeenCalledWith('1234.56');
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith(expected);
   });
+
+  it.each(['$1,234.567', '1,234', '12.345', '1.2.3', '12 50', ' 1 234,5x6 ', '-5'])(
+    'keeps the amount it had when %j is pasted over it',
+    (text) => {
+      const onChange = jest.fn();
+      render(field({ value: '7', onChange }));
+
+      fireEvent.changeText(screen.getByLabelText('Amount'), text);
+
+      expect(onChange).not.toHaveBeenCalled();
+      expect(screen.getByLabelText('Amount').props.value).toBe('7');
+    },
+  );
 
   it('shows the thousands apart', () => {
     render(field({ value: '1234567.5' }));

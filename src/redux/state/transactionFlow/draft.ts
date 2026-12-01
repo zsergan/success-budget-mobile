@@ -1,6 +1,7 @@
 import type { CreateTransactionRequest, TransactionAssignment, UpdateTransactionRequest } from '@api/dto';
 import type { AssignmentModel, TransactionModel } from '@api/models';
 import type { TransactionType, SpaceType } from '@shared/enums';
+import { splitAmount } from '@shared/utils/amountInput';
 import type { CalendarDate } from '@shared/utils/calendarDate';
 import { isCalendarDate, MIN_CALENDAR_DATE } from '@shared/utils/calendarDate';
 import { getDeviceTimeZone } from '@shared/utils/timeZone';
@@ -42,33 +43,6 @@ const AMOUNT_MESSAGES: Record<AmountProblem, string> = {
   scale: 'Use at most two decimal places',
   zero: 'Enter an amount greater than zero',
   range: 'The maximum amount is 99,999,999.99',
-};
-
-// Thousands groups of a pasted amount: "1 234,50", "1,234.50" or "1.234.567".
-const GROUPED = /^\d{1,3}(?:([.,])\d{3})(?:\1\d{3})*$/;
-const DIGITS = /^\d*$/;
-
-const splitAmount = (text: string): { whole: string; fraction: string } | null => {
-  const compact = text.replace(/(\d)[\s\u00A0\u202F']+(?=\d)/g, '$1');
-  const lastSeparator = Math.max(compact.lastIndexOf('.'), compact.lastIndexOf(','));
-  const separators = compact.match(/[.,]/g) ?? [];
-
-  if (separators.length > 1) {
-    const isGroupedWhole = separators.slice(0, -1).every((mark) => mark === separators[0]);
-    const decimalMark = separators[separators.length - 1];
-
-    if (decimalMark !== separators[0] && isGroupedWhole && GROUPED.test(compact.slice(0, lastSeparator))) {
-      const fraction = compact.slice(lastSeparator + 1);
-
-      return DIGITS.test(fraction) ? { whole: compact.slice(0, lastSeparator).replace(/[.,]/g, ''), fraction } : null;
-    }
-
-    return GROUPED.test(compact) ? { whole: compact.replace(/[.,]/g, ''), fraction: '' } : null;
-  }
-
-  const [whole, fraction = ''] = compact.split(/[.,]/);
-
-  return DIGITS.test(whole) && DIGITS.test(fraction) && (whole + fraction).length > 0 ? { whole, fraction } : null;
 };
 
 // Reads an amount as typed or pasted, with either decimal separator; never cuts or rounds it.

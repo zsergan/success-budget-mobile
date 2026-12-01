@@ -59,12 +59,23 @@ describe('normalizeAmount', () => {
     expect(normalizeAmount(input)).toBe(expected);
   });
 
-  it.each(['', '-1', '1.234', '1,234,5', '1.2.3', '1e3', '12a', '.', '1,234.a', '1,234.5x', '1 234,5a', '1.234,-5'])(
-    'rejects %j',
-    (input) => {
-      expect(normalizeAmount(input)).toBeNull();
-    },
-  );
+  it.each([
+    '',
+    '-1',
+    '1.234',
+    '1,234,5',
+    '1.2.3',
+    '1e3',
+    '12a',
+    '.',
+    '1,234.a',
+    '1,234.5x',
+    '1 234,5a',
+    '1.234,-5',
+    '12 50',
+  ])('rejects %j', (input) => {
+    expect(normalizeAmount(input)).toBeNull();
+  });
 });
 
 describe('amount errors', () => {

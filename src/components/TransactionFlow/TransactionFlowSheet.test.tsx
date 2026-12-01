@@ -2453,15 +2453,17 @@ describe('TransactionFlowSheet', () => {
     expect(routeNames()).toEqual(HOME_ONLY);
   });
 
-  it('keeps only an amount out of what is typed or pasted, and shows its thousands apart', async () => {
+  it('takes an amount only as a whole, typed or pasted, and shows its thousands apart', async () => {
     const { open, flow } = renderFlow();
 
     open();
     await settle();
     fireEvent.press(screen.getByText('Food'));
+    fireEvent.changeText(screen.getByLabelText('Amount'), '12.34');
     fireEvent.changeText(screen.getByLabelText('Amount'), '12.345');
 
     expect(flow()?.draft?.amount).toBe('12.34');
+    expect(screen.getByLabelText('Amount').props.value).toBe('12.34');
     expect(screen.queryByText('Use at most two decimal places')).toBeNull();
 
     fireEvent.changeText(screen.getByLabelText('Amount'), '1 234,50');
@@ -2470,6 +2472,47 @@ describe('TransactionFlowSheet', () => {
     expect(screen.getByLabelText('Amount').props.value).toBe('1 234.50');
     expect(screen.getByText('Save expense')).toBeEnabled();
     expect(screen.getByText('−', { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it.each(['1,234.50', '1.234,50', '1 234,50', '1234.50'])('creates with the value of a pasted %j', async (pasted) => {
+    const { open } = renderFlow();
+
+    open();
+    await settle();
+    fireEvent.press(screen.getByText('Food'));
+    fireEvent.changeText(screen.getByLabelText('Amount'), pasted);
+    fireEvent.press(screen.getByText('Save expense'));
+    await settle();
+
+    const [post] = mockedRequest.mock.calls.filter(([config]) => config.method === 'POST');
+    expect(post[0]).toMatchObject({ url: '/spaces/1/transactions', data: { amount: '1234.50' } });
+  });
+
+  it('updates with the value of a pasted amount', async () => {
+    const { openDetails } = renderFlow();
+
+    openDetails();
+    await settle();
+    fireEvent.press(screen.getByText('Edit'));
+    fireEvent.changeText(screen.getByLabelText('Amount'), '1,234.50');
+    fireEvent.press(screen.getByText('Save changes'));
+    await settle();
+
+    const [patch] = mockedRequest.mock.calls.filter(([config]) => config.method === 'PATCH');
+    expect(patch[0]).toMatchObject({ url: '/spaces/1/transactions/tx-1', data: { amount: '1234.50' } });
+  });
+
+  it('leaves the draft alone when what is pasted over its amount is none', async () => {
+    const { open, flow } = renderFlow();
+
+    open();
+    await settle();
+    fillExpense();
+    const before = flow();
+    fireEvent.changeText(screen.getByLabelText('Amount'), '$1,234.567');
+
+    expect(flow()).toBe(before);
+    expect(screen.getByLabelText('Amount').props.value).toBe('12');
   });
 
   it('searches a long list of categories and says when nothing matches', async () => {
