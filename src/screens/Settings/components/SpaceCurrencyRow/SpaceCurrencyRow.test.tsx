@@ -1,11 +1,13 @@
+import { BackHandler } from 'react-native';
 import { Provider } from 'react-redux';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import type { Space } from '@api/dto';
-import { withSheetHost } from '@components/ConfirmationSheet/testing';
+import { resetSheets, withSheetHost } from '@components/ConfirmationSheet/testing';
 import { withToasts } from '@components/Toast/testing';
 import { createAppStore } from '@redux/Store';
+import { currencyApi } from '@redux/state/currency/api';
 import { loginMe } from '@redux/state/auth/thunks';
 import { spaceSelected } from '@redux/state/space/thunks';
 import { SpaceType } from '@shared/enums';
@@ -50,9 +52,16 @@ const metrics = {
 const patches = () =>
   mockedRequest.mock.calls.map(([config]) => config).filter(({ method }: { method: string }) => method === 'PATCH');
 
+const currencyRequests = () => mockedRequest.mock.calls.filter(([{ url }]) => url === '/currencies').length;
+
+const failure = () =>
+  Promise.reject({ response: { status: 500, data: { statusCode: 500, message: 'boom', path: '', timestamp: '' } } });
+
+let answerCurrencies: () => Promise<{ data: unknown }>;
+
 const renderRow = async (role: Space['role']) => {
   mockedRequest.mockImplementation(async ({ url, method }: { url: string; method: string }) => {
-    if (url === '/currencies') return { data: [USD, EUR] };
+    if (url === '/currencies') return answerCurrencies();
     if (method === 'PATCH') return { data: { ...space(role), currency: EUR } };
 
     return { data: [] };
@@ -67,9 +76,22 @@ const renderRow = async (role: Space['role']) => {
     </SafeAreaProvider>,
   );
   await act(async () => {});
+
+  return store;
 };
 
-beforeEach(() => jest.clearAllMocks());
+// RTK Query tells its subscribers on timers.
+const settle = () => act(() => jest.advanceTimersByTimeAsync(50));
+const openPicker = () => act(async () => void fireEvent.press(screen.getByText('Space currency')));
+const retryButton = () => screen.queryByRole('button', { name: 'Load the currencies again' });
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  resetSheets();
+  answerCurrencies = async () => ({ data: [USD, EUR] });
+});
+
+afterEach(() => jest.restoreAllMocks());
 
 it('shows the currency by its symbol and code', async () => {
   await renderRow('owner');
@@ -109,4 +131,118 @@ it('tells a member that only the owner can change it, and opens nothing', async 
   await act(async () => void fireEvent.press(screen.getByText('Space currency')));
 
   expect(screen.queryByRole('button', { name: 'Euro, EUR' })).toBeNull();
+});
+
+describe('the list of currencies', () => {
+  it('shows it is loading, not an empty search, until the first answer', async () => {
+    let release: () => void = () => {};
+    answerCurrencies = () => new Promise((resolve) => (release = () => resolve({ data: [USD, EUR] })));
+    await renderRow('owner');
+    await openPicker();
+
+    expect(screen.getByLabelText('Loading currencies')).toBeTruthy();
+    expect(screen.queryByText(/No currency matches/)).toBeNull();
+    expect(retryButton()).toBeNull();
+
+    await act(async () => release());
+    await settle();
+
+    expect(screen.queryByLabelText('Loading currencies')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Euro, EUR' })).toBeTruthy();
+  });
+
+  it('recovers from a failed load inside the open picker, asking once however often Try again is pressed', async () => {
+    answerCurrencies = failure;
+    await renderRow('owner');
+    await settle();
+    await openPicker();
+
+    expect(screen.getByText('Couldn’t load the currencies.')).toBeTruthy();
+    expect(screen.queryByText(/No currency matches/)).toBeNull();
+
+    let release: () => void = () => {};
+    answerCurrencies = () => new Promise((resolve) => (release = () => resolve({ data: [USD, EUR] })));
+    const button = retryButton()!;
+    await act(async () => {
+      fireEvent.press(button);
+      fireEvent.press(button);
+    });
+    await settle();
+
+    expect(currencyRequests()).toBe(2);
+    expect(retryButton()).toBeNull();
+    expect(screen.getByLabelText('Loading currencies')).toBeTruthy();
+
+    await act(async () => release());
+    await settle();
+    await act(async () => void fireEvent.press(screen.getByRole('button', { name: 'Euro, EUR' })));
+
+    expect(await screen.findByText('Show amounts in Euro?')).toBeTruthy();
+    expect(patches()).toEqual([]);
+
+    await act(async () => void fireEvent.press(screen.getByText('Change currency')));
+    expect(patches()).toHaveLength(1);
+  });
+
+  it('offers the retry again when it fails too', async () => {
+    answerCurrencies = failure;
+    await renderRow('owner');
+    await openPicker();
+
+    await act(async () => void fireEvent.press(retryButton()!));
+    await settle();
+
+    expect(currencyRequests()).toBe(2);
+    expect(screen.getByText('Couldn’t load the currencies.')).toBeTruthy();
+    expect(retryButton()).toBeTruthy();
+    expect(patches()).toEqual([]);
+  });
+
+  it('keeps the loaded list through a background refetch, failed or not', async () => {
+    const store = await renderRow('owner');
+    await openPicker();
+
+    answerCurrencies = failure;
+    await act(async () => {
+      await store.dispatch(currencyApi.endpoints.getCurrencies.initiate(undefined, { forceRefetch: true }));
+    });
+    await settle();
+
+    expect(currencyRequests()).toBe(2);
+    expect(screen.getByRole('button', { name: 'Euro, EUR' })).toBeTruthy();
+    expect(screen.queryByText('Couldn’t load the currencies.')).toBeNull();
+  });
+
+  it('keeps the search-empty text for a loaded list nothing in matches', async () => {
+    await renderRow('owner');
+    await openPicker();
+
+    fireEvent.changeText(screen.getByLabelText('Search currencies'), 'zzz');
+
+    expect(screen.getByText('No currency matches “zzz”.')).toBeTruthy();
+    expect(retryButton()).toBeNull();
+  });
+
+  it('closes on Android Back from a failed load, which a later opening still offers to retry', async () => {
+    const handlers: (() => boolean | null | undefined)[] = [];
+    jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler) => {
+      handlers.push(handler as never);
+      return { remove: () => void handlers.splice(handlers.indexOf(handler as never), 1) };
+    });
+    answerCurrencies = failure;
+    await renderRow('owner');
+    await openPicker();
+
+    act(() => expect(handlers.at(-1)?.()).toBe(true));
+    expect(retryButton()).toBeNull();
+    expect(handlers).toEqual([]);
+
+    await openPicker();
+    answerCurrencies = async () => ({ data: [USD, EUR] });
+    await act(async () => void fireEvent.press(retryButton()!));
+    await settle();
+
+    expect(screen.getByRole('button', { name: 'Euro, EUR' })).toBeTruthy();
+    expect(patches()).toEqual([]);
+  });
 });

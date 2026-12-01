@@ -1,5 +1,5 @@
 import { Provider } from 'react-redux';
-import { TextInput } from 'react-native';
+import { BackHandler, TextInput } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
@@ -331,6 +331,30 @@ it('waits for the currencies, offers a retry when they fail, and keeps what was 
   expect(currencyField().props.accessibilityState).toMatchObject({ disabled: true, busy: true });
   expect(screen.queryByText('Couldn’t load the currencies.')).toBeNull();
   expect(screen.getByLabelText('Name').props.value).toBe('Anna');
+});
+
+it('closes the currency list alone on Android Back, with the form as it was', async () => {
+  let pressBack: () => boolean | null | undefined = () => false;
+  const listen = jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler) => {
+    pressBack = handler as never;
+    return { remove: () => (pressBack = () => false) } as never;
+  });
+  answerCurrencies();
+  const { navigation } = await renderSignUp();
+  await fillInValidForm();
+
+  fireEvent.press(currencyField());
+  await act(async () => fireEvent.changeText(screen.getByLabelText('Search currencies'), 'eur'));
+  await act(async () => expect(pressBack()).toBe(true));
+
+  expect(screen.queryByLabelText('Search currencies')).toBeNull();
+  expect(screen.getByLabelText('Name').props.value).toBe('Anna');
+  expect(screen.getByLabelText('Email').props.value).toBe('anna@kovalenko.co');
+  expect(screen.getByLabelText('Password').props.value).toBe('secret12');
+  expect(screen.getByText('$  US dollar · USD')).toBeTruthy();
+  expect(navigation.goBack).not.toHaveBeenCalled();
+  expect(pressBack()).toBe(false);
+  listen.mockRestore();
 });
 
 it('opens Sign In from its link', async () => {
