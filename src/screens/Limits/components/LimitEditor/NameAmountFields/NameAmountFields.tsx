@@ -1,9 +1,9 @@
-import { Text, TextInput, View } from 'react-native';
-import { Controller, type Control } from 'react-hook-form';
+import { Text, View } from 'react-native';
+import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
+import { Controller, useController, type Control } from 'react-hook-form';
 
 import { Icon } from '@components';
-import { groupAmountInput, sanitizeAmountInput } from '@shared/utils/amountInput';
-import { useTheme, useThemedStyles } from '@hooks';
+import { useAmountInput, useTheme, useThemedStyles } from '@hooks';
 import type { LimitFormValues } from '../limitSchema';
 
 import createStyles from './style';
@@ -32,6 +32,11 @@ const NameAmountFields = ({
   const { scheme, colorTheme } = useTheme();
   const { colors } = colorTheme;
   const styles = useThemedStyles(createStyles);
+  const {
+    field: { value: amount, onChange: onAmountChange },
+    fieldState: { error: amountError },
+  } = useController({ name: 'amount', control });
+  const amountProps = useAmountInput(amount ?? '', onAmountChange);
 
   return (
     <>
@@ -45,7 +50,7 @@ const NameAmountFields = ({
             render={({ field: { value }, fieldState: { error } }) => (
               <>
                 <View style={[styles.nameBox, !!error && styles.nameBoxWithError]}>
-                  <TextInput
+                  <BottomSheetTextInput
                     keyboardAppearance={scheme}
                     style={styles.nameInput}
                     value={value}
@@ -62,38 +67,31 @@ const NameAmountFields = ({
         </View>
       )}
 
-      <Controller
-        name="amount"
-        control={control}
-        render={({ field: { onChange, value }, fieldState: { error } }) => (
-          <View style={styles.hero}>
-            <Text style={styles.heroLabel}>{isTotal ? 'All expenses this month' : 'Monthly limit'}</Text>
+      <View style={styles.hero}>
+        <Text style={styles.heroLabel}>{isTotal ? 'All expenses this month' : 'Monthly limit'}</Text>
 
-            <View style={styles.heroRow}>
-              <TextInput
-                keyboardAppearance={scheme}
-                value={groupAmountInput(value ?? '')}
-                onChangeText={(text) => onChange(sanitizeAmountInput(text))}
-                placeholder="0"
-                placeholderTextColor={colors.muted}
-                inputMode="decimal"
-                style={styles.heroAmount}
-                onFocus={() => onAmountFocusChange?.(true)}
-                onBlur={() => onAmountFocusChange?.(false)}
-              />
+        <View style={styles.heroRow}>
+          <BottomSheetTextInput
+            keyboardAppearance={scheme}
+            {...amountProps}
+            placeholder="0"
+            placeholderTextColor={colors.muted}
+            inputMode="decimal"
+            style={styles.heroAmount}
+            onFocus={() => onAmountFocusChange?.(true)}
+            onBlur={() => onAmountFocusChange?.(false)}
+          />
 
-              {currencyCode && <Text style={styles.heroCurrency}>{currencySymbol(currencyCode)}</Text>}
-            </View>
+          {currencyCode && <Text style={styles.heroCurrency}>{currencySymbol(currencyCode)}</Text>}
+        </View>
 
-            <Text style={[styles.heroSub, !!error && styles.heroSubError]}>
-              {error?.message ??
-                (isTotal
-                  ? 'Cap for every expense in the space, whoever it’s assigned to'
-                  : 'Counted across the whole space, whoever it’s assigned to')}
-            </Text>
-          </View>
-        )}
-      />
+        <Text style={[styles.heroSub, !!amountError && styles.heroSubError]}>
+          {amountError?.message ??
+            (isTotal
+              ? 'Cap for every expense in the space, whoever it’s assigned to'
+              : 'Counted across the whole space, whoever it’s assigned to')}
+        </Text>
+      </View>
 
       {spentHint && (
         <View style={styles.spentContext}>

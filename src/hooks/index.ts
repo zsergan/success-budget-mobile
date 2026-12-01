@@ -1,3 +1,4 @@
+export { default as useAmountInput } from './useAmountInput';
 export { default as useBackPress } from './useBackPress';
 export { default as useBalanceVisibility } from './useBalanceVisibility';
 export { default as useCategoryAppearance } from './useCategoryAppearance';

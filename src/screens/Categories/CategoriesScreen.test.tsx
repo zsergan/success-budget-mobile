@@ -1,0 +1,248 @@
+import { Provider } from 'react-redux';
+import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { FlatList, RefreshControl } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import type { Category, GetCategoriesResponse } from '@api/dto';
+import { REFRESH_COOLDOWN_MS } from '@hooks/useScreenRefresh';
+import { createAppStore } from '@redux/Store';
+import { activateSpace } from '@redux/state/space/thunks';
+import { AppColor, ScreenNames, TransactionType } from '@shared/enums';
+import type { RootStackParamList } from '@shared/types';
+import CategoriesScreen from './CategoriesScreen';
+
+jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/src/mock'));
+jest.mock('react-native-reanimated', () => jest.requireActual('react-native-reanimated/mock'));
+jest.mock('@gorhom/bottom-sheet', () => jest.requireActual('@gorhom/bottom-sheet/mock'));
+jest.mock('expo-secure-store');
+jest.mock('@components/CategoryEditor/CategoryEditorSheet', () => () => null);
+jest.mock('./components/DeleteCategoryDialog/DeleteCategoryDialog', () => () => null);
+
+// The draggable list as its plain list, which hands its props on.
+const mockDraggable: { props?: { onDragEnd: (params: { data: { id: number }[] }) => void; data: { id: number }[] } } =
+  {};
+jest.mock('react-native-draggable-flatlist', () => {
+  const { FlatList: List } = jest.requireActual('react-native');
+  const { createElement } = jest.requireActual('react');
+
+  return {
+    __esModule: true,
+    default: ({ renderItem, ...props }: { renderItem: (params: object) => unknown; onDragEnd: never; data: never }) => {
+      mockDraggable.props = props;
+      return createElement(List, {
+        ...props,
+        renderItem: ({ item }: { item: unknown }) => renderItem({ item, drag: () => {}, isActive: false }),
+      });
+    },
+  };
+});
+
+const mockedRequest = jest.fn();
+jest.mock('@api/instance', () => ({
+  ApiClient: () => ({}),
+  createHttpClient: () => ({ request: (...args: unknown[]) => mockedRequest(...args) }),
+}));
+
+jest.useFakeTimers();
+
+const category = (id: number, name: string, overrides: Partial<Category> = {}): Category => ({
+  id,
+  name,
+  transaction_type: TransactionType.EXPENSE,
+  icon: 'Grocery',
+  color: AppColor.SLATE,
+  is_active: 1,
+  transaction_count: 0,
+  limit: null,
+  archived_at: null,
+  ...overrides,
+});
+
+const food = category(1, 'Food');
+const taxi = category(2, 'Taxi');
+const salary = category(3, 'Salary', { transaction_type: TransactionType.INCOME });
+const gym = category(4, 'Old gym', { is_active: 0, archived_at: '2026-01-01T00:00:00.000Z' });
+
+const all = (overrides: Partial<GetCategoriesResponse> = {}): GetCategoriesResponse => ({
+  expenses: [],
+  incomes: [],
+  archived: [],
+  ...overrides,
+});
+
+let answer: () => Promise<unknown>;
+const answerWith = (data: GetCategoriesResponse) => {
+  answer = () => Promise.resolve({ data });
+};
+const reads = () =>
+  mockedRequest.mock.calls.filter(([{ method, url }]) => !isWrite(method) && isCategories(url)).length;
+const writes = () => mockedRequest.mock.calls.map(([config]) => config).filter(({ method }) => isWrite(method));
+const isWrite = (method?: string) => !!method && method.toUpperCase() !== 'GET';
+const isCategories = (url: string) => url.endsWith('/categories');
+
+const settle = () => act(async () => jest.advanceTimersByTimeAsync(50));
+const wait = (ms: number) => act(async () => jest.advanceTimersByTimeAsync(ms));
+
+const Stack = createNativeStackNavigator<RootStackParamList>();
+
+const renderScreen = async (data: GetCategoriesResponse) => {
+  answerWith(data);
+  const store = createAppStore();
+  store.dispatch(activateSpace(1));
+
+  render(
+    <Provider store={store}>
+      <SafeAreaProvider
+        initialMetrics={{
+          frame: { x: 0, y: 0, width: 400, height: 800 },
+          insets: { top: 0, right: 0, bottom: 0, left: 0 },
+        }}
+      >
+        <NavigationContainer>
+          <Stack.Navigator screenOptions={{ headerShown: false }}>
+            <Stack.Screen name={ScreenNames.CATEGORIES_SCREEN} component={CategoriesScreen} />
+          </Stack.Navigator>
+        </NavigationContainer>
+      </SafeAreaProvider>
+    </Provider>,
+  );
+  await settle();
+};
+
+const control = () => screen.UNSAFE_getByType(FlatList).props.refreshControl.props;
+const isSpinning = () => screen.UNSAFE_getByType(RefreshControl).props.refreshing;
+const pull = async () => {
+  act(() => control().onRefresh());
+  await settle();
+};
+const search = (text: string) => fireEvent.changeText(screen.getByPlaceholderText('Search categories'), text);
+
+beforeEach(() => {
+  mockDraggable.props = undefined;
+  mockedRequest.mockReset();
+  mockedRequest.mockImplementation(({ method, url }: { method?: string; url: string }) =>
+    !isWrite(method) && isCategories(url) ? answer() : Promise.resolve({ data: null }),
+  );
+});
+
+describe('a pull on an empty result', () => {
+  it.each([
+    ['expenses', null, 'No categories yet', { expenses: [food] }, 'Food'],
+    ['income', 'Income', 'No categories yet', { incomes: [salary] }, 'Salary'],
+    ['archived', 'Archived', 'Nothing archived', { archived: [gym] }, 'Old gym'],
+  ])('shows the first category of %s in place', async (_, segment, title, next, name) => {
+    await renderScreen(all());
+    if (segment) fireEvent.press(screen.getByText(segment));
+    expect(screen.getByText(title)).toBeTruthy();
+    expect(screen.queryByText(/^Restoring puts a category back/)).toBeNull();
+
+    answerWith(all(next));
+    await pull();
+
+    expect(reads()).toBe(2);
+    expect(screen.getByText(name)).toBeTruthy();
+    expect(screen.queryByText(title)).toBeNull();
+  });
+
+  it('shows the first match of a search in place, the search kept', async () => {
+    await renderScreen(all({ expenses: [food] }));
+    search('tax');
+    expect(screen.getByText('No matches')).toBeTruthy();
+    expect(screen.getByText('0 of 1 expense categories')).toBeTruthy();
+
+    answerWith(all({ expenses: [food, taxi] }));
+    await pull();
+
+    expect(screen.getByText('Taxi')).toBeTruthy();
+    expect(screen.queryByText('Food')).toBeNull();
+    expect(screen.getByText('1 of 2 expense categories')).toBeTruthy();
+  });
+
+  it('works in the manual order too', async () => {
+    await renderScreen(all());
+    fireEvent.press(screen.getByText('Most used'));
+    expect(mockDraggable.props?.data).toEqual([]);
+    expect(screen.getByText('No categories yet')).toBeTruthy();
+
+    answerWith(all({ expenses: [food] }));
+    await pull();
+
+    expect(screen.getByText('Food')).toBeTruthy();
+  });
+
+  it('spins until its request has come back, also as the list fills', async () => {
+    await renderScreen(all());
+    let resolve: (value: unknown) => void = () => {};
+    answer = () => new Promise((done) => (resolve = done));
+
+    await pull();
+    await wait(2000);
+    expect(isSpinning()).toBe(true);
+    expect(screen.getByText('No categories yet')).toBeTruthy();
+
+    await act(async () => resolve({ data: all({ expenses: [food] }) }));
+    await settle();
+    expect(isSpinning()).toBe(false);
+    expect(screen.getByText('Food')).toBeTruthy();
+  });
+
+  it('asks again only after the cooldown', async () => {
+    await renderScreen(all());
+
+    await pull();
+    await wait(1000);
+    await pull();
+    expect(reads()).toBe(2);
+    expect(isSpinning()).toBe(true);
+    await wait(1000);
+    expect(isSpinning()).toBe(false);
+
+    await wait(REFRESH_COOLDOWN_MS);
+    await pull();
+    expect(reads()).toBe(3);
+  });
+
+  it('keeps the empty result through a failed refresh, and takes the next one', async () => {
+    await renderScreen(all());
+    answer = () => Promise.reject({ response: { status: 400, data: { statusCode: 400, message: 'No' } } });
+
+    await pull();
+    await wait(1000);
+    expect(isSpinning()).toBe(false);
+    expect(screen.getByText('No categories yet')).toBeTruthy();
+    expect(screen.queryByText("Couldn't load categories")).toBeNull();
+
+    answerWith(all({ expenses: [food] }));
+    await wait(REFRESH_COOLDOWN_MS);
+    await pull();
+    expect(screen.getByText('Food')).toBeTruthy();
+  });
+});
+
+it('offers Retry, not the list, when the first load failed', async () => {
+  mockedRequest.mockImplementation(() =>
+    Promise.reject({ response: { status: 400, data: { statusCode: 400, message: 'No' } } }),
+  );
+  await renderScreen(all());
+  await wait(1000);
+
+  expect(screen.getByText("Couldn't load categories")).toBeTruthy();
+  expect(screen.UNSAFE_queryByType(FlatList)).toBeNull();
+});
+
+it('submits the complete order after a drag, a search typed in the manual order included', async () => {
+  await renderScreen(all({ expenses: [food, taxi, category(5, 'Fun')] }));
+  fireEvent.press(screen.getByText('Most used'));
+  search('tax');
+
+  const data = mockDraggable.props!.data;
+  expect(data.map(({ id }) => id)).toEqual([1, 2, 5]);
+  await act(async () => mockDraggable.props!.onDragEnd({ data: [data[2], data[0], data[1]] }));
+  await settle();
+
+  expect(writes()).toEqual([
+    expect.objectContaining({ url: '/spaces/1/categories/reorder', data: { category_ids: [5, 1, 2] } }),
+  ]);
+});

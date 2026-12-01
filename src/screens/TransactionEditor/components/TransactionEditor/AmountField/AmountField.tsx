@@ -1,3 +1,4 @@
+import useAmountInput from '@hooks/useAmountInput';
 import useTheme from '@hooks/useTheme';
 import useThemedStyles from '@hooks/useThemedStyles';
 import { useEffect, useRef, useState } from 'react';
@@ -5,7 +6,6 @@ import { Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 import createStyles, { amountFontSize, amountInputHeight, signSlotWidth } from './style';
 import { currencySymbol } from '@shared/utils/currency';
-import { groupAmountInput, sanitizeAmountInput } from '@shared/utils/amountInput';
 
 interface Props {
   value: string;
@@ -20,8 +20,8 @@ interface Props {
   onFocusChange?: (isFocused: boolean) => void;
 }
 
-// Only digits and one decimal point get in, and the thousands show apart as they are typed; the draft keeps the
-// plain amount. The sign comes from the type.
+// Only an amount gets in, and its thousands show apart as they are typed; the draft keeps it plain. The sign comes
+// from the type.
 const AmountField = ({
   value,
   onChange,
@@ -45,8 +45,8 @@ const AmountField = ({
   }, [autoFocus]);
 
   const hasValue = value.trim() !== '';
-  const shown = groupAmountInput(value.trim());
-  const fontSize = amountFontSize(shown);
+  const textProps = useAmountInput(value, onChange);
+  const fontSize = amountFontSize(textProps.value);
   const lineColor = error ? colors.danger : isFocused ? typeColor : colors.hairline;
 
   return (
@@ -68,8 +68,7 @@ const AmountField = ({
         <TextInput
           keyboardAppearance={scheme}
           ref={inputRef}
-          value={shown}
-          onChangeText={(text) => onChange(sanitizeAmountInput(text))}
+          {...textProps}
           onFocus={() => {
             setFocused(true);
             onFocusChange?.(true);
