@@ -1,3 +1,4 @@
+import { BackHandler } from 'react-native';
 import { Provider } from 'react-redux';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
@@ -130,6 +131,26 @@ describe('the currency', () => {
     await waitFor(() => expect(screen.queryByText('Couldn’t load the currencies.')).toBeNull());
     expect(currencyField().props.accessibilityState).toMatchObject({ disabled: false });
     expect(screen.getByLabelText('Space name').props.value).toBe('Family');
+  });
+
+  it('closes its list alone on Android Back, with the form as it was', async () => {
+    let pressBack: () => boolean | null | undefined = () => false;
+    const listen = jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler) => {
+      pressBack = handler as never;
+      return { remove: () => (pressBack = () => false) } as never;
+    });
+    const { navigation } = await renderCreateSpace();
+    await fillIn('Family');
+
+    fireEvent.press(currencyField());
+    await act(async () => expect(pressBack()).toBe(true));
+
+    expect(screen.queryByLabelText('Search currencies')).toBeNull();
+    expect(screen.getByLabelText('Space name').props.value).toBe('Family');
+    expect(currencyField().props.accessibilityValue).toEqual({ text: '$  US dollar · USD' });
+    expect(navigation.goBack).not.toHaveBeenCalled();
+    expect(pressBack()).toBe(false);
+    listen.mockRestore();
   });
 });
 

@@ -6,6 +6,7 @@ import { BottomSheetFlatList, BottomSheetTextInput } from '@gorhom/bottom-sheet'
 import type { Currency } from '@api/dto';
 import Icon from '@components/Icon/Icon';
 import BottomModal from '@components/Modals/BottomSheetModal/BottomSheetModal';
+import useBackPress from '@hooks/useBackPress';
 import useSheetPresence from '@hooks/useSheetPresence';
 import useTheme from '@hooks/useTheme';
 import useThemedStyles from '@hooks/useThemedStyles';
@@ -39,6 +40,8 @@ const CurrencySheet = ({ isVisible, currencies, selectedId, title = 'Currency', 
     return orderCurrencies(currencies, suggested);
   }, [currencies, selectedId]);
   const shown = useMemo(() => ordered.filter((currency) => matchesCurrency(currency, query)), [ordered, query]);
+
+  useBackPress(isVisible, onClose);
 
   const handleDismiss = () => {
     setQuery('');
