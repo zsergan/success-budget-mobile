@@ -1,5 +1,6 @@
 import type { ReactNode, Ref } from 'react';
 import { Text } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Provider } from 'react-redux';
 import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -8,9 +9,12 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react-n
 import type { Space } from '@api/dto';
 import { withSheetHost } from '@components/ConfirmationSheet/testing';
 import { withToasts } from '@components/Toast/testing';
+import { logoutMe } from '@redux/state/auth/thunks';
+import { REFRESH_COOLDOWN_MS } from '@hooks/useScreenRefresh';
 import { createAppStore } from '@redux/Store';
 import { withProfile } from '@redux/state/profile/fixtures';
 import { spaceApi } from '@redux/state/space/api';
+import { selectCurrentSpaceCurrencyCode } from '@redux/state/space/selectors';
 import { activateSpace } from '@redux/state/space/thunks';
 import { feedDto, transactionDto } from '@redux/state/transaction/fixtures';
 import { STATS_FIXTURES } from '@screens/Stats/fixtures/statsFixtures';
@@ -354,5 +358,128 @@ describe('HomeScreen', () => {
     expect(screen.getByText('Balanced')).toBeTruthy();
     expect(screen.queryByText('Top spending')).toBeNull();
     expect(screen.getAllByText('Back to September').length).toBeGreaterThan(0);
+  });
+
+  describe('a refresh asked for by hand', () => {
+    const EUR = { id: 2, code: 'EUR', name: 'Euro' };
+    const pull = () => act(() => screen.getByTestId('home-dashboard').props.refreshControl.props.onRefresh());
+    const spinner = () => screen.getByTestId('home-dashboard').props.refreshControl.props.refreshing;
+    const BANNER = 'Couldn’t update. Showing what was loaded before.';
+
+    let answerSpaces: () => Promise<{ data: unknown }>;
+    const failSpaces = () =>
+      Promise.reject({
+        response: { status: 500, data: { statusCode: 500, message: 'boom', path: '', timestamp: '' } },
+      });
+    const changedSpaces = async () => ({ data: [{ ...space(SpaceType.GROUP), currency: EUR }] });
+
+    const openHome = async () => {
+      const store = renderHome();
+      await settle();
+      mockedRequest.mockClear();
+      return { currency: () => selectCurrentSpaceCurrencyCode(store.getState()), store };
+    };
+
+    beforeEach(async () => {
+      // Amounts hidden in another test stay hidden.
+      await AsyncStorage.clear();
+      answerSpaces = changedSpaces;
+      mockedRequest.mockImplementation((config: RequestConfig) =>
+        config.url === '/spaces' ? answerSpaces() : respond(config),
+      );
+    });
+
+    it.each([
+      ['a pull', pull],
+      ['a tap on the shown tab', () => fireEvent.press(screen.getByRole('button', { name: ScreenNames.HOME_TAB }))],
+    ])('finds on %s a currency changed elsewhere, asking for each thing once', async (_name, ask) => {
+      const { currency } = await openHome();
+      expect(requests('/spaces')).toHaveLength(0);
+
+      ask();
+      await settle();
+
+      expect(currency()).toBe('EUR');
+      expect(screen.getByText('+€1 185.60')).toBeTruthy();
+      expect(requests('/spaces')).toHaveLength(1);
+      expect(requests('/statistics/summary')).toHaveLength(1);
+      expect(requests('/statistics/breakdown')).toHaveLength(1);
+      expect(requests('/transactions/feed')).toHaveLength(1);
+    });
+
+    it('asks for the spaces neither on a return to its tab nor again during the cooldown', async () => {
+      await openHome();
+
+      act(() => navigationRef.navigate(ScreenNames.STATS_TAB));
+      await act(async () => jest.advanceTimersByTimeAsync(60_000));
+      act(() => navigationRef.navigate(ScreenNames.HOME_TAB));
+      await settle();
+      expect(requests('/transactions/feed').length).toBeGreaterThan(0);
+      expect(requests('/spaces')).toHaveLength(0);
+
+      pull();
+      await settle();
+      await act(async () => jest.advanceTimersByTimeAsync(1000));
+      pull();
+      await settle();
+      expect(requests('/spaces')).toHaveLength(1);
+
+      await act(async () => jest.advanceTimersByTimeAsync(REFRESH_COOLDOWN_MS));
+      pull();
+      await settle();
+      expect(requests('/spaces')).toHaveLength(2);
+    });
+
+    it('keeps its spinner, and takes no other pull, until a late answer about the spaces', async () => {
+      const { currency } = await openHome();
+      let release: () => void = () => {};
+      answerSpaces = () => new Promise((resolve) => (release = () => void changedSpaces().then(resolve)));
+
+      pull();
+      await act(async () => jest.advanceTimersByTimeAsync(2 * REFRESH_COOLDOWN_MS));
+      expect(spinner()).toBe(true);
+      expect(currency()).toBe('USD');
+
+      pull();
+      await settle();
+      expect(requests('/spaces')).toHaveLength(1);
+      expect(requests('/statistics/summary')).toHaveLength(1);
+
+      await act(async () => release());
+      await settle();
+      expect(spinner()).toBe(false);
+      expect(currency()).toBe('EUR');
+    });
+
+    it('keeps the currency through a failure, says so, and recovers on Retry', async () => {
+      const { currency } = await openHome();
+      answerSpaces = failSpaces;
+
+      pull();
+      await settle();
+      expect(currency()).toBe('USD');
+      expect(screen.getByText('+$1 185.60')).toBeTruthy();
+      expect(screen.getByText(BANNER)).toBeTruthy();
+      expect(spinner()).toBe(false);
+
+      answerSpaces = changedSpaces;
+      mockedRequest.mockClear();
+      fireEvent.press(screen.getByText('Retry'));
+      await settle();
+
+      expect(currency()).toBe('EUR');
+      expect(screen.queryByText(BANNER)).toBeNull();
+      expect(requests('/spaces')).toHaveLength(1);
+      expect(requests('/statistics/summary')).toHaveLength(0);
+    });
+
+    it('asks for no spaces as a sign-out empties the cache', async () => {
+      const { store } = await openHome();
+
+      await act(async () => void (await store.dispatch(logoutMe())));
+      await settle();
+
+      expect(requests('/spaces')).toHaveLength(0);
+    });
   });
 });
