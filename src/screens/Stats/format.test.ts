@@ -33,6 +33,7 @@ describe('formatMoney', () => {
 
   it("uses the currency's own symbol", () => {
     expect(formatMoney('10.00', 'EUR')).toBe('€10.00');
+    expect(formatMoney('-10.00', 'SEK', { signed: true })).toBe('−10.00\u00a0kr');
   });
 });
 
