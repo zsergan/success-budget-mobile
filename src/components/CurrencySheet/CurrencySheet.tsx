@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomSheetFlatList, BottomSheetTextInput } from '@gorhom/bottom-sheet';
 
 import type { Currency } from '@api/dto';
+import TextLink from '@components/Buttons/TextLink/TextLink';
 import Icon from '@components/Icon/Icon';
 import BottomModal from '@components/Modals/BottomSheetModal/BottomSheetModal';
 import useBackPress from '@hooks/useBackPress';
@@ -19,13 +20,27 @@ interface Props {
   currencies: Currency[];
   selectedId?: number;
   title?: string;
+  // The first load of the list, or its failure; a list already loaded stays through a refetch.
+  isLoading?: boolean;
+  hasError?: boolean;
+  onRetry?: () => void;
   onSelect: (currency: Currency) => void;
   // A swipe, the backdrop or Android Back; not called after a pick.
   onClose: () => void;
 }
 
 // Every currency, searchable by code, name or symbol: the chosen one and the phone's region's come first.
-const CurrencySheet = ({ isVisible, currencies, selectedId, title = 'Currency', onSelect, onClose }: Props) => {
+const CurrencySheet = ({
+  isVisible,
+  currencies,
+  selectedId,
+  title = 'Currency',
+  isLoading = false,
+  hasError = false,
+  onRetry,
+  onSelect,
+  onClose,
+}: Props) => {
   const { colors } = useTheme().colorTheme;
   const { scheme } = useTheme();
   const styles = useThemedStyles(createStyles);
@@ -46,6 +61,36 @@ const CurrencySheet = ({ isVisible, currencies, selectedId, title = 'Currency', 
   const handleDismiss = () => {
     setQuery('');
     if (settleDismiss()) onClose();
+  };
+
+  const renderEmpty = () => {
+    if (isLoading) {
+      return (
+        <View style={styles.load}>
+          <ActivityIndicator size="small" color={colors.muted} accessibilityLabel="Loading currencies" />
+        </View>
+      );
+    }
+
+    if (hasError) {
+      return (
+        <View style={styles.load}>
+          <Text style={styles.loadError} accessibilityRole="alert">
+            Couldn’t load the currencies.
+          </Text>
+          {onRetry && (
+            <TextLink
+              title="Try again"
+              onPress={onRetry}
+              accessibilityRole="button"
+              accessibilityLabel="Load the currencies again"
+            />
+          )}
+        </View>
+      );
+    }
+
+    return <Text style={styles.empty}>No currency matches “{query.trim()}”.</Text>;
   };
 
   return (
@@ -76,7 +121,7 @@ const CurrencySheet = ({ isVisible, currencies, selectedId, title = 'Currency', 
           keyExtractor={(currency) => String(currency.id)}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + styles.list.paddingBottom }]}
-          ListEmptyComponent={<Text style={styles.empty}>No currency matches “{query.trim()}”.</Text>}
+          ListEmptyComponent={renderEmpty()}
           renderItem={({ item: currency }) => {
             const isSelected = currency.id === selectedId;
 
