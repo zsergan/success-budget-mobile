@@ -17,7 +17,7 @@ interface Props {
 // The owner relabels the space's currency; every amount keeps its number, nothing is converted.
 const SpaceCurrencyRow = ({ space }: Props) => {
   const isOwner = space.role === 'owner';
-  const { currencies } = useCurrencyOptions();
+  const { currencies, isLoading, hasError, retry } = useCurrencyOptions();
   const [isPicking, setPicking] = useState(false);
   const { lock, confirmation } = useConfirmation();
   const [updateCurrency] = useUpdateSpaceCurrencyMutation();
@@ -61,6 +61,9 @@ const SpaceCurrencyRow = ({ space }: Props) => {
           currencies={currencies}
           selectedId={space.currency.id}
           title="Space currency"
+          isLoading={isLoading}
+          hasError={hasError}
+          onRetry={retry}
           onSelect={(currency) => {
             setPicking(false);
             if (currency.id !== space.currency.id) confirmChange(currency);
