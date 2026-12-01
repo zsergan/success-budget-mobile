@@ -238,7 +238,9 @@ updated. A new space, period or zone drops them in the same render.
   could not be brought up to date.
 - **Returns and a new month.** See "Staleness with no local mutation"
   above; there is no refetch on reconnect or on an interval. History has
-  pull-to-refresh.
+  pull-to-refresh. Home's pull and the tap on its shown tab also refetch
+  `Spaces`, so a currency changed elsewhere shows at once; its spinner
+  waits for that answer, and a failure is part of Home's banner and Retry.
 
 ### Errors and retry
 

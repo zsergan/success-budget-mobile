@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { ScrollView, View } from 'react-native';
+import { skipToken } from '@reduxjs/toolkit/query';
 
 import type { AssignmentBreakdownItem } from '@api/dto';
 import type { AssignmentKey } from '@api/models';
@@ -25,6 +26,7 @@ import useStatsData from '@hooks/useStatsData';
 import { getLoadState } from '@redux/api/loadState';
 import { useAppSelector, useRecentArg } from '@redux/hooks';
 import { selectProfileId } from '@redux/state/profile/selectors';
+import { useGetSpacesQuery } from '@redux/state/space/api';
 import {
   selectCurrentSpace,
   selectCurrentSpaceCurrencyCode,
@@ -70,6 +72,9 @@ const HomeScreen = ({ navigation, route }: Props) => {
   useRefreshOnReturn(stats.refreshIfStale);
   const recentQuery = useGetRecentTransactionsQuery(useRecentArg(range));
   const activity = getLoadState(recentQuery);
+  // Skipped without a space, so the cache a sign-out empties is not asked for again from here.
+  const spacesQuery = useGetSpacesQuery(space ? undefined : skipToken);
+  const spacesRefreshFailed = getLoadState(spacesQuery).hasRefreshError;
 
   // A new record is dated today whatever month is shown; one saved outside it brings Home to its month on View.
   const { fromDate, toDate } = rangeSelection(range);
@@ -90,7 +95,7 @@ const HomeScreen = ({ navigation, route }: Props) => {
   const isFresh = summary?.has_any_transactions === false;
   const isEmptyMonth = !!summary && summary.has_any_transactions && summary.transactions_count === 0;
   // What is shown stays, flagged, when a refresh of any block could not bring it up to date.
-  const refreshFailed = stats.updateFailed || activity.hasRefreshError;
+  const refreshFailed = stats.updateFailed || activity.hasRefreshError || spacesRefreshFailed;
   const showsFailure = refreshFailed || stats.isUnreconciled;
   const anchor = fromDate;
   const currentName = monthName(new Date());
@@ -109,6 +114,7 @@ const HomeScreen = ({ navigation, route }: Props) => {
   const retry = () => {
     stats.retryFailed();
     recentQuery.refetch();
+    if (spacesRefreshFailed) spacesQuery.refetch();
   };
 
   const screenRefresh = useScreenRefresh({
@@ -116,8 +122,9 @@ const HomeScreen = ({ navigation, route }: Props) => {
     refresh: () => {
       stats.refresh();
       if (!recentQuery.isUninitialized) recentQuery.refetch();
+      if (!spacesQuery.isUninitialized) spacesQuery.refetch();
     },
-    isBusy: stats.isUpdating || recentQuery.isFetching,
+    isBusy: stats.isUpdating || recentQuery.isFetching || spacesQuery.isFetching,
   });
 
   const openStats = (mode: 'category' | 'assignment') => {
