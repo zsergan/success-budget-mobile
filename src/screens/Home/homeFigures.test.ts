@@ -60,5 +60,6 @@ describe('hidden amounts', () => {
     expect(homeNet('-120.50', 'USD', false)).toBe('-$120.50');
     expect(homeNet('-120.50', 'USD', true)).toBe('-$••••');
     expect(homeNet('0.00', 'USD', true)).toBe('$••••');
+    expect(homeNet('-120.50', 'SEK', true)).toBe('-••••\u00a0kr');
   });
 });
