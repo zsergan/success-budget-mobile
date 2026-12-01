@@ -1,4 +1,5 @@
-import { Text, TextInput, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import { Controller, useController, type Control } from 'react-hook-form';
 
 import { Icon } from '@components';
@@ -49,7 +50,7 @@ const NameAmountFields = ({
             render={({ field: { value }, fieldState: { error } }) => (
               <>
                 <View style={[styles.nameBox, !!error && styles.nameBoxWithError]}>
-                  <TextInput
+                  <BottomSheetTextInput
                     keyboardAppearance={scheme}
                     style={styles.nameInput}
                     value={value}
@@ -70,7 +71,7 @@ const NameAmountFields = ({
         <Text style={styles.heroLabel}>{isTotal ? 'All expenses this month' : 'Monthly limit'}</Text>
 
         <View style={styles.heroRow}>
-          <TextInput
+          <BottomSheetTextInput
             keyboardAppearance={scheme}
             {...amountProps}
             placeholder="0"

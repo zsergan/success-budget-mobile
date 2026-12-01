@@ -1,5 +1,6 @@
+import { Keyboard, ScrollView } from 'react-native';
 import { Provider } from 'react-redux';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import type { Category } from '@api/dto';
@@ -98,7 +99,29 @@ const save = async (label: string) => {
 };
 const writes = () => mockedRequest.mock.calls.map(([config]) => config).filter(({ method }) => method !== 'GET');
 
+// The keyboard's own events, as the system sends them.
+const keyboardListeners = new Map<string, ((event: never) => void)[]>();
+const emitKeyboard = (name: string, height: number) =>
+  act(() =>
+    (keyboardListeners.get(name) ?? []).forEach((listener) =>
+      listener({ endCoordinates: { height, screenX: 0, screenY: 800 - height, width: 400 } } as never),
+    ),
+  );
+const showKeyboard = () => emitKeyboard('keyboardWillShow', 300);
+const hideKeyboard = () => emitKeyboard('keyboardWillHide', 0);
+
 beforeEach(() => {
+  keyboardListeners.clear();
+  jest.spyOn(Keyboard, 'addListener').mockImplementation(((name: string, listener: (event: never) => void) => {
+    keyboardListeners.set(name, [...(keyboardListeners.get(name) ?? []), listener]);
+    return {
+      remove: () =>
+        keyboardListeners.set(
+          name,
+          keyboardListeners.get(name)!.filter((l) => l !== listener),
+        ),
+    };
+  }) as never);
   mockedRequest.mockReset();
   mockedRequest.mockImplementation(respond);
 });
@@ -153,5 +176,72 @@ describe('amount', () => {
 
     for (const text of ['1', '12', '123', '1234', '1 2345']) await pasteAmount(text);
     expect(amountInput().props.value).toBe('12 345');
+  });
+});
+
+describe('keyboard', () => {
+  const isSaveInForm = (label = 'Create limit') =>
+    within(screen.UNSAFE_getByType(ScrollView)).queryByText(label) !== null;
+  const done = () => screen.queryByTestId('keyboard-done');
+
+  it('shows Done only while the amount has focus and the keyboard is up', async () => {
+    await renderEditor();
+    expect(done()).toBeNull();
+
+    fireEvent(amountInput(), 'focus');
+    expect(done()).toBeNull();
+    showKeyboard();
+    expect(done()).toBeTruthy();
+
+    hideKeyboard();
+    expect(done()).toBeNull();
+  });
+
+  it('has no Done on the group name, and has it back on the amount', async () => {
+    await renderEditor({ limit: GROUP });
+    const name = screen.getByDisplayValue('Fun');
+
+    fireEvent(amountInput(), 'focus');
+    showKeyboard();
+    expect(done()).toBeTruthy();
+
+    fireEvent(amountInput(), 'blur');
+    fireEvent(name, 'focus');
+    expect(done()).toBeNull();
+
+    fireEvent(name, 'blur');
+    fireEvent(amountInput(), 'focus');
+    expect(done()).toBeTruthy();
+  });
+
+  it('dismisses the keyboard with Done and leaves the values as they are', async () => {
+    const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {});
+    await renderEditor({ limit: GROUP });
+
+    fireEvent(amountInput(), 'focus');
+    showKeyboard();
+    await pasteAmount('1,234.50');
+    fireEvent.press(screen.getByTestId('keyboard-done'));
+    expect(dismiss).toHaveBeenCalledTimes(1);
+
+    fireEvent(amountInput(), 'blur');
+    hideKeyboard();
+    expect(amountInput().props.value).toBe('1 234.50');
+    expect(screen.getByDisplayValue('Fun')).toBeTruthy();
+    expect(writes()).toEqual([]);
+  });
+
+  it('ends the form with Save while the keyboard is up, and pins it below the form after', async () => {
+    await renderEditor();
+    expect(isSaveInForm()).toBe(false);
+
+    fireEvent(amountInput(), 'focus');
+    showKeyboard();
+    expect(isSaveInForm()).toBe(true);
+
+    fireEvent(amountInput(), 'blur');
+    hideKeyboard();
+    expect(isSaveInForm()).toBe(false);
+    expect(screen.getAllByText('Create limit')).toHaveLength(1);
   });
 });

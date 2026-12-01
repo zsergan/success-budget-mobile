@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
+import { Text, TouchableOpacity, View } from 'react-native';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 
 import type { LimitModel } from '@api/models';
@@ -25,9 +25,6 @@ import useLimitEditorForm from './useLimitEditorForm';
 
 import createStyles from './style';
 
-export const LIMIT_EDITOR_SNAP_POINT = '94%';
-const SNAP_FRACTION = parseFloat(LIMIT_EDITOR_SNAP_POINT) / 100;
-
 interface Props {
   limit?: LimitModel;
   initialScope?: LimitScope;
@@ -37,7 +34,6 @@ interface Props {
 const LimitEditorSheet = ({ limit, initialScope, onRequestDelete }: Props) => {
   const { colors } = useTheme().colorTheme;
   const styles = useThemedStyles(createStyles);
-  const { height: windowHeight } = useWindowDimensions();
   const isKeyboardUp = useKeyboardHeight() > 0;
   const [isAmountFocused, setAmountFocused] = useState(false);
   const spaceArg = useSpaceArg();
@@ -118,7 +114,7 @@ const LimitEditorSheet = ({ limit, initialScope, onRequestDelete }: Props) => {
   );
 
   return (
-    <View style={[styles.root, { height: windowHeight * SNAP_FRACTION }]}>
+    <View style={styles.root}>
       <View style={styles.topBlock}>
         <View style={styles.handle} />
 
