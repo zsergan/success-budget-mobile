@@ -13,10 +13,13 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       marginHorizontal: scaleSpace(theme.spacing.xl, layout),
       rowGap: scaleSpace(theme.spacing.sm, layout),
     },
-    // Inside the form's scroll view, with room under it for the Done that floats above the keyboard.
+    // Inside the form's scroll view, with room under it for the Done that floats above the keyboard and grows
+    // with the system text.
     inline: {
       marginTop: scaleSpace(theme.spacing.xl, layout),
-      marginBottom: scaleSpace(theme.spacing.xxl * 2, layout),
+      marginBottom:
+        scaleSpace(theme.spacing.xxl * 2, layout) +
+        scaleFont(theme.lineHeights.bodyLg, layout) * Math.max(0, layout.fontScale - 1),
     },
     resetNote: {
       borderRadius: theme.radius.sm,
