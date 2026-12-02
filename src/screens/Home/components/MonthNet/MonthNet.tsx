@@ -1,6 +1,7 @@
 import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
 
 import type { StatisticsSummary } from '@api/dto';
+import { Icon } from '@components';
 import { useTheme, useThemedStyles } from '@hooks';
 import { homeMoney, homeNet } from '@screens/Home/homeFigures';
 import { toCents } from '@shared/utils';
@@ -18,12 +19,14 @@ interface Props {
   onRetry: () => void;
 }
 
-// The month's income minus its expenses, from the server's totals of the whole month.
+// The month's income minus its expenses, from the server's totals of the whole month. A month with no transactions
+// has no verdict: its zero is not a balance.
 const MonthNet = ({ monthName, summary, isLoading, hasError, currencyCode, isHidden, onRetry }: Props) => {
   const { colors } = useTheme().colorTheme;
   const styles = useThemedStyles(createStyles);
   const net = summary ? toCents(summary.net) : 0;
-  const tone = net > 0 ? colors.okText : net < 0 ? colors.dangerText : colors.text;
+  const isEmpty = summary?.transactions_count === 0;
+  const tone = isEmpty ? colors.muted : net > 0 ? colors.okText : net < 0 ? colors.dangerText : colors.text;
   const badge = net > 0 ? 'Surplus' : net < 0 ? 'Deficit' : 'Balanced';
 
   return (
@@ -31,7 +34,7 @@ const MonthNet = ({ monthName, summary, isLoading, hasError, currencyCode, isHid
       <View style={styles.labelRow}>
         <Text style={styles.label}>{`${monthName} net`}</Text>
 
-        {summary && (
+        {summary && !isEmpty && (
           <View style={[styles.badge, net > 0 ? styles.badgeOk : net < 0 ? styles.badgeDanger : styles.badgeNeutral]}>
             <Text style={[styles.badgeText, { color: net === 0 ? colors.muted : tone }]}>{badge}</Text>
           </View>
@@ -46,15 +49,21 @@ const MonthNet = ({ monthName, summary, isLoading, hasError, currencyCode, isHid
 
           <View style={styles.split}>
             <View style={styles.part}>
-              <Text style={styles.partLabel}>Income</Text>
-              <Text style={[styles.partValue, styles.income]} numberOfLines={1}>
+              <View style={styles.partLabelRow}>
+                <Icon name="income" size={12} color={colors.ok} strokeWidth={2.3} />
+                <Text style={styles.partLabel}>Income</Text>
+              </View>
+              <Text style={styles.partValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
                 {homeMoney(summary.income.amount, currencyCode, isHidden)}
               </Text>
             </View>
 
             <View style={styles.part}>
-              <Text style={styles.partLabel}>Expenses</Text>
-              <Text style={styles.partValue} numberOfLines={1}>
+              <View style={styles.partLabelRow}>
+                <Icon name="expense" size={12} color={colors.danger} strokeWidth={2.3} />
+                <Text style={styles.partLabel}>Expenses</Text>
+              </View>
+              <Text style={styles.partValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
                 {homeMoney(summary.expense.amount, currencyCode, isHidden)}
               </Text>
             </View>

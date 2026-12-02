@@ -396,7 +396,8 @@ describe('HomeScreen', () => {
     await settle();
 
     expect(screen.getByText('Nothing in August')).toBeTruthy();
-    expect(screen.getByText('Balanced')).toBeTruthy();
+    expect(screen.getByText('August net')).toBeTruthy();
+    expect(screen.queryByText('Balanced')).toBeNull();
     expect(screen.queryByText('Top spending')).toBeNull();
     expect(screen.getAllByText('Back to September').length).toBeGreaterThan(0);
   });

@@ -59,7 +59,7 @@ const AssignmentSpending = ({
         rows.length === 0 ? (
           <Text style={styles.empty}>No expenses this month.</Text>
         ) : (
-          <View style={styles.card}>
+          <View style={[styles.card, styles.cardAssignment]}>
             {rows.map((row, index) => {
               const name = assignmentItemLabel(row, selfId);
               const isGone = row.kind === 'deleted_member' || row.status === 'former_member';
@@ -67,14 +67,19 @@ const AssignmentSpending = ({
               return (
                 <Pressable
                   key={row.key}
-                  style={({ pressed }) => [styles.row, index > 0 && styles.rowSeparated, pressed && styles.rowPressed]}
+                  style={({ pressed }) => [
+                    styles.row,
+                    styles.rowAssignment,
+                    index > 0 && styles.rowSeparated,
+                    pressed && styles.rowPressed,
+                  ]}
                   onPress={() => onOpenRow(row, name)}
                   accessibilityRole="button"
                   accessibilityLabel={`${name}, ${homeMoney(row.amount, currencyCode, isHidden)}. Show its expenses`}
                 >
-                  <AssignmentAvatar subject={subjectOf(row)} selfId={selfId} size={32} />
+                  <AssignmentAvatar subject={subjectOf(row)} selfId={selfId} size={34} />
 
-                  <View style={styles.body}>
+                  <View style={[styles.body, styles.bodyAssignment]}>
                     <View style={styles.line}>
                       <Text style={[styles.name, isGone && styles.nameMuted]} numberOfLines={1}>
                         {name}
@@ -82,10 +87,11 @@ const AssignmentSpending = ({
                       <Text style={styles.amount}>{homeMoney(row.amount, currencyCode, isHidden)}</Text>
                     </View>
 
-                    <View style={styles.track}>
+                    <View style={[styles.track, styles.trackThin]}>
                       <View
                         style={[
                           styles.fill,
+                          styles.fillThin,
                           {
                             width: `${max > 0 ? (Number(row.amount) / max) * 100 : 0}%`,
                             backgroundColor: assignmentKeyColor(row.key as AssignmentKey, selfId, colorTheme),
@@ -95,7 +101,7 @@ const AssignmentSpending = ({
                     </View>
                   </View>
 
-                  <Icon name="chevron-right" size={13} color={colors.muted} strokeWidth={2} />
+                  <Icon name="chevron-right" size={14} color={colors.muted} strokeWidth={2} />
                 </Pressable>
               );
             })}
