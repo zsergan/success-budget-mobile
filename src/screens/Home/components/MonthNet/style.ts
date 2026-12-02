@@ -17,10 +17,13 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       borderWidth: 1,
       borderColor: colors.hairline,
     },
+    // Under large text the badge goes below the month rather than squeeze its name.
     labelRow: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       alignItems: 'center',
       columnGap: scaleSpace(theme.spacing.sm, layout),
+      rowGap: 6,
     },
     label: {
       flexShrink: 1,

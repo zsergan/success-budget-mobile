@@ -2,12 +2,13 @@ import { StyleSheet } from 'react-native';
 
 import type { Layout } from '@shared/layout';
 import type { ColorTheme } from '@shared/theme';
-import { scaleFont } from '@shared/layout';
+import { capRole, scaleFont } from '@shared/layout';
 import theme from '@shared/theme';
 
 export const RETURN_ROW_FONT_SCALE = 1.05;
 const TARGET = 44;
 
+// The header stays on screen, so its text stops growing at the headings' cap instead of covering the dashboard.
 const createStyles = ({ colors, glass }: ColorTheme, layout: Layout) =>
   StyleSheet.create({
     row: {
@@ -40,6 +41,7 @@ const createStyles = ({ colors, glass }: ColorTheme, layout: Layout) =>
       flexDirection: 'row',
       flexWrap: 'wrap',
       alignItems: 'center',
+      alignContent: 'center',
       justifyContent: 'center',
       columnGap: 4,
     },
@@ -48,8 +50,8 @@ const createStyles = ({ colors, glass }: ColorTheme, layout: Layout) =>
       paddingRight: 2,
       textAlign: 'center',
       fontFamily: theme.fonts.bold,
-      fontSize: scaleFont(15, layout),
-      lineHeight: scaleFont(20, layout),
+      fontSize: capRole('titleMd', scaleFont(15, layout), layout),
+      lineHeight: capRole('titleMd', scaleFont(20, layout), layout),
       letterSpacing: -0.2,
       color: colors.text,
     },
@@ -57,8 +59,8 @@ const createStyles = ({ colors, glass }: ColorTheme, layout: Layout) =>
       paddingLeft: 4,
       paddingRight: 2,
       fontFamily: theme.fonts.semiBold,
-      fontSize: scaleFont(11.5, layout),
-      lineHeight: scaleFont(20, layout),
+      fontSize: capRole('titleMd', scaleFont(11.5, layout), layout),
+      lineHeight: capRole('titleMd', scaleFont(20, layout), layout),
       color: colors.muted,
     },
     returnTouch: {
@@ -87,13 +89,13 @@ const createStyles = ({ colors, glass }: ColorTheme, layout: Layout) =>
     returnText: {
       paddingRight: 2,
       fontFamily: theme.fonts.bold,
-      fontSize: scaleFont(11.5, layout),
-      lineHeight: scaleFont(14, layout),
+      fontSize: capRole('titleMd', scaleFont(11.5, layout), layout),
+      lineHeight: capRole('titleMd', scaleFont(14, layout), layout),
       color: colors.onSecondary,
     },
     returnTextRow: {
-      fontSize: scaleFont(12, layout),
-      lineHeight: scaleFont(15, layout),
+      fontSize: capRole('titleMd', scaleFont(12, layout), layout),
+      lineHeight: capRole('titleMd', scaleFont(15, layout), layout),
     },
     returnRow: {
       minHeight: TARGET,

@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native';
 
 import type { Layout } from '@shared/layout';
 import type { ColorTheme } from '@shared/theme';
-import { scaleFont, scaleSpace, screenPadding, textRole } from '@shared/layout';
+import { capRole, scaleFont, scaleSpace, screenPadding, textRole } from '@shared/layout';
 import theme from '@shared/theme';
 
 // The selector is drawn on Home's glass header (Home Page and Wallets.dc.html): a 36 pt chip in a 44 pt touch row.
@@ -42,8 +42,8 @@ const createStyles = ({ colors, glass }: ColorTheme, layout: Layout) =>
       flexShrink: 1,
       minWidth: 0,
       fontFamily: theme.fonts.bold,
-      fontSize: scaleFont(theme.fontSizes.label, layout),
-      lineHeight: scaleFont(18, layout),
+      fontSize: capRole('titleMd', scaleFont(theme.fontSizes.label, layout), layout),
+      lineHeight: capRole('titleMd', scaleFont(18, layout), layout),
       color: colors.text,
     },
     chipBadge: {
@@ -55,7 +55,7 @@ const createStyles = ({ colors, glass }: ColorTheme, layout: Layout) =>
     },
     chipBadgeText: {
       fontFamily: theme.fonts.bold,
-      fontSize: scaleFont(10, layout),
+      fontSize: capRole('titleMd', scaleFont(10, layout), layout),
       letterSpacing: 0.4,
       color: colors.text,
     },
