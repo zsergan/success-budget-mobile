@@ -30,6 +30,7 @@ export { default as BottomSheetModal } from './Modals/BottomSheetModal/BottomShe
 export * from './Period';
 export { default as ProgressBar } from './ProgressBar/ProgressBar';
 export { default as RootLayout } from './RootLayout/RootLayout';
+export { default as ShimmerBlock } from './ShimmerBlock/ShimmerBlock';
 export * from './ScreenFrame';
 export { default as SpaceSwitcher } from './SpaceSwitcher/SpaceSwitcher';
 export { default as SpacesSheet } from './SpaceSwitcher/SpacesSheet';

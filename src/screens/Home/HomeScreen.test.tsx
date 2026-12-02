@@ -370,6 +370,72 @@ describe('HomeScreen', () => {
     });
   });
 
+  describe('before its figures arrive', () => {
+    const never = () => new Promise<never>(() => {});
+    const fail = () =>
+      Promise.reject({
+        response: { status: 500, data: { statusCode: 500, message: 'boom', path: '', timestamp: '' } },
+      });
+    const verdicts = () => ['Surplus', 'Deficit', 'Balanced'].filter((text) => screen.queryByText(text));
+
+    it('holds each block’s place with no figures, and keeps the header usable', async () => {
+      mockedRequest.mockImplementation((config: RequestConfig) =>
+        config.url.includes('/statistics/') ? never() : respond(config),
+      );
+      renderHome();
+      await settle();
+
+      expect(screen.getByLabelText('Loading the month')).toBeTruthy();
+      expect(screen.getByLabelText('Loading top spending')).toBeTruthy();
+      expect(screen.getByLabelText('Loading spending by assignment')).toBeTruthy();
+      expect(screen.queryByText('$0.00')).toBeNull();
+      expect(verdicts()).toEqual([]);
+
+      fireEvent.press(screen.getByLabelText('Previous month'));
+      await settle();
+      expect(screen.getByText('August 2026')).toBeTruthy();
+    });
+
+    it('loads the blocks apart, and retries the one that failed on its own', async () => {
+      let breakdown: () => Promise<unknown> = fail;
+      mockedRequest.mockImplementation((config: RequestConfig) =>
+        config.url.endsWith('/statistics/breakdown') ? breakdown() : respond(config),
+      );
+      renderHome();
+      await settle();
+
+      expect(screen.getByText('September net')).toBeTruthy();
+      expect(screen.queryByLabelText('Loading the month')).toBeNull();
+      expect(screen.getAllByText('Couldn’t load the breakdown.').length).toBeGreaterThan(0);
+
+      breakdown = () =>
+        respond({ url: '/statistics/breakdown', params: { transaction_type: TransactionType.EXPENSE } });
+      fireEvent.press(screen.getAllByText('Retry').at(-1)!);
+      await settle();
+
+      expect(screen.queryByText('Couldn’t load the breakdown.')).toBeNull();
+      expect(screen.getByText('See breakdown')).toBeTruthy();
+    });
+
+    it('never shows the month left behind while the next one loads', async () => {
+      renderHome();
+      await settle();
+      expect(verdicts()).not.toEqual([]);
+
+      mockedRequest.mockImplementation((config: RequestConfig) =>
+        config.url.includes('/statistics/') ? never() : respond(config),
+      );
+      fireEvent.press(screen.getByLabelText('Previous month'));
+      await settle();
+
+      expect(screen.queryByText('September net')).toBeNull();
+      expect(screen.getByText('August net')).toBeTruthy();
+      expect(screen.getByLabelText('Loading the month')).toBeTruthy();
+      expect(screen.getByLabelText('Loading top spending')).toBeTruthy();
+      expect(verdicts()).toEqual([]);
+    });
+  });
+
   it('leaves the assignment breakdown out of a personal space', async () => {
     renderHome(SpaceType.PERSONAL, 1);
     await settle();

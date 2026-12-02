@@ -117,6 +117,25 @@ export const createBreakdownStyles = ({ colors }: ColorTheme, layout: Layout) =>
       fontSize: scaleFont(theme.fontSizes.bodySm, layout),
       color: colors.text,
     },
+    iconPlaceholder: {
+      width: 34,
+      height: 34,
+      borderRadius: 11,
+    },
+    avatarPlaceholder: {
+      width: 34,
+      height: 34,
+      borderRadius: 17,
+    },
+    namePlaceholder: {
+      height: 11,
+      marginVertical: (scaleFont(theme.lineHeights.label, layout) - 11) / 2,
+    },
+    amountPlaceholder: {
+      width: 56,
+      height: 11,
+      marginVertical: (scaleFont(theme.lineHeights.label, layout) - 11) / 2,
+    },
     placeholder: {
       minHeight: 96,
       alignItems: 'center',

@@ -92,6 +92,20 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       letterSpacing: -0.3,
       color: colors.text,
     },
+    loading: {
+      rowGap: scaleSpace(14, layout),
+    },
+    netPlaceholder: {
+      width: '58%',
+      height: 34,
+      marginVertical: (capRole('display', scaleFont(44, layout, 1), layout) - 34) / 2,
+      borderRadius: 10,
+    },
+    partValuePlaceholder: {
+      width: '62%',
+      height: 12,
+      marginVertical: (scaleFont(theme.lineHeights.bodyLg, layout) - 12) / 2,
+    },
     placeholder: {
       minHeight: 92,
       alignItems: 'center',

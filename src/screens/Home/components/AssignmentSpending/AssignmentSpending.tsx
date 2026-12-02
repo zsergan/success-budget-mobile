@@ -1,4 +1,4 @@
-import { ActivityIndicator, Pressable, Text, TouchableOpacity, View } from 'react-native';
+import { Pressable, Text, TouchableOpacity, View } from 'react-native';
 
 import type { AssignmentBreakdownItem, StatisticsBreakdown } from '@api/dto';
 import type { AssignmentKey } from '@api/models';
@@ -7,6 +7,7 @@ import { AssignmentAvatar, Icon, SectionTitle } from '@components';
 import { useTheme, useThemedStyles } from '@hooks';
 import { homeAssignmentRows, homeMoney } from '@screens/Home/homeFigures';
 import createBreakdownStyles from '@screens/Home/components/TopSpending/style';
+import BreakdownSkeleton from '@screens/Home/components/BreakdownSkeleton/BreakdownSkeleton';
 import { assignmentItemLabel, assignmentKeyColor } from '@shared/utils';
 
 interface Props {
@@ -114,9 +115,7 @@ const AssignmentSpending = ({
           </View>
         )
       ) : isLoading ? (
-        <View style={styles.placeholder}>
-          <ActivityIndicator color={colors.muted} accessibilityLabel="Loading spending by assignment" />
-        </View>
+        <BreakdownSkeleton variant="assignment" accessibilityLabel="Loading spending by assignment" />
       ) : (
         hasError && (
           <View style={styles.placeholder}>
