@@ -7,32 +7,36 @@ import theme from '@shared/theme';
 
 const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
   StyleSheet.create({
+    // Home Page and Wallets.dc.html's summary card.
     card: {
-      marginTop: scaleSpace(theme.spacing.md, layout),
+      marginTop: scaleSpace(10, layout),
       borderRadius: 22,
-      padding: scaleSpace(theme.spacing.lg, layout),
-      rowGap: scaleSpace(theme.spacing.sm, layout),
+      padding: scaleSpace(18, layout),
+      rowGap: scaleSpace(14, layout),
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.hairline,
     },
+    // Under large text the badge goes below the month rather than squeeze its name.
     labelRow: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       alignItems: 'center',
       columnGap: scaleSpace(theme.spacing.sm, layout),
+      rowGap: 6,
     },
     label: {
-      fontFamily: theme.fonts.semiBold,
-      fontSize: scaleFont(theme.fontSizes.caption, layout),
+      flexShrink: 1,
+      fontFamily: theme.fonts.bold,
+      fontSize: scaleFont(12.5, layout),
       lineHeight: scaleFont(theme.lineHeights.caption, layout),
-      letterSpacing: 0.3,
       color: colors.muted,
     },
     badge: {
       marginLeft: 'auto',
       minHeight: 22,
-      borderRadius: 11,
-      paddingHorizontal: scaleSpace(9, layout),
+      borderRadius: 8,
+      paddingHorizontal: 8,
       justifyContent: 'center',
     },
     badgeOk: {
@@ -52,35 +56,58 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
     },
     // The month's figure follows the width fully, so it keeps its room in the card on an SE.
     net: {
-      fontFamily: theme.fonts.semiBold,
-      fontSize: capRole('display', scaleFont(theme.fontSizes.display, layout, 1), layout),
-      lineHeight: capRole('display', scaleFont(theme.lineHeights.display + 4, layout, 1), layout),
-      letterSpacing: theme.letterSpacing.display,
+      fontFamily: theme.fonts.bold,
+      fontSize: capRole('display', scaleFont(40, layout, 1), layout),
+      lineHeight: capRole('display', scaleFont(44, layout, 1), layout),
+      letterSpacing: -1.6,
     },
     // Side by side the two amounts are cut short under large text; they stack instead.
     split: {
       flexDirection: layout.isLargeText ? 'column' : 'row',
-      columnGap: scaleSpace(theme.spacing.md, layout),
+      columnGap: scaleSpace(10, layout),
       rowGap: scaleSpace(theme.spacing.sm, layout),
     },
+    // Inset on the screen's own background, as the design draws them.
     part: {
       flex: layout.isLargeText ? undefined : 1,
-      rowGap: 2,
+      minWidth: 0,
+      borderRadius: theme.radius.md,
+      paddingVertical: scaleSpace(11, layout),
+      paddingHorizontal: scaleSpace(theme.spacing.md, layout),
+      rowGap: 4,
+      backgroundColor: colors.bg,
+    },
+    partLabelRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      columnGap: 5,
     },
     partLabel: {
-      fontFamily: theme.fonts.medium,
+      fontFamily: theme.fonts.semiBold,
       fontSize: scaleFont(theme.fontSizes.caption, layout),
       lineHeight: scaleFont(theme.lineHeights.caption, layout),
       color: colors.muted,
     },
     partValue: {
-      fontFamily: theme.fonts.semiBold,
+      fontFamily: theme.fonts.bold,
       fontSize: scaleFont(theme.fontSizes.bodyLg, layout),
       lineHeight: scaleFont(theme.lineHeights.bodyLg, layout),
+      letterSpacing: -0.3,
       color: colors.text,
     },
-    income: {
-      color: colors.okText,
+    loading: {
+      rowGap: scaleSpace(14, layout),
+    },
+    netPlaceholder: {
+      width: '58%',
+      height: 34,
+      marginVertical: (capRole('display', scaleFont(44, layout, 1), layout) - 34) / 2,
+      borderRadius: 10,
+    },
+    partValuePlaceholder: {
+      width: '62%',
+      height: 12,
+      marginVertical: (scaleFont(theme.lineHeights.bodyLg, layout) - 12) / 2,
     },
     placeholder: {
       minHeight: 92,

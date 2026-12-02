@@ -1,9 +1,10 @@
-import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
+import { Text, TouchableOpacity, View } from 'react-native';
 
 import type { StatisticsBreakdown } from '@api/dto';
 import { toMobileIcon } from '@api/models';
 import { CategoryIconBox, SectionTitle, TinyButton } from '@components';
-import { useCategoryAppearance, useTheme, useThemedStyles } from '@hooks';
+import { useCategoryAppearance, useThemedStyles } from '@hooks';
+import BreakdownSkeleton from '@screens/Home/components/BreakdownSkeleton/BreakdownSkeleton';
 import { HOME_TOP_CATEGORIES, homeMoney } from '@screens/Home/homeFigures';
 
 import createStyles from './style';
@@ -21,7 +22,6 @@ interface Props {
 
 // The month's largest expense categories; the whole breakdown is in Stats.
 const TopSpending = ({ breakdown, isLoading, hasError, currencyCode, isHidden, onSeeBreakdown, onRetry }: Props) => {
-  const { colors } = useTheme().colorTheme;
   const appearanceOf = useCategoryAppearance();
   const styles = useThemedStyles(createStyles);
   const rows = breakdown?.by_category.primary_items.slice(0, HOME_TOP_CATEGORIES) ?? [];
@@ -69,9 +69,7 @@ const TopSpending = ({ breakdown, isLoading, hasError, currencyCode, isHidden, o
           </View>
         )
       ) : isLoading ? (
-        <View style={styles.placeholder}>
-          <ActivityIndicator color={colors.muted} accessibilityLabel="Loading top spending" />
-        </View>
+        <BreakdownSkeleton variant="category" accessibilityLabel="Loading top spending" />
       ) : (
         hasError && (
           <View style={styles.placeholder}>

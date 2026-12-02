@@ -5,26 +5,33 @@ import type { ColorTheme } from '@shared/theme';
 import { scaleFont, scaleSpace } from '@shared/layout';
 import theme from '@shared/theme';
 
-// Shared by Home's two breakdown blocks.
+// Shared by Home's two breakdown blocks (Home Page and Wallets.dc.html's bars and assignment cards).
 export const createBreakdownStyles = ({ colors }: ColorTheme, layout: Layout) =>
   StyleSheet.create({
     title: {
-      marginTop: scaleSpace(26, layout),
+      marginTop: scaleSpace(theme.spacing.xxl, layout),
     },
     card: {
-      marginTop: scaleSpace(theme.spacing.sm, layout),
+      marginTop: scaleSpace(10, layout),
       borderRadius: 18,
-      paddingHorizontal: scaleSpace(theme.spacing.md, layout) + 2,
+      paddingHorizontal: scaleSpace(14, layout),
+      paddingVertical: 6,
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.hairline,
     },
+    cardAssignment: {
+      paddingVertical: 4,
+    },
     row: {
-      minHeight: 58,
-      paddingVertical: scaleSpace(theme.spacing.sm, layout) + 2,
+      minHeight: 54,
+      paddingVertical: scaleSpace(10, layout),
       flexDirection: 'row',
       alignItems: 'center',
-      columnGap: scaleSpace(theme.spacing.md, layout),
+      columnGap: scaleSpace(11, layout),
+    },
+    rowAssignment: {
+      paddingVertical: scaleSpace(theme.spacing.sm, layout),
     },
     rowSeparated: {
       borderTopWidth: 1,
@@ -37,6 +44,9 @@ export const createBreakdownStyles = ({ colors }: ColorTheme, layout: Layout) =>
       flex: 1,
       minWidth: 0,
       rowGap: scaleSpace(6, layout),
+    },
+    bodyAssignment: {
+      rowGap: scaleSpace(5, layout),
     },
     // Under large text the amount took the whole line and cut the name to a letter or two; it goes below instead.
     line: {
@@ -57,7 +67,7 @@ export const createBreakdownStyles = ({ colors }: ColorTheme, layout: Layout) =>
       color: colors.muted,
     },
     amount: {
-      fontFamily: theme.fonts.semiBold,
+      fontFamily: theme.fonts.bold,
       fontSize: scaleFont(theme.fontSizes.label, layout),
       lineHeight: scaleFont(theme.lineHeights.label, layout),
       color: colors.text,
@@ -71,6 +81,13 @@ export const createBreakdownStyles = ({ colors }: ColorTheme, layout: Layout) =>
     fill: {
       height: 6,
       borderRadius: 3,
+    },
+    // The assignment bars are a step thinner than the category ones.
+    trackThin: {
+      height: 5,
+    },
+    fillThin: {
+      height: 5,
     },
     sub: {
       marginTop: 2,
@@ -99,6 +116,25 @@ export const createBreakdownStyles = ({ colors }: ColorTheme, layout: Layout) =>
       fontFamily: theme.fonts.semiBold,
       fontSize: scaleFont(theme.fontSizes.bodySm, layout),
       color: colors.text,
+    },
+    iconPlaceholder: {
+      width: 34,
+      height: 34,
+      borderRadius: 11,
+    },
+    avatarPlaceholder: {
+      width: 34,
+      height: 34,
+      borderRadius: 17,
+    },
+    namePlaceholder: {
+      height: 11,
+      marginVertical: (scaleFont(theme.lineHeights.label, layout) - 11) / 2,
+    },
+    amountPlaceholder: {
+      width: 56,
+      height: 11,
+      marginVertical: (scaleFont(theme.lineHeights.label, layout) - 11) / 2,
     },
     placeholder: {
       minHeight: 96,

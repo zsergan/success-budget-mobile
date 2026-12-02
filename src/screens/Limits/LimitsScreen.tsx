@@ -3,7 +3,14 @@ import type { ScrollView } from 'react-native';
 import { ActivityIndicator, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 
 import type { LimitModel } from '@api/models';
-import { BottomSheetModal as BottomModal, EmptyState, FrameScrollView, Icon, ScreenFrame } from '@components';
+import {
+  BottomSheetModal as BottomModal,
+  EmptyState,
+  FrameScrollView,
+  Icon,
+  ScreenFrame,
+  useTabBarInset,
+} from '@components';
 import { useConfirmAction, useScreenRefresh, useSpaceRefresh, useTheme, useThemedStyles } from '@hooks';
 import { getLoadState } from '@redux/api/loadState';
 import { useAppSelector, useSpaceArg } from '@redux/hooks';
@@ -19,6 +26,7 @@ import LimitsEmptyState from './components/LimitsEmptyState/LimitsEmptyState';
 import CategoryLimitsSection from './components/CategoryLimitsSection/CategoryLimitsSection';
 import useLimitEditor from './hooks/useLimitEditor';
 
+import { FAB_GAP } from '@shared/constants';
 import createStyles from './style';
 
 // The part of the screen left above the editor, which fills the rest: with no room to rise, the keyboard only shrinks it.
@@ -27,6 +35,7 @@ const EDITOR_TOP_GAP = 0.06;
 const LimitsScreen = () => {
   const { colors } = useTheme().colorTheme;
   const styles = useThemedStyles(createStyles);
+  const { obstruction } = useTabBarInset();
   const { height: windowHeight } = useWindowDimensions();
   useSpaceRefresh();
   const limitsQuery = useGetLimitsQuery(useSpaceArg());
@@ -108,7 +117,11 @@ const LimitsScreen = () => {
       </ScreenFrame>
 
       {!isFullyEmpty && (
-        <TouchableOpacity style={styles.fab} onPress={() => openEditor({ scope: 'category' })} activeOpacity={0.85}>
+        <TouchableOpacity
+          style={[styles.fab, obstruction > 0 && { bottom: obstruction + FAB_GAP }]}
+          onPress={() => openEditor({ scope: 'category' })}
+          activeOpacity={0.85}
+        >
           <Icon name="plus" size={24} color={colors.onAccent} strokeWidth={2.4} />
         </TouchableOpacity>
       )}

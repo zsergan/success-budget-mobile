@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
+import { BlurTargetView } from 'expo-blur';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { skipToken } from '@reduxjs/toolkit/query';
 
 import type { AssignmentBreakdownItem } from '@api/dto';
@@ -11,6 +13,7 @@ import {
   PendingWritesBanner,
   ScreenFrame,
   SpaceSwitcher,
+  useTabBarInset,
   useTransactionDelete,
   useTransactionFlow,
 } from '@components';
@@ -37,7 +40,10 @@ import type { ViewSelection } from '@redux/state/transactionFlow/selection';
 import { rangeSelection } from '@redux/state/transactionFlow/selection';
 import { ScreenNames, TransactionType } from '@shared/enums';
 import type { MainTabScreenProps } from '@shared/types';
+import { FAB_SCROLL_CLEARANCE } from '@shared/constants';
+import AmountsToggle from './components/AmountsToggle/AmountsToggle';
 import AssignmentSpending from './components/AssignmentSpending/AssignmentSpending';
+import HomeHeader from './components/HomeHeader/HomeHeader';
 import HomeEmpty from './components/HomeEmpty/HomeEmpty';
 import MonthNavigator from './components/MonthNavigator/MonthNavigator';
 import MonthNet from './components/MonthNet/MonthNet';
@@ -48,6 +54,9 @@ import useHomeMonth from './hooks/useHomeMonth';
 import createStyles from './style';
 
 interface Props extends MainTabScreenProps<ScreenNames.HOME_TAB> {}
+
+// Between the header's rows and the first block, as in Home Page and Wallets.dc.html.
+const CONTENT_GAP = 4;
 
 const monthName = (date: Date, withYear = false) =>
   date.toLocaleString('en-US', { month: 'long', ...(withYear && { year: 'numeric' }) });
@@ -60,11 +69,17 @@ const HomeScreen = ({ navigation, route }: Props) => {
   const { requestDelete } = useTransactionDelete(deleteLock);
   const styles = useThemedStyles(createStyles);
   const scrollRef = useRef<ScrollView>(null);
+  const dashboardRef = useRef<View>(null);
+  const { top } = useSafeAreaInsets();
+  // The dashboard starts below the fixed header and scrolls under it.
+  const [headerRowsHeight, setHeaderRowsHeight] = useState(top + 90);
+  const contentTop = headerRowsHeight + CONTENT_GAP;
   const space = useAppSelector(selectCurrentSpace);
   const isPersonal = useAppSelector(selectIsPersonalSpace);
   const currencyCode = useAppSelector(selectCurrentSpaceCurrencyCode);
   const selfId = useAppSelector(selectProfileId);
   const { isHidden, toggle } = useBalanceVisibility();
+  const { obstruction } = useTabBarInset();
 
   const month = useHomeMonth();
   const { range, isCurrent, showMonthOf } = month;
@@ -125,6 +140,7 @@ const HomeScreen = ({ navigation, route }: Props) => {
       if (!spacesQuery.isUninitialized) spacesQuery.refetch();
     },
     isBusy: stats.isUpdating || recentQuery.isFetching || spacesQuery.isFetching,
+    progressViewOffset: contentTop,
   });
 
   const openStats = (mode: 'category' | 'assignment') => {
@@ -149,10 +165,118 @@ const HomeScreen = ({ navigation, route }: Props) => {
 
   return (
     <>
-      <ScreenFrame edges={['top', 'left', 'right']}>
-        {/* Which space and month the dashboard is of stays in view while it scrolls. */}
-        <View style={styles.header}>
-          <SpaceSwitcher navigation={navigation} />
+      <ScreenFrame edges={['left', 'right']}>
+        <BlurTargetView ref={dashboardRef} style={styles.body}>
+          <ScrollView
+            ref={scrollRef}
+            testID="home-dashboard"
+            {...screenRefresh}
+            style={styles.body}
+            contentContainerStyle={[
+              styles.content,
+              { paddingTop: contentTop, paddingBottom: obstruction + FAB_SCROLL_CLEARANCE },
+            ]}
+            scrollIndicatorInsets={{ top: headerRowsHeight, bottom: obstruction }}
+            showsVerticalScrollIndicator={false}
+          >
+            {showsFailure && (
+              <View style={styles.banner}>
+                <Banner
+                  tone="danger"
+                  text={
+                    refreshFailed
+                      ? 'Couldn’t update. Showing what was loaded before.'
+                      : 'The figures changed while they loaded and may not add up.'
+                  }
+                  actionLabel="Retry"
+                  onAction={retry}
+                />
+              </View>
+            )}
+
+            <PendingWritesBanner style={styles.banner} />
+
+            {isFresh ? (
+              <HomeEmpty
+                variant="fresh"
+                spaceName={space?.name ?? 'this space'}
+                onAddTransaction={() => openCreate(TransactionType.EXPENSE)}
+              />
+            ) : (
+              <>
+                <MonthNet
+                  monthName={monthName(range.from)}
+                  summary={summary}
+                  isLoading={stats.summary.isLoading}
+                  hasError={stats.summary.hasError}
+                  currencyCode={currencyCode}
+                  isHidden={isHidden}
+                  onRetry={stats.summary.retry}
+                />
+
+                {isEmptyMonth ? (
+                  <HomeEmpty
+                    variant="emptyMonth"
+                    monthName={monthName(range.from)}
+                    lastDate={summary.last_transaction_date}
+                    {...(!isCurrent && { currentName, onBackToCurrent: month.showCurrent })}
+                  />
+                ) : (
+                  <>
+                    <TopSpending
+                      breakdown={breakdown}
+                      isLoading={stats.breakdown.isLoading}
+                      hasError={stats.breakdown.hasError}
+                      currencyCode={currencyCode}
+                      isHidden={isHidden}
+                      onSeeBreakdown={() => openStats('category')}
+                      onRetry={stats.breakdown.retry}
+                    />
+
+                    {!isPersonal && (
+                      <AssignmentSpending
+                        breakdown={breakdown}
+                        isLoading={stats.breakdown.isLoading}
+                        hasError={stats.breakdown.hasError}
+                        currencyCode={currencyCode}
+                        isHidden={isHidden}
+                        selfId={selfId}
+                        subtitle={
+                          space?.member_count === 1
+                            ? 'Only you are active here. Shared history stays under Whole space.'
+                            : undefined
+                        }
+                        onOpenRow={openAssignment}
+                        onSeeAll={() => openStats('assignment')}
+                        onRetry={stats.breakdown.retry}
+                      />
+                    )}
+
+                    <RecentTransactions
+                      recent={recentQuery.currentData}
+                      monthLabel={previewMonth}
+                      currencyCode={currencyCode}
+                      isHidden={isHidden}
+                      isLoading={activity.isLoading}
+                      hasError={activity.hasError}
+                      onRetry={recentQuery.refetch}
+                      onViewAll={() => openHistory()}
+                      onPressTransaction={openDetails}
+                      onDeleteTransaction={requestDelete}
+                    />
+                  </>
+                )}
+              </>
+            )}
+          </ScrollView>
+        </BlurTargetView>
+
+        {/* Which space and month the dashboard is of stays in view while it scrolls under it. */}
+        <HomeHeader onRowsHeight={setHeaderRowsHeight} blurTarget={dashboardRef}>
+          <View style={styles.headerRow}>
+            <SpaceSwitcher navigation={navigation} />
+            <AmountsToggle isHidden={isHidden} onToggle={toggle} />
+          </View>
 
           <MonthNavigator
             label={monthName(range.from, true)}
@@ -162,107 +286,7 @@ const HomeScreen = ({ navigation, route }: Props) => {
             onNext={month.showNext}
             onBackToCurrent={month.showCurrent}
           />
-        </View>
-
-        <ScrollView
-          ref={scrollRef}
-          testID="home-dashboard"
-          {...screenRefresh}
-          style={styles.body}
-          contentContainerStyle={styles.content}
-          showsVerticalScrollIndicator={false}
-        >
-          {showsFailure && (
-            <View style={styles.banner}>
-              <Banner
-                tone="danger"
-                text={
-                  refreshFailed
-                    ? 'Couldn’t update. Showing what was loaded before.'
-                    : 'The figures changed while they loaded and may not add up.'
-                }
-                actionLabel="Retry"
-                onAction={retry}
-              />
-            </View>
-          )}
-
-          <PendingWritesBanner style={styles.banner} />
-
-          {isFresh ? (
-            <HomeEmpty
-              variant="fresh"
-              spaceName={space?.name ?? 'this space'}
-              onAddTransaction={() => openCreate(TransactionType.EXPENSE)}
-            />
-          ) : (
-            <>
-              <MonthNet
-                monthName={monthName(range.from)}
-                summary={summary}
-                isLoading={stats.summary.isLoading}
-                hasError={stats.summary.hasError}
-                currencyCode={currencyCode}
-                isHidden={isHidden}
-                onToggleHidden={toggle}
-                onRetry={stats.summary.retry}
-              />
-
-              {isEmptyMonth ? (
-                <HomeEmpty
-                  variant="emptyMonth"
-                  monthName={monthName(range.from)}
-                  lastDate={summary.last_transaction_date}
-                  {...(!isCurrent && { currentName, onBackToCurrent: month.showCurrent })}
-                />
-              ) : (
-                <>
-                  <TopSpending
-                    breakdown={breakdown}
-                    isLoading={stats.breakdown.isLoading}
-                    hasError={stats.breakdown.hasError}
-                    currencyCode={currencyCode}
-                    isHidden={isHidden}
-                    onSeeBreakdown={() => openStats('category')}
-                    onRetry={stats.breakdown.retry}
-                  />
-
-                  {!isPersonal && (
-                    <AssignmentSpending
-                      breakdown={breakdown}
-                      isLoading={stats.breakdown.isLoading}
-                      hasError={stats.breakdown.hasError}
-                      currencyCode={currencyCode}
-                      isHidden={isHidden}
-                      selfId={selfId}
-                      subtitle={
-                        space?.member_count === 1
-                          ? 'Only you are active here. Shared history stays under Whole space.'
-                          : undefined
-                      }
-                      onOpenRow={openAssignment}
-                      onSeeAll={() => openStats('assignment')}
-                      onRetry={stats.breakdown.retry}
-                    />
-                  )}
-
-                  <RecentTransactions
-                    recent={recentQuery.currentData}
-                    monthLabel={previewMonth}
-                    currencyCode={currencyCode}
-                    isHidden={isHidden}
-                    isLoading={activity.isLoading}
-                    hasError={activity.hasError}
-                    onRetry={recentQuery.refetch}
-                    onViewAll={() => openHistory()}
-                    onPressTransaction={openDetails}
-                    onDeleteTransaction={requestDelete}
-                  />
-                </>
-              )}
-            </>
-          )}
-        </ScrollView>
+        </HomeHeader>
       </ScreenFrame>
 
       <Fab onExpense={() => openCreate(TransactionType.EXPENSE)} onIncome={() => openCreate(TransactionType.INCOME)} />

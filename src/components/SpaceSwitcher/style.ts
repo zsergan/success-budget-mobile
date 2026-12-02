@@ -2,37 +2,62 @@ import { StyleSheet } from 'react-native';
 
 import type { Layout } from '@shared/layout';
 import type { ColorTheme } from '@shared/theme';
-import { scaleFont, scaleSpace, screenPadding, textRole } from '@shared/layout';
+import { capRole, scaleFont, scaleSpace, screenPadding, textRole } from '@shared/layout';
 import theme from '@shared/theme';
 
-const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
+// The selector is drawn on Home's glass header (Home Page and Wallets.dc.html): a 36 pt chip in a 44 pt touch row.
+const createStyles = ({ colors, glass }: ColorTheme, layout: Layout) =>
   StyleSheet.create({
-    pill: {
+    root: {
+      flexShrink: 1,
+      minWidth: 0,
+    },
+    touch: {
+      minHeight: 44,
+      paddingHorizontal: 4,
+      justifyContent: 'center',
+    },
+    chip: {
       alignSelf: 'flex-start',
+      maxWidth: '100%',
       flexDirection: 'row',
       alignItems: 'center',
-      minHeight: 42,
-      borderRadius: 15,
-      paddingLeft: scaleSpace(7, layout),
-      paddingRight: scaleSpace(theme.spacing.md, layout),
-      columnGap: scaleSpace(9, layout),
-      backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.hairline,
+      minHeight: 36,
+      borderRadius: 13,
+      paddingLeft: 5,
+      paddingRight: scaleSpace(10, layout),
+      columnGap: scaleSpace(theme.spacing.sm, layout),
+      backgroundColor: glass.chip,
     },
-    iconBox: {
-      width: 28,
-      height: 28,
-      borderRadius: 10,
+    chipIcon: {
+      width: 26,
+      height: 26,
+      borderRadius: 9,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: colors.track,
+      backgroundColor: glass.fill,
     },
-    name: {
-      fontFamily: theme.fonts.semiBold,
-      fontSize: scaleFont(theme.fontSizes.label, layout),
+    // Shrinks first, so a long name gives way and the currency stays whole.
+    chipName: {
+      flexShrink: 1,
+      minWidth: 0,
+      fontFamily: theme.fonts.bold,
+      fontSize: capRole('titleMd', scaleFont(theme.fontSizes.label, layout), layout),
+      lineHeight: capRole('titleMd', scaleFont(18, layout), layout),
       color: colors.text,
-      maxWidth: 160,
+    },
+    chipBadge: {
+      minHeight: 19,
+      paddingHorizontal: 6,
+      borderRadius: 6,
+      justifyContent: 'center',
+      backgroundColor: glass.fill,
+    },
+    chipBadgeText: {
+      fontFamily: theme.fonts.bold,
+      fontSize: capRole('titleMd', scaleFont(10, layout), layout),
+      letterSpacing: 0.4,
+      color: colors.text,
     },
     currencyBadge: {
       minHeight: 21,

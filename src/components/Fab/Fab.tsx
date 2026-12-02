@@ -2,9 +2,12 @@ import { useState } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import Animated, { interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
+import { useTabBarInset } from '@components/FloatingTabBar/TabBarInset';
 import Icon from '@components/Icon/Icon';
 import useTheme from '@hooks/useTheme';
 import useThemedStyles from '@hooks/useThemedStyles';
+
+import { FAB_GAP } from '@shared/constants';
 
 import createStyles from './style';
 
@@ -16,6 +19,7 @@ interface Props {
 const Fab = ({ onExpense, onIncome }: Props) => {
   const { colors } = useTheme().colorTheme;
   const styles = useThemedStyles(createStyles);
+  const { obstruction } = useTabBarInset();
   const [isOpen, setIsOpen] = useState(false);
   const rotation = useSharedValue(0);
   const menuProgress = useSharedValue(0);
@@ -46,7 +50,7 @@ const Fab = ({ onExpense, onIncome }: Props) => {
   }));
 
   return (
-    <View style={styles.root} pointerEvents="box-none">
+    <View style={[styles.root, obstruction > 0 && { bottom: obstruction + FAB_GAP }]} pointerEvents="box-none">
       <Animated.View style={[styles.menu, menuStyle]} pointerEvents={isOpen ? 'auto' : 'none'}>
         <TouchableOpacity style={styles.menuItem} onPress={() => handlePress(onIncome)} activeOpacity={0.7}>
           <Icon name="income" size={16} color={colors.ok} strokeWidth={2.1} />

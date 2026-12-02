@@ -11,8 +11,8 @@ import styles from './style';
 interface Props {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
-  // Defaults to all 4 edges. A screen behind the bottom tab bar must pass
-  // ['top','left','right'] -- the tab bar already reserves the bottom inset.
+  // Defaults to all 4 edges. A tab's screen passes ['top','left','right']: it runs under the floating tab panel and
+  // pads its scroll content by useTabBarInset(), which already counts the bottom inset.
   edges?: Edge[];
   // The screen's scroll view must pad its content by useScreenTopInset() so it starts below the status bar.
   blurredStatusBar?: boolean;

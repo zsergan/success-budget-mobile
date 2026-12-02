@@ -98,8 +98,9 @@ no queue: a message either shows now or is dropped.
 (`RootNavigator`), so it draws above sheets and their backdrops. It sits
 at the top while any sheet is on screen, closing included (tracked by
 `ToastSheetPresence` inside `BottomSheetModal`); otherwise 12 above the
-keyboard, the measured tab bar (`MainNavigator`) or the bottom safe area,
-or 16 from the bottom without one.
+keyboard, the top of the floating tab panel (its measured height plus its
+distance from the bottom edge, reported by `TabBarProvider`) or the bottom
+safe area, or 16 from the bottom without one.
 
 ## Tests
 

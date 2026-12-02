@@ -1,7 +1,7 @@
-import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
+import { Text, TouchableOpacity, View } from 'react-native';
 
 import type { StatisticsSummary } from '@api/dto';
-import { Icon } from '@components';
+import { Icon, ShimmerBlock } from '@components';
 import { useTheme, useThemedStyles } from '@hooks';
 import { homeMoney, homeNet } from '@screens/Home/homeFigures';
 import { toCents } from '@shared/utils';
@@ -16,42 +16,57 @@ interface Props {
   hasError: boolean;
   currencyCode?: string;
   isHidden: boolean;
-  onToggleHidden: () => void;
   onRetry: () => void;
 }
 
-// The month's income minus its expenses, from the server's totals of the whole month.
-const MonthNet = ({
-  monthName,
-  summary,
-  isLoading,
-  hasError,
-  currencyCode,
-  isHidden,
-  onToggleHidden,
-  onRetry,
-}: Props) => {
+// The month's income minus its expenses, from the server's totals of the whole month. A month with no transactions
+// has no verdict: its zero is not a balance.
+const MonthNet = ({ monthName, summary, isLoading, hasError, currencyCode, isHidden, onRetry }: Props) => {
   const { colors } = useTheme().colorTheme;
   const styles = useThemedStyles(createStyles);
   const net = summary ? toCents(summary.net) : 0;
-  const tone = net > 0 ? colors.okText : net < 0 ? colors.dangerText : colors.text;
+  const isEmpty = summary?.transactions_count === 0;
+  const tone = isEmpty ? colors.muted : net > 0 ? colors.okText : net < 0 ? colors.dangerText : colors.text;
   const badge = net > 0 ? 'Surplus' : net < 0 ? 'Deficit' : 'Balanced';
+
+  const totals = (income: string | null, expense: string | null) => (
+    <View style={styles.split}>
+      <View style={styles.part}>
+        <View style={styles.partLabelRow}>
+          <Icon name="income" size={12} color={colors.ok} strokeWidth={2.3} />
+          <Text style={styles.partLabel}>Income</Text>
+        </View>
+        {income === null ? (
+          <ShimmerBlock style={styles.partValuePlaceholder} />
+        ) : (
+          <Text style={styles.partValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+            {income}
+          </Text>
+        )}
+      </View>
+
+      <View style={styles.part}>
+        <View style={styles.partLabelRow}>
+          <Icon name="expense" size={12} color={colors.danger} strokeWidth={2.3} />
+          <Text style={styles.partLabel}>Expenses</Text>
+        </View>
+        {expense === null ? (
+          <ShimmerBlock style={styles.partValuePlaceholder} />
+        ) : (
+          <Text style={styles.partValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+            {expense}
+          </Text>
+        )}
+      </View>
+    </View>
+  );
 
   return (
     <View style={styles.card}>
       <View style={styles.labelRow}>
         <Text style={styles.label}>{`${monthName} net`}</Text>
 
-        <TouchableOpacity
-          onPress={onToggleHidden}
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityLabel={isHidden ? 'Show amounts' : 'Hide amounts'}
-        >
-          <Icon name={isHidden ? 'eye-off' : 'eye'} size={16} color={colors.muted} />
-        </TouchableOpacity>
-
-        {summary && (
+        {summary && !isEmpty && (
           <View style={[styles.badge, net > 0 ? styles.badgeOk : net < 0 ? styles.badgeDanger : styles.badgeNeutral]}>
             <Text style={[styles.badgeText, { color: net === 0 ? colors.muted : tone }]}>{badge}</Text>
           </View>
@@ -64,25 +79,16 @@ const MonthNet = ({
             {homeNet(summary.net, currencyCode, isHidden)}
           </Text>
 
-          <View style={styles.split}>
-            <View style={styles.part}>
-              <Text style={styles.partLabel}>Income</Text>
-              <Text style={[styles.partValue, styles.income]} numberOfLines={1}>
-                {homeMoney(summary.income.amount, currencyCode, isHidden)}
-              </Text>
-            </View>
-
-            <View style={styles.part}>
-              <Text style={styles.partLabel}>Expenses</Text>
-              <Text style={styles.partValue} numberOfLines={1}>
-                {homeMoney(summary.expense.amount, currencyCode, isHidden)}
-              </Text>
-            </View>
-          </View>
+          {totals(
+            homeMoney(summary.income.amount, currencyCode, isHidden),
+            homeMoney(summary.expense.amount, currencyCode, isHidden),
+          )}
         </>
       ) : isLoading ? (
-        <View style={styles.placeholder}>
-          <ActivityIndicator color={colors.muted} accessibilityLabel="Loading the month" />
+        // The card's own shape with no figures in it: an unknown total is never shown as zero.
+        <View style={styles.loading} accessible accessibilityLabel="Loading the month">
+          <ShimmerBlock style={styles.netPlaceholder} />
+          {totals(null, null)}
         </View>
       ) : (
         hasError && (

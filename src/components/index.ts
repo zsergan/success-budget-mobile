@@ -19,7 +19,9 @@ export { default as PendingInvitationNotice } from './PendingInvitationNotice/Pe
 export { default as EmptyState } from './EmptyState/EmptyState';
 export { default as ErrorBoundary } from './ErrorBoundary/ErrorBoundary';
 export { default as Fab } from './Fab/Fab';
+export * from './FloatingTabBar';
 export * from './Form';
+export { default as GlassSurface } from './GlassSurface/GlassSurface';
 export { default as GradientBackground } from './GradientBackground/GradientBackground';
 export { default as Icon } from './Icon/Icon';
 export { default as LimitItem } from './LimitItem/LimitItem';
@@ -28,6 +30,7 @@ export { default as BottomSheetModal } from './Modals/BottomSheetModal/BottomShe
 export * from './Period';
 export { default as ProgressBar } from './ProgressBar/ProgressBar';
 export { default as RootLayout } from './RootLayout/RootLayout';
+export { default as ShimmerBlock } from './ShimmerBlock/ShimmerBlock';
 export * from './ScreenFrame';
 export { default as SpaceSwitcher } from './SpaceSwitcher/SpaceSwitcher';
 export { default as SpacesSheet } from './SpaceSwitcher/SpacesSheet';

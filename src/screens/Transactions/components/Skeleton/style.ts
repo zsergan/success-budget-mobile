@@ -11,10 +11,6 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       marginTop: scaleSpace(theme.spacing.md, layout),
       rowGap: scaleSpace(theme.spacing.lg, layout),
     },
-    block: {
-      borderRadius: 6,
-      backgroundColor: colors.track,
-    },
     group: {
       rowGap: scaleSpace(theme.spacing.md, layout),
     },

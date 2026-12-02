@@ -4,7 +4,7 @@ import type { Layout } from '@shared/layout';
 import type { ColorTheme } from '@shared/theme';
 import { scaleSpace, screenPadding } from '@shared/layout';
 import theme from '@shared/theme';
-import { FAB_SCROLL_CLEARANCE } from '@shared/constants';
+import { FAB_SCROLL_CLEARANCE, FAB_SIZE } from '@shared/constants';
 
 const createStyles = ({ colors, elevation }: ColorTheme, layout: Layout) =>
   StyleSheet.create({
@@ -25,8 +25,8 @@ const createStyles = ({ colors, elevation }: ColorTheme, layout: Layout) =>
       position: 'absolute',
       right: scaleSpace(theme.spacing.xl, layout),
       bottom: scaleSpace(theme.spacing.xxl, layout),
-      width: 58,
-      height: 58,
+      width: FAB_SIZE,
+      height: FAB_SIZE,
       borderRadius: theme.radius.lg,
       alignItems: 'center',
       justifyContent: 'center',

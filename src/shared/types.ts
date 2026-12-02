@@ -158,7 +158,8 @@ export type IconType =
   | 'clipboard'
   | 'lock-open'
   | 'trend-up'
-  | 'trend-down';
+  | 'trend-down'
+  | 'undo';
 
 export type TransactionTypeIconType = 'income' | 'expense';
 

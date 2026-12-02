@@ -38,5 +38,8 @@ export const INVITE_RATE_LIMIT_COOLDOWN_MS = 60_000;
 // The server keeps an Idempotency-Key's answer for 24 hours; past this a write is never resent on its own.
 export const IDEMPOTENCY_KEY_LIFETIME_MS = 23 * 60 * 60 * 1000;
 
-// Bottom padding a scrollable screen needs so its last row clears the floating Fab (58px button + 24px offset) with a visible gap, not just the tab bar underneath it.
-export const FAB_SCROLL_CLEARANCE = theme.spacing.xxl + 70;
+// The floating + sits this far above the tab panel (Home Page and Wallets.dc.html).
+export const FAB_GAP = theme.spacing.md;
+export const FAB_SIZE = 58;
+// Past the tab panel, the padding a scrollable screen with a + needs so its last row clears the button with a gap.
+export const FAB_SCROLL_CLEARANCE = FAB_GAP + FAB_SIZE + theme.spacing.lg;
