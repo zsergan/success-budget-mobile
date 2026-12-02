@@ -56,6 +56,7 @@ const UI_ICON_PATHS = {
   'lock-open': 'M7 11V8a5 5 0 0 1 9.6-2M5 11h14v9H5z',
   'trend-up': 'M12 19V5M6 11l6-6 6 6',
   'trend-down': 'M12 5v14M6 13l6 6 6-6',
+  undo: 'M9 14l-5-5 5-5M4 9h10a6 6 0 0 1 0 12h-2',
 } as const;
 
 const CATEGORY_ICON_PATHS = {

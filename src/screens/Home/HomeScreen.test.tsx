@@ -329,6 +329,47 @@ describe('HomeScreen', () => {
     expect(screen.getByText('-••••')).toBeTruthy();
   });
 
+  describe('the amounts toggle', () => {
+    const fail = () =>
+      Promise.reject({
+        response: { status: 500, data: { statusCode: 500, message: 'boom', path: '', timestamp: '' } },
+      });
+    const header = () => within(screen.getByTestId('home-header'));
+    const dashboard = () => within(screen.getByTestId('home-dashboard'));
+
+    beforeEach(() => AsyncStorage.clear());
+
+    it.each([
+      ['with figures', () => respond],
+      ['in a space with no transactions yet', () => ((fixture = STATS_FIXTURES.noHistory), respond)],
+      ['while the month loads', () => () => new Promise(() => {})],
+      ['when the month could not load', () => fail],
+    ])('sits in the fixed header and works %s', async (_state, answer) => {
+      mockedRequest.mockImplementation(answer());
+      renderHome();
+      await settle();
+
+      expect(dashboard().queryByLabelText('Hide amounts')).toBeNull();
+      fireEvent.press(header().getByLabelText('Hide amounts'));
+      expect(header().getByLabelText('Show amounts')).toBeTruthy();
+
+      fireEvent.press(header().getByLabelText('Show amounts'));
+      expect(header().getByLabelText('Hide amounts')).toBeTruthy();
+    });
+
+    it('masks the amounts read out by a screen reader too', async () => {
+      renderHome();
+      await settle();
+      const assignmentLabel = () =>
+        dashboard().getByLabelText(/^Whole space, .* Show its expenses$/).props.accessibilityLabel;
+      expect(assignmentLabel()).not.toContain('••••');
+
+      fireEvent.press(header().getByLabelText('Hide amounts'));
+
+      expect(assignmentLabel()).toContain('••••');
+    });
+  });
+
   it('leaves the assignment breakdown out of a personal space', async () => {
     renderHome(SpaceType.PERSONAL, 1);
     await settle();

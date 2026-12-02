@@ -20,6 +20,8 @@ interface Options {
   refresh?: () => void;
   // While the screen's data is being asked for.
   isBusy?: boolean;
+  // Where the spinner shows when a fixed header covers the top of the list.
+  progressViewOffset?: number;
 }
 
 const TOP_SLACK = 2;
@@ -46,7 +48,7 @@ const tabNavigatorsOf = (navigation: NavigationProp<ParamListBase> | undefined) 
 
 // Pull down to ask for the data again. A tap on the shown tab scrolls its first screen up, or refreshes it when it is
 // already at the top; on a screen pushed over that one the tap is the stack's, which goes back to it.
-const useScreenRefresh = ({ scrollRef, refresh, isBusy = false }: Options) => {
+const useScreenRefresh = ({ scrollRef, refresh, isBusy = false, progressViewOffset }: Options) => {
   const { colors } = useTheme().colorTheme;
   const navigation = useContext(NavigationContext);
   const route = useContext(NavigationRouteContext);
@@ -107,7 +109,12 @@ const useScreenRefresh = ({ scrollRef, refresh, isBusy = false }: Options) => {
   }, []);
 
   const refreshControl = refresh ? (
-    <RefreshControl refreshing={phase !== 'idle'} onRefresh={onRefresh} tintColor={colors.muted} />
+    <RefreshControl
+      refreshing={phase !== 'idle'}
+      onRefresh={onRefresh}
+      tintColor={colors.muted}
+      progressViewOffset={progressViewOffset}
+    />
   ) : undefined;
 
   return { refreshControl, onScroll, scrollEventThrottle: 16 };

@@ -41,21 +41,29 @@ const SpaceSwitcher = ({ navigation }: Props) => {
   if (!currentSpace) return null;
 
   return (
-    <View>
-      <TouchableOpacity style={styles.pill} onPress={() => sheetRef.current?.present()} activeOpacity={0.7}>
-        <View style={styles.iconBox}>
-          <Icon name={currentSpace.type === SpaceType.PERSONAL ? 'user' : 'users'} size={16} />
+    <View style={styles.root}>
+      <TouchableOpacity
+        style={styles.touch}
+        onPress={() => sheetRef.current?.present()}
+        activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityHint="Switch space"
+      >
+        <View style={styles.chip}>
+          <View style={styles.chipIcon}>
+            <Icon name={currentSpace.type === SpaceType.PERSONAL ? 'user' : 'users'} size={15} strokeWidth={1.8} />
+          </View>
+
+          <Text style={styles.chipName} numberOfLines={1}>
+            {currentSpace.name}
+          </Text>
+
+          <View style={styles.chipBadge}>
+            <Text style={styles.chipBadgeText}>{currentSpace.currency.code}</Text>
+          </View>
+
+          <Icon name="chevron-down" size={13} color={colors.muted} strokeWidth={2.1} />
         </View>
-
-        <Text style={styles.name} numberOfLines={1}>
-          {currentSpace.name}
-        </Text>
-
-        <View style={styles.currencyBadge}>
-          <Text style={styles.currencyBadgeText}>{currentSpace.currency.code}</Text>
-        </View>
-
-        <Icon name="chevron-down" size={14} color={colors.muted} strokeWidth={2.1} />
       </TouchableOpacity>
 
       <BottomModal ref={sheetRef} dynamicSizing>

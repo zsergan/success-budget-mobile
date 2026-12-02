@@ -1,7 +1,6 @@
 import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
 
 import type { StatisticsSummary } from '@api/dto';
-import { Icon } from '@components';
 import { useTheme, useThemedStyles } from '@hooks';
 import { homeMoney, homeNet } from '@screens/Home/homeFigures';
 import { toCents } from '@shared/utils';
@@ -16,21 +15,11 @@ interface Props {
   hasError: boolean;
   currencyCode?: string;
   isHidden: boolean;
-  onToggleHidden: () => void;
   onRetry: () => void;
 }
 
 // The month's income minus its expenses, from the server's totals of the whole month.
-const MonthNet = ({
-  monthName,
-  summary,
-  isLoading,
-  hasError,
-  currencyCode,
-  isHidden,
-  onToggleHidden,
-  onRetry,
-}: Props) => {
+const MonthNet = ({ monthName, summary, isLoading, hasError, currencyCode, isHidden, onRetry }: Props) => {
   const { colors } = useTheme().colorTheme;
   const styles = useThemedStyles(createStyles);
   const net = summary ? toCents(summary.net) : 0;
@@ -41,15 +30,6 @@ const MonthNet = ({
     <View style={styles.card}>
       <View style={styles.labelRow}>
         <Text style={styles.label}>{`${monthName} net`}</Text>
-
-        <TouchableOpacity
-          onPress={onToggleHidden}
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityLabel={isHidden ? 'Show amounts' : 'Hide amounts'}
-        >
-          <Icon name={isHidden ? 'eye-off' : 'eye'} size={16} color={colors.muted} />
-        </TouchableOpacity>
 
         {summary && (
           <View style={[styles.badge, net > 0 ? styles.badgeOk : net < 0 ? styles.badgeDanger : styles.badgeNeutral]}>
