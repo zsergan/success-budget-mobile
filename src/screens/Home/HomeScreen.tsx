@@ -11,6 +11,7 @@ import {
   PendingWritesBanner,
   ScreenFrame,
   SpaceSwitcher,
+  useTabBarInset,
   useTransactionDelete,
   useTransactionFlow,
 } from '@components';
@@ -37,6 +38,7 @@ import type { ViewSelection } from '@redux/state/transactionFlow/selection';
 import { rangeSelection } from '@redux/state/transactionFlow/selection';
 import { ScreenNames, TransactionType } from '@shared/enums';
 import type { MainTabScreenProps } from '@shared/types';
+import { FAB_SCROLL_CLEARANCE } from '@shared/constants';
 import AssignmentSpending from './components/AssignmentSpending/AssignmentSpending';
 import HomeEmpty from './components/HomeEmpty/HomeEmpty';
 import MonthNavigator from './components/MonthNavigator/MonthNavigator';
@@ -65,6 +67,7 @@ const HomeScreen = ({ navigation, route }: Props) => {
   const currencyCode = useAppSelector(selectCurrentSpaceCurrencyCode);
   const selfId = useAppSelector(selectProfileId);
   const { isHidden, toggle } = useBalanceVisibility();
+  const { obstruction } = useTabBarInset();
 
   const month = useHomeMonth();
   const { range, isCurrent, showMonthOf } = month;
@@ -169,7 +172,7 @@ const HomeScreen = ({ navigation, route }: Props) => {
           testID="home-dashboard"
           {...screenRefresh}
           style={styles.body}
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[styles.content, { paddingBottom: obstruction + FAB_SCROLL_CLEARANCE }]}
           showsVerticalScrollIndicator={false}
         >
           {showsFailure && (

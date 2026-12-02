@@ -86,6 +86,21 @@ export interface GradientCardAppearance {
   inner: string;
 }
 
+// The liquid glass of the floating tab panel and Home's header, as in Home Page and Wallets.dc.html. Each tint is
+// drawn over a blur; with Reduce Transparency the panel is `colors.elevated` and the header `colors.bg`.
+export interface GlassAppearance {
+  panel: string;
+  // The header's tint at its top and where its lower edge starts to fade, then `colors.bg` at zero alpha.
+  header: [string, string];
+  headerClear: string;
+  outline: string;
+  // A control drawn on glass, and the softer fill of an icon box, badge or selected tab.
+  chip: string;
+  fill: string;
+  fillActive: string;
+  shadow: ViewStyle;
+}
+
 export interface CategoryAppearance {
   stroke: string;
   tint: string;
@@ -96,6 +111,7 @@ export interface ColorTheme {
   colors: ThemeColors;
   elevation: ThemeElevation;
   gradientCard: GradientCardAppearance;
+  glass: GlassAppearance;
   categories: Record<AppColor, CategoryAppearance>;
 }
 
@@ -268,6 +284,28 @@ const darkGradientCard: GradientCardAppearance = {
   inner: 'rgba(255,176,32,.12)',
 };
 
+const lightGlass: GlassAppearance = {
+  panel: 'rgba(255,255,255,0.74)',
+  header: ['rgba(246,247,249,0.8)', 'rgba(246,247,249,0.7)'],
+  headerClear: 'rgba(246,247,249,0)',
+  outline: 'rgba(29,36,48,0.08)',
+  chip: 'rgba(29,36,48,0.06)',
+  fill: 'rgba(29,36,48,0.07)',
+  fillActive: 'rgba(29,36,48,0.14)',
+  shadow: { boxShadow: '0 10px 30px -14px rgba(29, 36, 48, 0.3)' },
+};
+
+const darkGlass: GlassAppearance = {
+  panel: 'rgba(31,39,51,0.72)',
+  header: ['rgba(14,18,24,0.8)', 'rgba(14,18,24,0.7)'],
+  headerClear: 'rgba(14,18,24,0)',
+  outline: 'rgba(255,255,255,0.1)',
+  chip: 'rgba(255,255,255,0.08)',
+  fill: 'rgba(255,255,255,0.1)',
+  fillActive: 'rgba(255,255,255,0.18)',
+  shadow: { boxShadow: '0 10px 30px -12px rgba(0, 0, 0, 0.7)' },
+};
+
 export type Rgb = [number, number, number];
 
 // The app colours as flat tones; see Categories.dc.html's COLORS array.
@@ -309,6 +347,7 @@ export const colorThemes: Record<ColorSchemeName, ColorTheme> = {
     colors: lightColors,
     elevation: lightElevation,
     gradientCard: lightGradientCard,
+    glass: lightGlass,
     categories: buildCategories('light'),
   },
   dark: {
@@ -316,6 +355,7 @@ export const colorThemes: Record<ColorSchemeName, ColorTheme> = {
     colors: darkColors,
     elevation: darkElevation,
     gradientCard: darkGradientCard,
+    glass: darkGlass,
     categories: buildCategories('dark'),
   },
 };

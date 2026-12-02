@@ -7,6 +7,7 @@ describe('colorThemes', () => {
   it('gives both schemes the same tokens', () => {
     expect(Object.keys(dark.colors).sort()).toEqual(Object.keys(light.colors).sort());
     expect(Object.keys(dark.elevation).sort()).toEqual(Object.keys(light.elevation).sort());
+    expect(Object.keys(dark.glass).sort()).toEqual(Object.keys(light.glass).sort());
   });
 
   it('gives every app color a category appearance in both schemes', () => {

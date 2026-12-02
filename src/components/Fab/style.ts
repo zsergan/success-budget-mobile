@@ -4,11 +4,13 @@ import type { Layout } from '@shared/layout';
 import type { ColorTheme } from '@shared/theme';
 import { scaleFont, scaleSpace } from '@shared/layout';
 import theme from '@shared/theme';
+import { FAB_SIZE } from '@shared/constants';
 
 const createStyles = ({ colors, elevation }: ColorTheme, layout: Layout) =>
   StyleSheet.create({
     root: {
       // left/right: 0 + paddingRight gives a deterministic full-width box instead of Yoga's shrink-wrap under `right` alone.
+      // Above the tab panel when there is one (Fab.tsx).
       position: 'absolute',
       left: 0,
       right: 0,
@@ -17,8 +19,8 @@ const createStyles = ({ colors, elevation }: ColorTheme, layout: Layout) =>
       paddingRight: scaleSpace(theme.spacing.xl, layout),
     },
     fab: {
-      width: 58,
-      height: 58,
+      width: FAB_SIZE,
+      height: FAB_SIZE,
       borderRadius: theme.radius.lg,
       alignItems: 'center',
       justifyContent: 'center',

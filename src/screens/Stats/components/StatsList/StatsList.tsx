@@ -3,8 +3,10 @@ import { useRef } from 'react';
 import type { ListRenderItem } from 'react-native';
 import { FlatList, Text, View } from 'react-native';
 
-import { Icon } from '@components';
-import { useScreenRefresh, useTheme, useThemedStyles } from '@hooks';
+import { Icon, useTabBarInset } from '@components';
+import { useLayout, useScreenRefresh, useTheme, useThemedStyles } from '@hooks';
+import { scaleSpace } from '@shared/layout';
+import theme from '@shared/theme';
 import { useAppSelector } from '@redux/hooks';
 import { selectProfileId } from '@redux/state/profile/selectors';
 import { TransactionType } from '@shared/enums';
@@ -91,6 +93,8 @@ const StatsList = ({
 }: Props) => {
   const { colors } = useTheme().colorTheme;
   const styles = useThemedStyles(createStyles);
+  const layout = useLayout();
+  const { obstruction } = useTabBarInset();
   const selfId = useAppSelector(selectProfileId);
   const listRef = useRef<FlatList<StatsItem>>(null);
   const screenRefresh = useScreenRefresh({ scrollRef: listRef, refresh, isBusy: isRefreshing });
@@ -185,7 +189,10 @@ const StatsList = ({
       ref={listRef}
       {...screenRefresh}
       style={styles.list}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[
+        styles.content,
+        obstruction > 0 && { paddingBottom: obstruction + scaleSpace(theme.spacing.xxl, layout) },
+      ]}
       data={items}
       keyExtractor={(item) => item.key}
       renderItem={renderItem}

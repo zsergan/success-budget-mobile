@@ -4,11 +4,12 @@ import type { ViewToken } from 'react-native';
 import { ActivityIndicator, ScrollView, SectionList, Text, TouchableOpacity, View } from 'react-native';
 
 import type { Money } from '@api/dto';
-import { TransactionCard } from '@components';
+import { TransactionCard, useTabBarInset } from '@components';
 import { useScreenRefresh, useTheme, useThemedStyles } from '@hooks';
 import type { TransactionModel } from '@api/models';
 import type { DayGroup } from '@shared/utils';
 import { formatSignedAmount, toCents } from '@shared/utils';
+import { FAB_SCROLL_CLEARANCE } from '@shared/constants';
 
 import createStyles from './style';
 
@@ -125,6 +126,7 @@ const TransactionsList = ({
   isRefreshing,
 }: Props) => {
   const styles = useThemedStyles(createStyles);
+  const { obstruction } = useTabBarInset();
   const listRef = useRef<SectionList<TransactionModel, Section>>(null);
   const screenRefresh = useScreenRefresh({ scrollRef: listRef, refresh, isBusy: isRefreshing });
   const scrolledToRef = useRef<string | null>(null);
@@ -206,7 +208,7 @@ const TransactionsList = ({
       testID="transactions-list"
       {...screenRefresh}
       style={styles.body}
-      contentContainerStyle={styles.container}
+      contentContainerStyle={[styles.container, { paddingBottom: obstruction + FAB_SCROLL_CLEARANCE }]}
       sections={sections}
       keyExtractor={(item) => item.id}
       stickySectionHeadersEnabled={false}

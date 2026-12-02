@@ -19,7 +19,9 @@ export { default as PendingInvitationNotice } from './PendingInvitationNotice/Pe
 export { default as EmptyState } from './EmptyState/EmptyState';
 export { default as ErrorBoundary } from './ErrorBoundary/ErrorBoundary';
 export { default as Fab } from './Fab/Fab';
+export * from './FloatingTabBar';
 export * from './Form';
+export { default as GlassSurface } from './GlassSurface/GlassSurface';
 export { default as GradientBackground } from './GradientBackground/GradientBackground';
 export { default as Icon } from './Icon/Icon';
 export { default as LimitItem } from './LimitItem/LimitItem';
