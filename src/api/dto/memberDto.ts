@@ -16,6 +16,8 @@ export interface SpaceMemberRow extends SpaceMemberRowBase {
   user_id: number;
   name: string | null;
   role: 'owner' | 'member';
+  // When this membership started (the latest join); missing from older servers.
+  joined_at?: string | null;
   email_status?: null;
   can_resend?: false;
   resend_after_seconds?: null;
@@ -28,6 +30,7 @@ export interface SpaceInviteRow extends SpaceMemberRowBase {
   user_id: null;
   name: null;
   role: null;
+  joined_at?: null;
   email_status?: InviteEmailStatus;
   can_resend?: boolean;
   // A snapshot taken when the roster was answered; 0 when a resend is accepted now.

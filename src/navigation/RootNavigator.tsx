@@ -8,14 +8,21 @@ import * as SplashScreen from 'expo-splash-screen';
 import { ToastHost } from '@components/Toast';
 import {
   AcceptInviteScreen,
+  AccountDeletedScreen,
+  AccountSettingsScreen,
   CategoriesScreen,
+  ChangePasswordScreen,
   CreateSpaceScreen,
+  DeleteAccountScreen,
+  DeletionCancelledScreen,
   ForgotPasswordScreen,
   MembersScreen,
   NewPasswordScreen,
+  PendingDeletionScreen,
   ResetCodeScreen,
   SignInScreen,
   SignUpScreen,
+  SpaceAccessLostScreen,
   TransactionCategoriesScreen,
   TransactionEditorScreen,
   VerifyEmailScreen,
@@ -25,12 +32,14 @@ import {
 import type { RootStackParamList } from '@shared/types';
 import { usePendingWritesSync, useTheme } from '@hooks';
 import { useAppDispatch, useAppSelector } from '@redux/hooks';
+import { selectAccountDeletion } from '@redux/state/accountDeletion/selectors';
 import { selectLaunch } from '@redux/state/launch/selectors';
 import { runLaunch } from '@redux/state/launch/thunks';
 import { ScreenNames } from '@shared/enums';
 import MainNavigator from './MainNavigator';
 import useInvitationLinks from './useInvitationLinks';
 import useSessionData from './useSessionData';
+import useSignInNotice from './useSignInNotice';
 import useToastRouteReporting from './useToastRouteReporting';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -43,6 +52,8 @@ const RootNavigator = () => {
   const dispatch = useAppDispatch();
   const { phase, stage } = useAppSelector(selectLaunch);
   const isSignedIn = useAppSelector((state) => state.auth.isSignedIn);
+  // Deletion management, or its outcome, replaces everything else; it loads nothing of the ordinary session.
+  const deletionScreen = useAppSelector(selectAccountDeletion).screen;
   const { isReady: isThemeReady, scheme, colorTheme } = useTheme();
   const [hasDrawn, setHasDrawn] = useState(false);
   const { navigationRef, reportFocusedRoute } = useToastRouteReporting();
@@ -53,8 +64,10 @@ const RootNavigator = () => {
     dispatch(runLaunch());
   }, [dispatch]);
 
-  const isReady = phase === 'ready';
+  const isReady = phase === 'ready' && deletionScreen === null;
+  const isSpaceLost = useAppSelector((state) => state.space.lostSpace !== null);
   const { onNavigationReady } = useInvitationLinks(navigationRef, isReady);
+  useSignInNotice(navigationRef, phase === 'welcome' && deletionScreen === null);
 
   // A sign-in from Welcome loads the session's required data the same way a cold start does.
   useEffect(() => {
@@ -100,8 +113,34 @@ const RootNavigator = () => {
           onStateChange={reportFocusedRoute}
         >
           <Stack.Navigator screenOptions={{ animation: isReady ? 'slide_from_right' : 'slide_from_left' }}>
-            {isReady ? (
-              <>
+            {deletionScreen === 'pending' ? (
+              <Stack.Screen
+                name={ScreenNames.PENDING_DELETION_SCREEN}
+                component={PendingDeletionScreen}
+                options={phaseScreenOptions}
+              />
+            ) : deletionScreen === 'cancelled' ? (
+              <Stack.Screen
+                name={ScreenNames.DELETION_CANCELLED_SCREEN}
+                component={DeletionCancelledScreen}
+                options={phaseScreenOptions}
+              />
+            ) : deletionScreen === 'deleted' ? (
+              <Stack.Screen
+                name={ScreenNames.ACCOUNT_DELETED_SCREEN}
+                component={AccountDeletedScreen}
+                options={phaseScreenOptions}
+              />
+            ) : isReady ? (
+              // Losing the selected space, or choosing another after that, starts this stack again from its first screen.
+              <Stack.Group navigationKey={isSpaceLost ? 'spaceLost' : 'space'}>
+                {isSpaceLost && (
+                  <Stack.Screen
+                    name={ScreenNames.SPACE_ACCESS_LOST_SCREEN}
+                    component={SpaceAccessLostScreen}
+                    options={phaseScreenOptions}
+                  />
+                )}
                 <Stack.Screen name={ScreenNames.HOME_SCREEN} component={MainNavigator} options={phaseScreenOptions} />
                 <Stack.Screen
                   name={ScreenNames.TRANSACTION_EDITOR_SCREEN}
@@ -133,7 +172,22 @@ const RootNavigator = () => {
                   component={AcceptInviteScreen}
                   options={{ headerShown: false }}
                 />
-              </>
+                <Stack.Screen
+                  name={ScreenNames.ACCOUNT_SETTINGS_SCREEN}
+                  component={AccountSettingsScreen}
+                  options={{ headerShown: false }}
+                />
+                <Stack.Screen
+                  name={ScreenNames.CHANGE_PASSWORD_SCREEN}
+                  component={ChangePasswordScreen}
+                  options={{ headerShown: false }}
+                />
+                <Stack.Screen
+                  name={ScreenNames.DELETE_ACCOUNT_SCREEN}
+                  component={DeleteAccountScreen}
+                  options={{ headerShown: false }}
+                />
+              </Stack.Group>
             ) : phase === 'welcome' ? (
               <>
                 <Stack.Screen

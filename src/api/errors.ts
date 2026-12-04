@@ -56,6 +56,8 @@ const readApiBody = (data: unknown): Partial<ErrorResponse> => {
     ...(isString(body.path) && { path: body.path }),
     ...(isString(body.timestamp) && { timestamp: body.timestamp }),
     ...(typeof body.spaceId === 'number' && { spaceId: body.spaceId }),
+    ...(isString(body.scheduled_for) && { scheduledFor: body.scheduled_for }),
+    ...(isString(body.server_time) && { serverTime: body.server_time }),
   };
 };
 

@@ -21,6 +21,9 @@ export const API_V2_BASE_URL = withApiVersion(BASE_API_URL, 2);
 export const INVITE_LINK_ORIGIN = originOf(BASE_API_URL);
 export const AUTH_TOKEN_KEY = 'sbm-AUTH_TOKEN_KEY';
 export const PENDING_INVITATION_KEY = 'sbm-PENDING_INVITATION';
+// A deletion session, kept only while deletion is managed or a destructive request awaits its answer.
+export const DELETION_SESSION_KEY = 'sbm-ACCOUNT_DELETION_SESSION';
+export const DELETED_ACCOUNT_CLEANUP_KEY = 'sbm-DELETED_ACCOUNT_CLEANUP';
 export const BALANCE_HIDDEN_KEY = 'sbm-BALANCE_HIDDEN';
 export const THEME_PREFERENCE_KEY = 'sbm-THEME_PREFERENCE';
 

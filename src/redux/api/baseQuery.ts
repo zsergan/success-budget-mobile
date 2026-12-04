@@ -17,6 +17,9 @@ export interface HttpRequest {
   isHandledRateLimit?: AxiosRequestConfig['isHandledRateLimit'];
   // Transactions and statistics are on `/api/v2`; everything else stays on the client's `/api/v1`.
   apiVersion?: 2;
+  // `deletion`: the deletion session alone, and its answer belongs to that session, not to the signed-in one.
+  // `none`: no credential at all, as when one is being created.
+  credential?: 'none' | 'deletion';
 }
 
 const http = createHttpClient();
@@ -35,12 +38,16 @@ const sessionEndedError = (url: string): ErrorResponse => ({
 // A response that outlives the session it was sent in never reaches the cache
 // or an onQueryStarted side effect as a success, even if logout could not abort it.
 export const httpBaseQuery: BaseQueryFn<HttpRequest, unknown, ErrorResponse> = async (
-  { url, method = 'GET', body, params, headers, isHandledRateLimit, apiVersion },
+  { url, method = 'GET', body, params, headers, isHandledRateLimit, apiVersion, credential },
   { signal, getState, type },
 ) => {
-  const sessionKey = (getState() as RootState).auth.sessionKey;
+  const keyOf = (state: RootState) =>
+    credential === 'deletion' ? state.accountDeletion.credentialKey : state.auth.sessionKey;
+  const sent = getState() as RootState;
+  const { sessionKey } = sent.auth;
+  const requestKey = keyOf(sent);
   const handlesRateLimit = isHandledRateLimit ?? (type === 'mutation' ? isWriteRateLimitHandled : undefined);
-  const isSessionCurrent = () => (getState() as RootState).auth.sessionKey === sessionKey;
+  const isSessionCurrent = () => keyOf(getState() as RootState) === requestKey;
 
   try {
     const response = await http.request({
@@ -51,6 +58,8 @@ export const httpBaseQuery: BaseQueryFn<HttpRequest, unknown, ErrorResponse> = a
       headers,
       signal,
       sessionKey,
+      ...(credential && { credential }),
+      ...(credential === 'deletion' && { deletionKey: requestKey }),
       ...(apiVersion === 2 && { baseURL: API_V2_BASE_URL }),
       ...(handlesRateLimit && { isHandledRateLimit: handlesRateLimit }),
     });

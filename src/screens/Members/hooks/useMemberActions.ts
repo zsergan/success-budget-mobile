@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 
+import type { ErrorResponse } from '@api/dto';
+import { ApiErrorCode } from '@api/dto';
 import { nameOr } from '@components/Toast/message';
 import { useToast } from '@hooks';
 import { requireSpaceId } from '@redux/api/baseApi';
 import { useAppDispatch, useAppSelector, useSessionGuard } from '@redux/hooks';
-import { useRemoveMemberMutation, useRevokeInviteMutation } from '@redux/state/member/api';
+import { memberApi, useRemoveMemberMutation, useRevokeInviteMutation } from '@redux/state/member/api';
+import { spaceApi } from '@redux/state/space/api';
 import { selectCurrentSpaceId } from '@redux/state/space/selectors';
 import { leaveCurrentSpace } from '@redux/state/space/thunks';
 import { getErrorMessage } from '@shared/utils';
@@ -27,6 +30,8 @@ const useMemberActions = ({ onLeft }: UseMemberActionsProps) => {
   const [isPending, setIsPending] = useState(false);
   // Shown in the dialog that failed, until it is retried or closed.
   const [error, setError] = useState<string | null>(null);
+  // The server refused to delete the user's only space: what this device knew was out of date.
+  const [isLastSpace, setLastSpace] = useState(false);
   const [seen, setSeen] = useState({ spaceId: currentSpaceId, sessionKey });
 
   // `isPending` isn't visible until the next render, so a double tap needs a synchronous guard.
@@ -42,6 +47,7 @@ const useMemberActions = ({ onLeft }: UseMemberActionsProps) => {
     setSeen({ spaceId: currentSpaceId, sessionKey });
     setTarget(null);
     setError(null);
+    setLastSpace(false);
   }
 
   const requestAction = (nextTarget: MemberActionTarget) => {
@@ -49,6 +55,7 @@ const useMemberActions = ({ onLeft }: UseMemberActionsProps) => {
 
     setTarget(nextTarget);
     setError(null);
+    setLastSpace(false);
   };
 
   const cancel = () => {
@@ -56,6 +63,7 @@ const useMemberActions = ({ onLeft }: UseMemberActionsProps) => {
 
     setTarget(null);
     setError(null);
+    setLastSpace(false);
   };
 
   const confirm = async () => {
@@ -103,7 +111,14 @@ const useMemberActions = ({ onLeft }: UseMemberActionsProps) => {
       setTarget(null);
     } catch (error: unknown) {
       if (isSessionCurrent() && currentSpaceIdRef.current === originSpaceId) {
-        setError(getErrorMessage(error));
+        if (target.kind === 'leave' && (error as Partial<ErrorResponse>)?.code === ApiErrorCode.SPACE_LAST_REMAINING) {
+          setLastSpace(true);
+          const fresh = { forceRefetch: true, subscribe: false } as const;
+          void dispatch(spaceApi.endpoints.getSpaces.initiate(undefined, fresh));
+          void dispatch(memberApi.endpoints.getMembers.initiate({ spaceId: requireSpaceId(originSpaceId) }, fresh));
+        } else {
+          setError(getErrorMessage(error));
+        }
       }
     } finally {
       isPendingRef.current = false;
@@ -111,7 +126,7 @@ const useMemberActions = ({ onLeft }: UseMemberActionsProps) => {
     }
   };
 
-  return { target, isPending, error, requestAction, cancel, confirm };
+  return { target, isPending, error, isLastSpace, requestAction, cancel, confirm };
 };
 
 export default useMemberActions;

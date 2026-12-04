@@ -1,9 +1,12 @@
-import NetInfo from '@react-native-community/netinfo';
 import * as Font from 'expo-font';
 
 import type { ErrorResponse } from '@api/dto';
 import type { AppThunk } from '@redux/Store';
 import { APP_FONTS } from '@shared/fonts';
+import { isConfirmedOffline } from '@shared/utils/network';
+import { isCredentialExpired } from '../accountDeletion/selectors';
+import { deletionSessionRestored } from '../accountDeletion/slice';
+import { persistDeletionSession, readDeletionSession } from '../accountDeletion/storage';
 import { readStoredSession } from '../auth/thunks';
 import { profileApi } from '../profile/api';
 import { spaceApi } from '../space/api';
@@ -30,13 +33,6 @@ interface Cancellable {
   abort: () => void;
 }
 
-const hasConfirmedNoInternet = async () => {
-  const network = await NetInfo.fetch();
-
-  // A Wi-Fi link alone is not the internet: only a failed reachability check confirms it is gone.
-  return network.isConnected === false || network.isInternetReachable === false;
-};
-
 // null: nothing to report. The session or attempt the request belonged to is over, or a 401 is
 // already ending the session through the client (instance.ts), which takes the app to Welcome.
 const classifyFailure = async (error: unknown): Promise<{ failure: LaunchFailure; retryAt?: number } | null> => {
@@ -50,7 +46,7 @@ const classifyFailure = async (error: unknown): Promise<{ failure: LaunchFailure
   if (response?.statusCode) return { failure: 'server' };
   if (response?.transport === 'timeout') return { failure: 'unreachable' };
 
-  return { failure: (await hasConfirmedNoInternet()) ? 'offline' : 'unreachable' };
+  return { failure: (await isConfirmedOffline()) ? 'offline' : 'unreachable' };
 };
 
 // One attempt from the local resources to Welcome or the app. Data goes through the API layer's own cache;
@@ -103,6 +99,24 @@ export const runLaunch = (): AppThunk<Promise<void>> => async (dispatch, getStat
     }
 
     if (!isLive()) return;
+
+    if (!getState().accountDeletion.restoreChecked) {
+      enter('storedSession');
+
+      const stored = await readDeletionSession();
+
+      if (!isLive()) return;
+
+      const isUsable = stored !== null && !isCredentialExpired(stored.expiresAt);
+      if (stored && !isUsable) void persistDeletionSession(null);
+      dispatch(deletionSessionRestored(isUsable ? stored : null));
+
+      // Deletion management needs nothing of the ordinary session: no profile, no spaces.
+      if (isUsable) {
+        dispatch(attemptSettled({ attempt, phase: 'welcome' }));
+        return;
+      }
+    }
 
     if (getState().auth.storedSession !== 'read') {
       enter('storedSession');

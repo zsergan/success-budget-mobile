@@ -4,6 +4,8 @@ import { combineReducers, configureStore, createListenerMiddleware } from '@redu
 import { bindHttpSession } from '@api/session';
 
 import { baseApi } from './api/baseApi';
+import accountDeletionReducer from './state/accountDeletion/slice';
+import { startDeletionSessionPersistence } from './state/accountDeletion/storage';
 import authReducer from './state/auth/slice';
 import { logoutMe } from './state/auth/thunks';
 import launchReducer from './state/launch/slice';
@@ -19,6 +21,7 @@ import spaceCreationReducer from './state/spaceCreation/slice';
 import transactionFlowReducer from './state/transactionFlow/slice';
 
 const rootReducer = combineReducers({
+  accountDeletion: accountDeletionReducer,
   auth: authReducer,
   invitation: invitationReducer,
   launch: launchReducer,
@@ -64,6 +67,7 @@ export const createAppStore = (preloadedState?: Partial<RootState>) => {
   startSpaceSelectionListener(sessionListener);
   startActiveSpacePersistence(sessionListener);
   startInvitationPersistence(sessionListener);
+  startDeletionSessionPersistence(sessionListener);
 
   return configureStore({
     reducer: rootReducer,
@@ -83,6 +87,8 @@ bindHttpSession({
   getKey: () => store.getState().auth.sessionKey,
   end: () => store.dispatch(logoutMe({ reason: 'sessionExpired' })),
   isLaunching: () => selectIsLaunching(store.getState()),
+  getDeletionKey: () => store.getState().accountDeletion.credentialKey,
+  getDeletionToken: () => store.getState().accountDeletion.credential?.token ?? null,
 });
 
 export default store;

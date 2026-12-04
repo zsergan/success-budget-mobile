@@ -7,30 +7,10 @@ import theme from '@shared/theme';
 
 const createStyles = ({ colors, elevation }: ColorTheme, layout: Layout) =>
   StyleSheet.create({
-    themeRow: {
-      rowGap: scaleSpace(theme.spacing.md, layout) - 1,
-      padding: scaleSpace(theme.spacing.md, layout) + 2,
-    },
-    rowText: {
-      flex: 1,
-      minWidth: 0,
-      rowGap: scaleSpace(3, layout),
-    },
-    rowLabel: {
-      fontFamily: theme.fonts.semiBold,
-      fontSize: scaleFont(theme.fontSizes.label, layout),
-      color: colors.text,
-    },
-    rowSub: {
-      fontFamily: theme.fonts.medium,
-      fontSize: scaleFont(theme.fontSizes.caption, layout),
-      lineHeight: scaleFont(theme.lineHeights.caption, layout),
-      color: colors.muted,
-    },
     // Three options in a row break "System" mid-word at accessibility sizes; they stack instead.
     themeSwitch: {
-      minHeight: 44,
-      borderRadius: 15,
+      minHeight: 42,
+      borderRadius: 14,
       padding: scaleSpace(4, layout),
       flexDirection: layout.isAccessibilityText ? 'column' : 'row',
       columnGap: scaleSpace(4, layout),

@@ -35,12 +35,11 @@ The exceptions are refusals that prove the cache is behind the server:
   old one may no longer be known to the server.
 - An invitation accept refused with `409 SPACE_ALREADY_MEMBER` counts as
   joined: it refreshes Spaces and selects the space the answer names.
-- A transaction request refused with `403 FORBIDDEN_SPACE` removes every
-  cached entry of that space and refreshes Spaces, whose fallback moves
-  the selection to a space the user still belongs to. Any other read
-  refused with `403` for the current space refreshes Spaces too; once the
-  list no longer has the space, the selection moves off it and its cached
-  entries are removed.
+- A request refused with `403 FORBIDDEN_SPACE` removes every cached entry
+  of that space and refreshes Spaces; if it was the selected space, Space
+  access lost opens (see "Space selection"). Any other read refused with
+  `403` for the current space refreshes Spaces too; once the list no
+  longer has the space, the same happens.
 
 No transaction list is loaded whole: Home reads one `History.Recent`
 entry per month (the current month's is also asked for early by the
@@ -139,6 +138,11 @@ prefix, and their tags carry that space's id.
 | Accept invite                              | `POST /spaces/invites/accept`                                                    | Spaces; the joined space is selected                                                                           |
 | Create space                               | `POST /spaces` (`Idempotency-Key`)                                               | Spaces; the new space is selected                                                                              |
 | Change space currency (owner)              | `PATCH /spaces/:id/currency`                                                     | Spaces; Transactions of that space (Statistics carry the currency code); amounts are relabelled, not converted |
+
+Leaving names its consequence before it is sent (`Members/components/LeaveSpaceDialog/leaveVariant.ts`): the
+next owner by the server's rule (earliest `joined_at`, then lowest membership id), deleting the space for its only
+member, or, for the only member of the user's only space, Create or Join instead of a request. The server decides:
+`400 SPACE_LAST_REMAINING` shows that blocked state and reads the spaces and roster again.
 
 Statistics follows through `getStatisticsRevision` (see "Statistics"),
 which provides the space's `Transactions`, `Categories` and `Members`
@@ -267,12 +271,19 @@ updated. A new space, period or zone drops them in the same render.
 
 - `activateSpace(id)` is the only way to change the selected space;
   selecting the current one is a no-op. Triggers: `SpaceSwitcher`, the
-  launch, the spaces-list fallback, creating a space, accepting an
+  launch, the spaces-list fallback, Space access lost, creating a space, accepting an
   invitation and leaving a space (all through `space/thunks.ts`, which
   check the session is still current). The id is saved per account.
-- When the spaces list arrives without the selected space, the selection
-  moves to the personal space, otherwise the lowest id, and the old
-  space's cached entries are removed (`dropSpaceData`).
+- When the selected space is lost (the spaces list arrives without it, or
+  the server answers `FORBIDDEN_SPACE`), its cached entries and open flows
+  go (`dropSpaceData`) and `loseCurrentSpace` leaves no space selected,
+  keeping its name in `space.lostSpace`. The root stack then starts again
+  on `SpaceAccessLostScreen` instead of the tabs: Switch space opens the
+  spaces sheet, or Create a space and Join a space when none is left.
+  Nothing picks a space on its own meanwhile; choosing one, creating one
+  or joining one clears `lostSpace` and starts the stack again on Home.
+- A list that arrives while nothing is selected outside a launch or Space
+  access lost selects the personal space, otherwise the lowest id.
 - A switch resets nothing in the cache: every space-scoped entry is keyed
   by its `spaceId`, and views reading `currentData` never show another
   space's result. An open transaction ends (`transactionFlow`), and a

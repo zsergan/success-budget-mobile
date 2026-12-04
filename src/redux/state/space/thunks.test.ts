@@ -328,7 +328,7 @@ describe('a request from before a logout and a new login', () => {
 });
 
 describe('loseSpaceAccess', () => {
-  it("drops the lost space's cached data and moves to a space the refreshed list still has", async () => {
+  it("drops the lost space's cached data and waits on Space access lost instead of switching", async () => {
     const store = signedInStore();
     const overview = { incomes: [], expenses: [], archived: [] };
 
@@ -352,7 +352,11 @@ describe('loseSpaceAccess', () => {
 
     await jest.runOnlyPendingTimersAsync();
     await Promise.all(store.dispatch(baseApi.util.getRunningQueriesThunk()));
-    expect(store.getState().space.currentSpaceId).toBe(20);
+    expect(store.getState().space.currentSpaceId).toBeNull();
+    expect(store.getState().space.lostSpace).toEqual({ id: 10, name: expect.any(String) });
+
+    store.dispatch(activateSpace(20));
+    expect(store.getState().space.lostSpace).toBeNull();
   });
 
   it('starts from any read the server refuses for the current space, and clears that space once the list drops it', async () => {
@@ -380,7 +384,8 @@ describe('loseSpaceAccess', () => {
     await Promise.all(store.dispatch(baseApi.util.getRunningQueriesThunk()));
     await jest.runOnlyPendingTimersAsync();
 
-    expect(store.getState().space.currentSpaceId).toBe(20);
+    expect(store.getState().space.currentSpaceId).toBeNull();
+    expect(store.getState().space.lostSpace?.id).toBe(10);
     expect(categoryApi.endpoints.getCategories.select({ spaceId: 10 })(store.getState()).data).toBeUndefined();
   });
 });

@@ -1,3 +1,5 @@
+import type { SignInNotice } from '@shared/types';
+
 interface AuthState {
   // The session saved on this device: still being read, unreadable, or read (whether or not one was saved).
   storedSession: 'reading' | 'failed' | 'read';
@@ -13,6 +15,10 @@ interface AuthState {
   // Bumped whenever the session ends; captured before a request to tell later
   // whether the session that sent it is still active.
   sessionKey: number;
+  // What Sign In says after the app signed out on its own, until it is shown.
+  signInNotice: SignInNotice | null;
+  // A session restored by cancelling a deletion: writes left from before are shown, never sent on their own.
+  holdsPendingWrites: boolean;
 }
 
 const initialState: AuthState = {
@@ -24,6 +30,8 @@ const initialState: AuthState = {
   registrationRequestId: null,
   verification: null,
   sessionKey: 0,
+  signInNotice: null,
+  holdsPendingWrites: false,
 };
 
 export default initialState;

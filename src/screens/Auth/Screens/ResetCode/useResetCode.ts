@@ -11,7 +11,7 @@ import type { PasswordResetFailure } from '@screens/Auth/passwordReset/passwordR
 import { getPasswordResetFailure } from '@screens/Auth/passwordReset/passwordResetFailure';
 import useLatestRequest from '@screens/Auth/passwordReset/useLatestRequest';
 import useSecondsUntil from '@hooks/useSecondsUntil';
-import { CODE_LENGTH, isFilledAtOnce, readClipboardCode, toCode } from '@screens/Auth/components/CodeInput/code';
+import { CODE_LENGTH, isFilledAtOnce, readClipboardCode, toCode } from '@components/CodeInput/code';
 
 // Why the code on screen can't be used any more; only a new code moves on from here.
 export type CodeBlock = 'expired' | 'attempts' | 'unknown' | 'authorizationExpired';

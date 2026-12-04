@@ -12,7 +12,6 @@ import SignInScreen from '@screens/Auth/Screens/SignIn/SignInScreen';
 import SignUpScreen from '@screens/Auth/Screens/SignUp/SignUpScreen';
 import VerifyEmailScreen from '@screens/Auth/Screens/VerifyEmail/VerifyEmailScreen';
 import RecentTransactions from '@screens/Home/components/RecentTransactions/RecentTransactions';
-import ManagementSettingsSection from '@screens/Settings/components/ManagementSettingsSection/ManagementSettingsSection';
 import { ScreenNames } from '@shared/enums';
 import type { MainTabParamList, MainTabScreenProps, RootStackParamList, RootStackScreenProps } from '@shared/types';
 
@@ -233,7 +232,7 @@ const HomeTab = ({ navigation }: MainTabScreenProps<ScreenNames.HOME_TAB>) => (
 );
 
 const SettingsTab = ({ navigation }: MainTabScreenProps<ScreenNames.SETTINGS_TAB>) => (
-  <ManagementSettingsSection navigation={navigation} categoriesLabel="3 categories" />
+  <Text onPress={() => navigation.navigate(ScreenNames.CATEGORIES_SCREEN)}>Categories</Text>
 );
 
 const TransactionsTab = () => <Text>Transactions tab</Text>;

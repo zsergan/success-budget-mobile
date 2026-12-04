@@ -6,7 +6,7 @@ import CurrencyField from '@components/Form/CurrencyField/CurrencyField';
 import { useCurrencyOptions } from '@hooks';
 import type { RootStackScreenProps } from '@shared/types';
 import { ScreenNames } from '@shared/enums';
-import AuthFormLayout from '@screens/Auth/AuthFormLayout/AuthFormLayout';
+import FormLayout from '@components/FormLayout/FormLayout';
 import useSignUpForm from './useSignUpForm';
 
 import styles from './style';
@@ -33,7 +33,7 @@ const SignUpScreen = ({ navigation, route }: Props) => {
   const currencies = useCurrencyOptions();
 
   return (
-    <AuthFormLayout
+    <FormLayout
       title="Create your account"
       description={
         isRequestingAnotherCode
@@ -173,6 +173,7 @@ const SignUpScreen = ({ navigation, route }: Props) => {
             render={({ field: { onChange, onBlur, value }, formState: { errors } }) => (
               <CurrencyField
                 label="Currency of your space"
+                sheetTitle="Currency of your personal space"
                 currencies={currencies.currencies}
                 value={value}
                 defaultId={currencies.defaultId}
@@ -180,7 +181,7 @@ const SignUpScreen = ({ navigation, route }: Props) => {
                 onBlur={onBlur}
                 isLoading={currencies.isLoading}
                 disabled={currencies.hasError}
-                hint="Every amount in this space is shown in it. You can change it later in Settings."
+                hint="Every amount in this space is shown in it. You can change it later in Profile."
                 error={currencies.hasError ? 'Couldn’t load the currencies.' : errors.currency?.message}
               />
             )}
@@ -198,7 +199,7 @@ const SignUpScreen = ({ navigation, route }: Props) => {
           )}
         </View>
       </View>
-    </AuthFormLayout>
+    </FormLayout>
   );
 };
 

@@ -9,16 +9,22 @@ import { RATE_LIMITED_MESSAGE } from '@shared/utils/error';
 
 import type { ErrorResponse } from './dto';
 import { getRejectValue } from './errors';
-import { endHttpSession, getHttpSessionKey, isHttpSessionLaunching } from './session';
+import { endHttpSession, getDeletionKey, getDeletionToken, getHttpSessionKey, isHttpSessionLaunching } from './session';
 
 declare module 'axios' {
   interface AxiosRequestConfig {
     sessionKey?: number;
+    // `access` (the default) sends the stored access token; `none` sends no credential; `deletion` sends only the
+    // deletion session, bound to the key it was sent with. The two credentials never travel together.
+    credential?: 'access' | 'none' | 'deletion';
+    deletionKey?: number;
     // A caller that handles this 429 itself keeps the generic toast quiet.
     isHandledRateLimit?: (error: ErrorResponse) => boolean;
     toastTicket?: ToastTicket;
   }
 }
+
+export const DELETION_TOKEN_HEADER = 'X-Account-Deletion-Token';
 
 // A request with no answer by then fails like a lost connection; a write it carried may still have applied.
 export const REQUEST_TIMEOUT_MS = 20_000;
@@ -29,15 +35,30 @@ export const createHttpClient = () => {
 
   api.interceptors.request.use(
     async (config) => {
+      config.toastTicket ??= beginToast();
+
+      if (config.credential === 'deletion') {
+        config.deletionKey ??= getDeletionKey();
+        const deletionToken = getDeletionToken();
+
+        if (config.deletionKey !== getDeletionKey() || !deletionToken) {
+          throw new axios.CanceledError('The deletion session has ended.', config);
+        }
+
+        delete config.headers.Authorization;
+        config.headers[DELETION_TOKEN_HEADER] = deletionToken;
+
+        return config;
+      }
+
       // Captured before the token read, so a logout during it marks the request stale.
       config.sessionKey ??= getHttpSessionKey();
-      config.toastTicket ??= beginToast();
 
       if (config.sessionKey !== getHttpSessionKey()) {
         throw new axios.CanceledError('The request’s session has ended.', config);
       }
 
-      const token = await SecureStore.getItemAsync(AUTH_TOKEN_KEY);
+      const token = config.credential === 'none' ? null : await SecureStore.getItemAsync(AUTH_TOKEN_KEY);
 
       if (config.sessionKey !== getHttpSessionKey()) {
         throw new axios.CanceledError('The request’s session has ended.', config);
@@ -56,7 +77,10 @@ export const createHttpClient = () => {
     (response) => response,
     (error: AxiosError) => {
       const status = error.response?.status;
-      const isSessionCurrent = error.config?.sessionKey === getHttpSessionKey();
+      const isSessionCurrent =
+        error.config?.credential === 'deletion'
+          ? error.config.deletionKey === getDeletionKey()
+          : error.config?.sessionKey === getHttpSessionKey();
 
       if (status === 401 && isSessionCurrent && error.config?.headers?.Authorization) {
         endHttpSession();

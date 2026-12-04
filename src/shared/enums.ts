@@ -43,6 +43,9 @@ export enum ScreenNames {
   CREATE_SPACE_SCREEN = 'CreateSpaceScreen',
   MEMBERS_SCREEN = 'MembersScreen',
   ACCEPT_INVITE_SCREEN = 'AcceptInviteScreen',
+  ACCOUNT_SETTINGS_SCREEN = 'AccountSettingsScreen',
+  CHANGE_PASSWORD_SCREEN = 'ChangePasswordScreen',
+  DELETE_ACCOUNT_SCREEN = 'DeleteAccountScreen',
   LAUNCH_SCREEN = 'LaunchScreen',
   WELCOME_SCREEN = 'WelcomeScreen',
   SIGN_IN_SCREEN = 'SignInScreen',
@@ -51,4 +54,8 @@ export enum ScreenNames {
   FORGOT_PASSWORD_SCREEN = 'ForgotPasswordScreen',
   RESET_CODE_SCREEN = 'ResetCodeScreen',
   NEW_PASSWORD_SCREEN = 'NewPasswordScreen',
+  PENDING_DELETION_SCREEN = 'PendingDeletionScreen',
+  SPACE_ACCESS_LOST_SCREEN = 'SpaceAccessLostScreen',
+  DELETION_CANCELLED_SCREEN = 'DeletionCancelledScreen',
+  ACCOUNT_DELETED_SCREEN = 'AccountDeletedScreen',
 }

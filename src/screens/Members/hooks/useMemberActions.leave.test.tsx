@@ -109,12 +109,13 @@ it('shows the result on the screen it returns to only once the confirmation has 
       <LeaveSpaceDialog
         isVisible={actions.target?.kind === 'leave'}
         spaceName="Trip"
+        variant={{ kind: 'member' }}
         isPending={actions.isPending}
-        isOwner={false}
-        memberCount={2}
         error={actions.error}
         onConfirm={actions.confirm}
         onCancel={actions.cancel}
+        onCreateSpace={() => {}}
+        onJoinSpace={() => {}}
       />
     );
   };
@@ -127,7 +128,7 @@ it('shows the result on the screen it returns to only once the confirmation has 
   await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Leave space' })));
 
   expect(store.getState().space.currentSpaceId).not.toBe(10);
-  expect(screen.getByRole('header', { name: 'Leave this space?' })).toBeTruthy();
+  expect(screen.getByRole('header', { name: 'Leave Trip?' })).toBeTruthy();
   expect(toastCount()).toBe(0);
 
   finishDismissals();

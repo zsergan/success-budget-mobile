@@ -5,6 +5,9 @@ export interface HttpSession {
   end: () => void;
   // The launch screen reports its own failures, a 429 included.
   isLaunching: () => boolean;
+  // The deletion session apart from the access token: the key a request captures, and the token for that key.
+  getDeletionKey?: () => number;
+  getDeletionToken?: () => string | null;
 }
 
 let session: HttpSession | null = null;
@@ -18,3 +21,7 @@ export const getHttpSessionKey = () => session?.getKey();
 export const endHttpSession = () => session?.end();
 
 export const isHttpSessionLaunching = () => session?.isLaunching() ?? false;
+
+export const getDeletionKey = () => session?.getDeletionKey?.();
+
+export const getDeletionToken = () => session?.getDeletionToken?.() ?? null;

@@ -112,6 +112,21 @@ export const readPendingWrites = async (userId: number): Promise<RestoredWrites>
   }
 };
 
+// A deleted account's writes, in every format, removed after any save already queued so none lands afterwards.
+export const removeStoredPendingWrites = (userId: number): Promise<boolean> => {
+  carriedOver.delete(userId);
+  const removed = lastWrite
+    .then(() => AsyncStorage.multiRemove([storageKey(userId), timestampStorageKey(userId), legacyStorageKey(userId)]))
+    .then(
+      () => true,
+      () => false,
+    );
+
+  lastWrite = removed;
+
+  return removed;
+};
+
 export const forgetPendingWrite =
   (key: string): AppThunk =>
   (dispatch) => {

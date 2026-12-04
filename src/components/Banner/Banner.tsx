@@ -9,7 +9,7 @@ import { hexToRgba } from '@shared/utils';
 
 import createStyles from './style';
 
-type Tone = 'warn' | 'danger' | 'success';
+type Tone = 'warn' | 'danger' | 'success' | 'neutral';
 
 interface Props {
   tone: Tone;
@@ -36,12 +36,13 @@ const cardTone = (tone: Tone, colors: ThemeColors) =>
     },
     warn: { background: colors.warnSoft, border: colors.warnBorder, accent: colors.warnText, text: colors.warnText },
     success: { background: colors.okSoft, border: colors.okBorder, accent: colors.okText, text: colors.okText },
+    neutral: { background: colors.track, border: colors.hairline, accent: colors.text, text: colors.muted },
   })[tone];
 
 const inlineColor = (tone: Tone, colors: ThemeColors) =>
-  ({ warn: colors.warn, danger: colors.danger, success: colors.ok })[tone];
+  ({ warn: colors.warn, danger: colors.danger, success: colors.ok, neutral: colors.text })[tone];
 
-const DEFAULT_ICONS: Record<Tone, IconType> = { warn: 'alert', danger: 'alert', success: 'check' };
+const DEFAULT_ICONS: Record<Tone, IconType> = { warn: 'alert', danger: 'alert', success: 'check', neutral: 'info' };
 
 const CardBanner = ({
   tone,

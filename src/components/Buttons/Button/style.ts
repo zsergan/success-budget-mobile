@@ -37,6 +37,9 @@ const createStyles = ({ colors, elevation }: ColorTheme, layout: Layout) =>
     dangerButton: {
       backgroundColor: colors.danger,
     },
+    dangerTextButton: {
+      backgroundColor: 'transparent',
+    },
     // Grows with its label under large system text instead of clipping it. At the default size it stays 56 tall,
     // the outlined one included: its border sits outside the padding.
     largeButton: {
@@ -69,6 +72,9 @@ const createStyles = ({ colors, elevation }: ColorTheme, layout: Layout) =>
     },
     dangerButtonText: {
       color: colors.onDanger,
+    },
+    dangerTextButtonText: {
+      color: colors.danger,
     },
     largeButtonText: {
       fontFamily: theme.fonts.bold,

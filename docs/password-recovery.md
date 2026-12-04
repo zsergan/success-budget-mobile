@@ -16,6 +16,12 @@ layout rule) is in `src/screens/Auth/passwordReset/`.
 
 - "Forgot password?" passes the Sign In email along only when it is a
   complete address.
+- Change password's "Forgot your current password?" asks first, then signs
+  out with a `recovery` sign-in notice: the stack becomes Welcome → Sign In
+  → Forgot password with the account's address
+  (`docs/account-lifecycle.md`).
+- For an account pending deletion the reset only restores sign-in; Sign In
+  then opens deletion management, never the app.
 - Every address gets the same `202`, so the code screen always opens; no
   answer tells whether an account exists.
 - Next is on only with six digits and moves on only after the server

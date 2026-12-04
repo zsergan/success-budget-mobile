@@ -7,9 +7,9 @@ import type { AppListener } from '@redux/Store';
 import { spaceApi } from './api';
 import { selectIsLaunching } from '../launch/selectors';
 import { selectProfileId } from '../profile/selectors';
-import { pickFallbackSpaceId, selectSpacesResult } from './selectors';
+import { pickFallbackSpaceId, selectSpaces, selectSpacesResult } from './selectors';
 import { persistActiveSpace } from './storage';
-import { activateSpace, dropSpaceData, loseSpaceAccess, spaceSelected } from './thunks';
+import { activateSpace, loseCurrentSpace, loseSpaceAccess, spaceSelected } from './thunks';
 
 const TRANSACTION_WRITES = ['createTransaction', 'updateTransaction', 'deleteTransaction'];
 // Reported by the pending write it settles, once that write is stored as one whose space is gone.
@@ -21,24 +21,28 @@ const SELF_REPORTING_READS = ['getTransactionOperation'];
 export const startSpaceSelectionListener = (listener: AppListener) => {
   listener.startListening({
     matcher: spaceApi.endpoints.getSpaces.matchFulfilled,
-    effect: (action, { dispatch, getState }) => {
+    effect: (action, { dispatch, getState, getOriginalState }) => {
       const state = getState();
       const { currentSpaceId, selectedAt } = state.space;
       const { requestId, startedTimeStamp = 0 } = selectSpacesResult(state);
 
       if (requestId !== action.meta.requestId) return;
 
-      if (currentSpaceId === null && selectIsLaunching(state)) return;
+      // Space access lost waits for the user to choose.
+      if (currentSpaceId === null && (selectIsLaunching(state) || state.space.lostSpace !== null)) return;
 
-      if (currentSpaceId !== null) {
-        // A list requested before this selection was made (e.g. just before a
-        // space was created) can't say whether the selection is still valid.
-        if (startedTimeStamp <= selectedAt) return;
-        if (action.payload.some((space) => space.id === currentSpaceId)) return;
+      if (currentSpaceId === null) {
+        dispatch(activateSpace(pickFallbackSpaceId(action.payload)));
+        return;
       }
 
-      dispatch(activateSpace(pickFallbackSpaceId(action.payload)));
-      if (currentSpaceId !== null) dispatch(dropSpaceData(currentSpaceId));
+      // A list requested before this selection was made (e.g. just before a
+      // space was created) can't say whether the selection is still valid.
+      if (startedTimeStamp <= selectedAt) return;
+      if (action.payload.some((space) => space.id === currentSpaceId)) return;
+
+      const lost = selectSpaces(getOriginalState()).find((space) => space.id === currentSpaceId);
+      dispatch(loseCurrentSpace(currentSpaceId, lost?.name ?? ''));
     },
   });
 

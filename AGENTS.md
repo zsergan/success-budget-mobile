@@ -37,7 +37,8 @@ use it, and nothing converts between currencies. Redux Toolkit + RTK Query, Reac
   invalidation rules: `docs/server-data.md`.
 - **Slices hold client state only**: `auth` (session, `sessionKey`),
   `space` (selected space; its id is saved per account and restored by
-  the launch, see `docs/launch.md`), `member` (invite cooldown), `transactionFlow`
+  the launch, see `docs/launch.md`; `lostSpace` while Space access lost
+  replaces the tabs, see `docs/server-data.md`), `member` (invite cooldown), `transactionFlow`
   (the open transaction: its form on the editor route, the details and
   the saved confirmation in one sheet; the route and the sheet follow
   this state, see `docs/sheets.md`; ends on logout or space switch),
@@ -52,9 +53,11 @@ use it, and nothing converts between currencies. Redux Toolkit + RTK Query, Reac
   `docs/invitation-links.md`),
   `passwordReset` (the recovery flow's address, resend cooldown and
   in-memory reset authorization, apart from registration's `userEmail`;
-  see `docs/password-recovery.md`) and `launch` (fonts + stored
-  session → Welcome or the app; see `docs/launch.md`). Do not add server
-  data to a slice.
+  see `docs/password-recovery.md`), `accountDeletion` (the deletion
+  session, kept apart from the access token, and which deletion screen
+  replaces the app; see `docs/account-lifecycle.md`) and `launch` (fonts +
+  stored session → Welcome or the app; see `docs/launch.md`). Do not add
+  server data to a slice.
 - Selecting a space after create/accept/leave goes through
   `space/thunks.ts`, which checks the session is still current.
 - Space-scoped endpoints take `spaceId` in their argument; get it from

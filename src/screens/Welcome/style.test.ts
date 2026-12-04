@@ -1,5 +1,5 @@
 import { getLayout } from '@shared/layout';
-import { bottomGap } from '@screens/Auth/AuthFormLayout/style';
+import { bottomGap } from '@components/FormLayout/style';
 
 import { screenGaps } from './style';
 

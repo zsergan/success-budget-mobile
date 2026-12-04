@@ -1,4 +1,5 @@
 import { BackHandler } from 'react-native';
+import NetInfo from '@react-native-community/netinfo';
 import { Provider } from 'react-redux';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
@@ -58,11 +59,14 @@ const failure = () =>
   Promise.reject({ response: { status: 500, data: { statusCode: 500, message: 'boom', path: '', timestamp: '' } } });
 
 let answerCurrencies: () => Promise<{ data: unknown }>;
+let answerPatch: (role: Space['role']) => Promise<{ data: unknown }>;
+let answerSpaces: () => Promise<{ data: unknown }>;
 
 const renderRow = async (role: Space['role']) => {
   mockedRequest.mockImplementation(async ({ url, method }: { url: string; method: string }) => {
     if (url === '/currencies') return answerCurrencies();
-    if (method === 'PATCH') return { data: { ...space(role), currency: EUR } };
+    if (method === 'PATCH') return answerPatch(role);
+    if (url === '/spaces') return answerSpaces();
 
     return { data: [] };
   });
@@ -83,12 +87,14 @@ const renderRow = async (role: Space['role']) => {
 // RTK Query tells its subscribers on timers.
 const settle = () => act(() => jest.advanceTimersByTimeAsync(50));
 const openPicker = () => act(async () => void fireEvent.press(screen.getByText('Space currency')));
-const retryButton = () => screen.queryByRole('button', { name: 'Load the currencies again' });
+const retryButton = () => screen.queryByRole('button', { name: 'Retry' });
 
 beforeEach(() => {
   jest.clearAllMocks();
   resetSheets();
   answerCurrencies = async () => ({ data: [USD, EUR] });
+  answerPatch = async (role) => ({ data: { ...space(role), currency: EUR } });
+  answerSpaces = async () => ({ data: [space('owner')] });
 });
 
 afterEach(() => jest.restoreAllMocks());
@@ -97,30 +103,118 @@ it('shows the currency by its symbol and code', async () => {
   await renderRow('owner');
 
   expect(screen.getByText('$ USD')).toBeTruthy();
-  expect(screen.getByText('Shown on every amount; nothing is converted')).toBeTruthy();
+  expect(screen.getByLabelText('Space currency: US dollar. Change')).toBeTruthy();
 });
 
 it('lets the owner pick another currency and change it once confirmed', async () => {
   await renderRow('owner');
 
   await act(async () => void fireEvent.press(screen.getByText('Space currency')));
-  await act(async () => void fireEvent.press(screen.getByRole('button', { name: 'Euro, EUR' })));
+  await act(async () => void fireEvent.press(screen.getByRole('button', { name: 'Euro (EUR)' })));
 
-  expect(await screen.findByText('Show amounts in Euro?')).toBeTruthy();
+  expect(await screen.findByText('Change the currency to EUR?')).toBeTruthy();
   expect(patches()).toEqual([]);
 
-  await act(async () => void fireEvent.press(screen.getByText('Change currency')));
+  await act(async () => void fireEvent.press(screen.getByText('Change to EUR')));
 
   expect(patches()).toEqual([expect.objectContaining({ url: '/spaces/3/currency', data: { currency_id: 9 } })]);
+  await settle();
+  expect(screen.queryByText('Change the currency to EUR?')).toBeNull();
+});
+
+describe('a change that does not go through', () => {
+  const askForEuro = async () => {
+    await openPicker();
+    await act(async () => void fireEvent.press(screen.getByRole('button', { name: 'Euro (EUR)' })));
+    await settle();
+  };
+  const changeToEuro = async () => {
+    await act(async () => void fireEvent.press(screen.getByText('Change to EUR')));
+    await settle();
+  };
+
+  it('stays open with the server’s refusal and lets the owner try again', async () => {
+    answerPatch = () => failure() as never;
+    await renderRow('owner');
+    await askForEuro();
+    await changeToEuro();
+
+    expect(screen.getByText(/The server declined the change, so the space still uses USD/)).toBeTruthy();
+    expect(screen.getByText('Change to EUR')).toBeTruthy();
+  });
+
+  it('sends nothing while confirmed offline', async () => {
+    jest.mocked(NetInfo.fetch).mockResolvedValueOnce({ isConnected: false } as never);
+    await renderRow('owner');
+    await askForEuro();
+    await changeToEuro();
+
+    expect(screen.getByText(/Couldn’t reach the server/)).toBeTruthy();
+    expect(patches()).toEqual([]);
+  });
+
+  it('never claims the old currency stayed after a lost answer: Check again reads the space', async () => {
+    answerPatch = () => Promise.reject({ message: 'Network Error' });
+    await renderRow('owner');
+    await askForEuro();
+    await changeToEuro();
+
+    expect(screen.getByText(/Couldn’t confirm the change/)).toBeTruthy();
+    expect(screen.queryByText('Change to EUR')).toBeNull();
+
+    answerSpaces = async () => ({ data: [{ ...space('owner'), currency: EUR }] });
+    await act(async () => void fireEvent.press(screen.getByText('Check again')));
+    await settle();
+
+    expect(patches()).toHaveLength(1);
+    expect(screen.queryByText('Change the currency to EUR?')).toBeNull();
+  });
+
+  it('says which currency the space uses now only after reading it', async () => {
+    answerPatch = () => Promise.reject({ message: 'Network Error' });
+    await renderRow('owner');
+    await askForEuro();
+    await changeToEuro();
+
+    await act(async () => void fireEvent.press(screen.getByText('Check again')));
+    await settle();
+
+    expect(screen.getByText('The space uses USD now. To use EUR, change it again.')).toBeTruthy();
+    expect(screen.queryByText(/didn’t go through/)).toBeNull();
+    expect(screen.getByText('Change to EUR')).toBeTruthy();
+    expect(patches()).toHaveLength(1);
+  });
+
+  it('keeps the outcome open when the read fails, whatever was cached, and settles on a later read', async () => {
+    answerPatch = () => Promise.reject({ message: 'Network Error' });
+    await renderRow('owner');
+    await askForEuro();
+    await changeToEuro();
+
+    answerSpaces = () => Promise.reject({ message: 'Network Error' });
+    await act(async () => void fireEvent.press(screen.getByText('Check again')));
+    await settle();
+
+    expect(screen.getByText(/Couldn’t confirm the change/)).toBeTruthy();
+    expect(screen.queryByText(/The space uses USD/)).toBeNull();
+    expect(screen.getByText('Check again')).toBeTruthy();
+
+    answerSpaces = async () => ({ data: [{ ...space('owner'), currency: EUR }] });
+    await act(async () => void fireEvent.press(screen.getByText('Check again')));
+    await settle();
+
+    expect(screen.queryByText('Change the currency to EUR?')).toBeNull();
+    expect(patches()).toHaveLength(1);
+  });
 });
 
 it('changes nothing when the owner picks the current currency again', async () => {
   await renderRow('owner');
 
   await act(async () => void fireEvent.press(screen.getByText('Space currency')));
-  await act(async () => void fireEvent.press(screen.getByRole('button', { name: 'US dollar, USD' })));
+  await act(async () => void fireEvent.press(screen.getByRole('button', { name: 'US dollar (USD), current' })));
 
-  expect(screen.queryByText('Show amounts in US dollar?')).toBeNull();
+  expect(screen.queryByText('Change the currency to USD?')).toBeNull();
   expect(patches()).toEqual([]);
 });
 
@@ -130,7 +224,7 @@ it('tells a member that only the owner can change it, and opens nothing', async 
   expect(screen.getByText('Only the owner can change it')).toBeTruthy();
   await act(async () => void fireEvent.press(screen.getByText('Space currency')));
 
-  expect(screen.queryByRole('button', { name: 'Euro, EUR' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Euro (EUR)' })).toBeNull();
 });
 
 describe('the list of currencies', () => {
@@ -140,15 +234,15 @@ describe('the list of currencies', () => {
     await renderRow('owner');
     await openPicker();
 
-    expect(screen.getByLabelText('Loading currencies')).toBeTruthy();
+    expect(screen.getByText('Loading currencies…')).toBeTruthy();
     expect(screen.queryByText(/No currency matches/)).toBeNull();
     expect(retryButton()).toBeNull();
 
     await act(async () => release());
     await settle();
 
-    expect(screen.queryByLabelText('Loading currencies')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Euro, EUR' })).toBeTruthy();
+    expect(screen.queryByText('Loading currencies…')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Euro (EUR)' })).toBeTruthy();
   });
 
   it('recovers from a failed load inside the open picker, asking once however often Try again is pressed', async () => {
@@ -157,7 +251,7 @@ describe('the list of currencies', () => {
     await settle();
     await openPicker();
 
-    expect(screen.getByText('Couldn’t load the currencies.')).toBeTruthy();
+    expect(screen.getByText('Couldn’t load currencies')).toBeTruthy();
     expect(screen.queryByText(/No currency matches/)).toBeNull();
 
     let release: () => void = () => {};
@@ -171,16 +265,16 @@ describe('the list of currencies', () => {
 
     expect(currencyRequests()).toBe(2);
     expect(retryButton()).toBeNull();
-    expect(screen.getByLabelText('Loading currencies')).toBeTruthy();
+    expect(screen.getByText('Loading currencies…')).toBeTruthy();
 
     await act(async () => release());
     await settle();
-    await act(async () => void fireEvent.press(screen.getByRole('button', { name: 'Euro, EUR' })));
+    await act(async () => void fireEvent.press(screen.getByRole('button', { name: 'Euro (EUR)' })));
 
-    expect(await screen.findByText('Show amounts in Euro?')).toBeTruthy();
+    expect(await screen.findByText('Change the currency to EUR?')).toBeTruthy();
     expect(patches()).toEqual([]);
 
-    await act(async () => void fireEvent.press(screen.getByText('Change currency')));
+    await act(async () => void fireEvent.press(screen.getByText('Change to EUR')));
     expect(patches()).toHaveLength(1);
   });
 
@@ -193,7 +287,7 @@ describe('the list of currencies', () => {
     await settle();
 
     expect(currencyRequests()).toBe(2);
-    expect(screen.getByText('Couldn’t load the currencies.')).toBeTruthy();
+    expect(screen.getByText('Couldn’t load currencies')).toBeTruthy();
     expect(retryButton()).toBeTruthy();
     expect(patches()).toEqual([]);
   });
@@ -209,17 +303,17 @@ describe('the list of currencies', () => {
     await settle();
 
     expect(currencyRequests()).toBe(2);
-    expect(screen.getByRole('button', { name: 'Euro, EUR' })).toBeTruthy();
-    expect(screen.queryByText('Couldn’t load the currencies.')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Euro (EUR)' })).toBeTruthy();
+    expect(screen.queryByText('Couldn’t load currencies')).toBeNull();
   });
 
   it('keeps the search-empty text for a loaded list nothing in matches', async () => {
     await renderRow('owner');
     await openPicker();
 
-    fireEvent.changeText(screen.getByLabelText('Search currencies'), 'zzz');
+    fireEvent.changeText(screen.getByLabelText('Search all currencies'), 'zzz');
 
-    expect(screen.getByText('No currency matches “zzz”.')).toBeTruthy();
+    expect(screen.getByText('No currency matches “zzz”')).toBeTruthy();
     expect(retryButton()).toBeNull();
   });
 
@@ -242,7 +336,7 @@ describe('the list of currencies', () => {
     await act(async () => void fireEvent.press(retryButton()!));
     await settle();
 
-    expect(screen.getByRole('button', { name: 'Euro, EUR' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Euro (EUR)' })).toBeTruthy();
     expect(patches()).toEqual([]);
   });
 });

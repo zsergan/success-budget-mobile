@@ -77,15 +77,22 @@ describe('space selection from the spaces list', () => {
     expect(store.getState().space.currentSpaceId).toBe(2);
   });
 
-  it('moves off a selected space that a fresher list no longer contains', async () => {
+  it('says a selected space a fresher list no longer contains is lost, and picks nothing until the user does', async () => {
     const store = openApp();
 
+    respondWith([space(1, SpaceType.PERSONAL), space(2), space(9)]);
+    await loadSpaces(store);
     store.dispatch(activateSpace(9));
     jest.advanceTimersByTime(1);
     respondWith([space(1, SpaceType.PERSONAL), space(2)]);
     await loadSpaces(store);
 
-    expect(store.getState().space.currentSpaceId).toBe(1);
+    expect(store.getState().space.currentSpaceId).toBeNull();
+    expect(store.getState().space.lostSpace).toEqual({ id: 9, name: 'Space 9' });
+
+    jest.advanceTimersByTime(1);
+    await loadSpaces(store);
+    expect(store.getState().space.currentSpaceId).toBeNull();
   });
 
   it('never lets a list requested before the selection undo it (e.g. a space created just now)', async () => {
@@ -114,7 +121,7 @@ describe('the spaces list of a launch', () => {
     expect(store.getState().space.currentSpaceId).toBeNull();
   });
 
-  it('still moves off a selected space the list no longer contains', async () => {
+  it('still says a selected space the list no longer contains is lost', async () => {
     const store = createAppStore();
 
     store.dispatch(activateSpace(9));
@@ -122,7 +129,8 @@ describe('the spaces list of a launch', () => {
     respondWith([space(1, SpaceType.PERSONAL), space(2)]);
     await loadSpaces(store);
 
-    expect(store.getState().space.currentSpaceId).toBe(1);
+    expect(store.getState().space.currentSpaceId).toBeNull();
+    expect(store.getState().space.lostSpace?.id).toBe(9);
   });
 });
 
@@ -152,7 +160,8 @@ describe('a read or a write refused for a space', () => {
 
     await refuseRead(store, 'FORBIDDEN_SPACE');
 
-    expect(store.getState().space.currentSpaceId).toBe(2);
+    expect(store.getState().space.currentSpaceId).toBeNull();
+    expect(store.getState().space.lostSpace).toEqual({ id: 1, name: 'Space 1' });
     expect(
       spaceApi.endpoints.getSpaces
         .select()(store.getState())
@@ -176,7 +185,7 @@ describe('a read or a write refused for a space', () => {
     expect(mockedRequest).not.toHaveBeenCalledWith(expect.objectContaining({ url: '/spaces' }));
 
     await refuseWrite('FORBIDDEN_SPACE');
-    expect(store.getState().space.currentSpaceId).toBe(2);
+    expect(store.getState().space.lostSpace?.id).toBe(1);
   });
 
   it('ends the space when a page of its history is refused with FORBIDDEN_SPACE, and drops the pages', async () => {
@@ -193,7 +202,7 @@ describe('a read or a write refused for a space', () => {
     );
     await store.dispatch(transactionApi.endpoints.getTransactionsFeed.initiate(feedArg));
 
-    expect(store.getState().space.currentSpaceId).toBe(2);
+    expect(store.getState().space.lostSpace?.id).toBe(1);
     expect(transactionApi.endpoints.getTransactionsFeed.select(feedArg)(store.getState()).status).toBe('uninitialized');
   });
 

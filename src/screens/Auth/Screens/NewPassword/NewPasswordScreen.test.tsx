@@ -20,7 +20,7 @@ import {
   type,
   VERIFIED,
 } from '@screens/Auth/passwordReset/flowFixtures';
-import { utf8Length } from './useNewPasswordForm';
+import { utf8Length } from '@shared/utils/password';
 
 jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/src/mock'));
 jest.mock('react-native-reanimated', () => ({

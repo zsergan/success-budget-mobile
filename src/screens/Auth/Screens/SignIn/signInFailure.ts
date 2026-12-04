@@ -18,7 +18,7 @@ export const getSignInFailure = (error: ErrorResponse | undefined, now = Date.no
 
   if (error.statusCode === 0) return error.transport === 'canceled' ? null : { kind: 'connection' };
 
-  if (error.statusCode === 401) return { kind: 'credentials' };
+  if (error.statusCode === 401 || error.code === ApiErrorCode.INVALID_CREDENTIALS) return { kind: 'credentials' };
 
   if (error.statusCode === 429) {
     return { kind: 'rateLimited', retryAt: error.retryAfterMs === undefined ? undefined : now + error.retryAfterMs };

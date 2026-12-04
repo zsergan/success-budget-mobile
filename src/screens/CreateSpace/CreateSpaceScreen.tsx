@@ -87,13 +87,14 @@ const CreateSpaceScreen = ({ navigation }: Props) => {
             render={({ field: { onChange, value }, fieldState: { error } }) => (
               <CurrencyField
                 label="Currency"
+                sheetTitle="Currency of the new space"
                 currencies={currencies.currencies}
                 value={value}
                 defaultId={currencies.defaultId}
                 onChange={onChange}
                 isLoading={currencies.isLoading}
                 disabled={currencies.hasError}
-                hint="The owner can change it later in Settings; amounts are not converted."
+                hint="The owner can change it later in Profile; amounts are not converted."
                 error={currencies.hasError ? 'Couldn’t load the currencies.' : error?.message}
               />
             )}

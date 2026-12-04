@@ -47,6 +47,14 @@ export type HistoryFocus = {
 // How a recovery ended, for Sign In: `unknown` when the answer to the new password was lost and it may have applied.
 export type PasswordResetOutcome = { email: string; outcome: 'updated' | 'unknown' };
 
+// Why the app signed out on its own, for Sign In with the address kept: a confirmed password change, a change whose
+// answer was lost, or a session the server ended (a deletion session included).
+// Why the app signed out on its own; `recovery` opens password recovery over Sign In instead of a message.
+export type SignInNotice = {
+  email: string;
+  kind: 'passwordChanged' | 'passwordUnconfirmed' | 'sessionEnded' | 'recovery' | 'deletionCancelled';
+};
+
 // The Stats tab's own stack: the overview stays mounted under the transactions of one of its rows.
 export type StatsStackParamList = {
   [ScreenNames.STATS_OVERVIEW_SCREEN]: { focus?: StatsFocus } | undefined;
@@ -73,9 +81,12 @@ export type RootStackParamList = {
   [ScreenNames.MEMBERS_SCREEN]: undefined;
   // No params: a link's token stays in the invitation state, never in navigation.
   [ScreenNames.ACCEPT_INVITE_SCREEN]: undefined;
+  [ScreenNames.ACCOUNT_SETTINGS_SCREEN]: undefined;
+  [ScreenNames.CHANGE_PASSWORD_SCREEN]: undefined;
+  [ScreenNames.DELETE_ACCOUNT_SCREEN]: undefined;
   [ScreenNames.LAUNCH_SCREEN]: undefined;
   [ScreenNames.WELCOME_SCREEN]: undefined;
-  [ScreenNames.SIGN_IN_SCREEN]: { passwordReset?: PasswordResetOutcome } | undefined;
+  [ScreenNames.SIGN_IN_SCREEN]: { passwordReset?: PasswordResetOutcome; notice?: SignInNotice } | undefined;
   // Set by Verify Email on the way back to the filled form.
   [ScreenNames.SIGN_UP_SCREEN]: { focusEmail?: boolean; notice?: 'requestAnotherCode' } | undefined;
   [ScreenNames.VERIFY_EMAIL_SCREEN]: undefined;
@@ -83,6 +94,11 @@ export type RootStackParamList = {
   [ScreenNames.FORGOT_PASSWORD_SCREEN]: { email?: string } | undefined;
   [ScreenNames.RESET_CODE_SCREEN]: { notice?: 'authorizationExpired' } | undefined;
   [ScreenNames.NEW_PASSWORD_SCREEN]: undefined;
+  // Deletion management replaces the app; its session lives in the accountDeletion state, never in params.
+  [ScreenNames.PENDING_DELETION_SCREEN]: undefined;
+  [ScreenNames.SPACE_ACCESS_LOST_SCREEN]: undefined;
+  [ScreenNames.DELETION_CANCELLED_SCREEN]: undefined;
+  [ScreenNames.ACCOUNT_DELETED_SCREEN]: undefined;
 };
 
 export type RootStackScreenProps<T extends keyof RootStackParamList> = NativeStackScreenProps<RootStackParamList, T>;

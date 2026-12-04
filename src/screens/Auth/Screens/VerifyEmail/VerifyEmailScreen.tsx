@@ -4,10 +4,10 @@ import { Button } from '@components';
 import { useThemedStyles } from '@hooks';
 import type { RootStackScreenProps } from '@shared/types';
 import type { ScreenNames } from '@shared/enums';
-import AuthFormLayout from '@screens/Auth/AuthFormLayout/AuthFormLayout';
-import CodeInput from '@screens/Auth/components/CodeInput/CodeInput';
+import FormLayout from '@components/FormLayout/FormLayout';
+import CodeInput from '@components/CodeInput/CodeInput';
 import SentToChip from '@screens/Auth/components/SentToChip/SentToChip';
-import useKeyboardLayout from '@screens/Auth/hooks/useKeyboardLayout';
+import useKeyboardLayout from '@hooks/useKeyboardLayout';
 import useVerifyEmail from './useVerifyEmail';
 import VerifyEmailFailureBanner from './VerifyEmailFailureBanner';
 
@@ -40,7 +40,7 @@ const VerifyEmailScreen = ({ navigation }: Props) => {
   if (email === null) return null;
 
   return (
-    <AuthFormLayout
+    <FormLayout
       title="Check your email"
       description={isCompact ? undefined : 'Enter the 6-digit code we sent to'}
       headerAccessory={!isCompact && <SentToChip email={email} onChange={changeEmail} disabled={isVerifying} />}
@@ -95,7 +95,7 @@ const VerifyEmailScreen = ({ navigation }: Props) => {
         isLocked={isVerifying}
         isDisabled={isBlocked}
       />
-    </AuthFormLayout>
+    </FormLayout>
   );
 };
 

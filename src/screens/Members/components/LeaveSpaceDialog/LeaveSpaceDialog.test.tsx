@@ -13,26 +13,28 @@ jest.mock(
 );
 
 const renderDialog = (props: Partial<ComponentProps<typeof LeaveSpaceDialog>> = {}) => {
-  const onConfirm = jest.fn(() => Promise.resolve());
-  const onCancel = jest.fn();
+  const handlers = {
+    onConfirm: jest.fn(() => Promise.resolve()),
+    onCancel: jest.fn(),
+    onCreateSpace: jest.fn(),
+    onJoinSpace: jest.fn(),
+  };
 
   render(
     withSheetHost(
       <LeaveSpaceDialog
         isVisible
         spaceName="Flat"
+        variant={{ kind: 'member' }}
         isPending={false}
-        isOwner={false}
-        memberCount={3}
         error={null}
-        onConfirm={onConfirm}
-        onCancel={onCancel}
+        {...handlers}
         {...props}
       />,
     ),
   );
 
-  return { onConfirm, onCancel };
+  return handlers;
 };
 
 beforeEach(() => resetSheets());
@@ -40,32 +42,62 @@ beforeEach(() => resetSheets());
 it.each([
   [
     'a member',
-    { isOwner: false, memberCount: 3 },
-    'Leave this space?',
-    'You lose access to “Flat”. The space and its history stay with the other members; what you added or what’s assigned to you remains, labelled Former member.',
+    { kind: 'member' },
+    'Leave Flat?',
+    'The space and its history stay with the other members. Your entries remain, labeled Former member.',
     'Leave space',
   ],
   [
-    'an owner with other members',
-    { isOwner: true, memberCount: 3 },
-    'Leave this space?',
-    'You’re the owner, so leaving hands “Flat” to the next member. The space and its history stay with the other members; what you added or what’s assigned to you remains, labelled Former member.',
+    'an owner, naming the next one',
+    { kind: 'owner', successor: 'Lena' },
+    'Leave Flat?',
+    'Lena will become the owner. The space and its history will stay with the other members. Your entries will remain, labeled Former member.',
     'Leave space',
   ],
   [
-    'the last member',
-    { isOwner: true, memberCount: 1 },
-    'Leave and delete “Flat”?',
-    'You’re its only member, so leaving permanently deletes this space.',
-    'Leave and delete',
+    'an owner when the roster can’t tell who is next',
+    { kind: 'owner', successor: null },
+    'Leave Flat?',
+    'The member who joined earliest will become the owner. The space and its history will stay with the other members. Your entries will remain, labeled Former member.',
+    'Leave space',
   ],
-])('tells %s what leaving does', async (_who, props, title, description, action) => {
-  const { onConfirm } = renderDialog(props);
+  [
+    'the only member, with other spaces',
+    { kind: 'deleteSpace' },
+    'Delete this space?',
+    'You’re the only member of “Flat”. Leaving deletes the space for good, with its history, categories and limits. Your other spaces aren’t affected. This can’t be undone.',
+    'Delete space',
+  ],
+] as const)('tells %s what leaving does', async (_who, variant, title, description, action) => {
+  const { onConfirm } = renderDialog({ variant });
 
   expect(screen.getByRole('header', { name: title })).toBeTruthy();
   expect(screen.getByText(description)).toBeTruthy();
   await act(async () => fireEvent.press(screen.getByRole('button', { name: action })));
   expect(onConfirm).toHaveBeenCalledTimes(1);
+});
+
+it('offers Create, Join and Cancel for the only space, and sends nothing', async () => {
+  const { onConfirm, onCreateSpace, onJoinSpace, onCancel } = renderDialog({ variant: { kind: 'onlySpace' } });
+
+  expect(screen.getByRole('header', { name: 'You can’t delete your only space' })).toBeTruthy();
+  expect(screen.getByText('Create or join another space before deleting this one.')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /Leave|Delete/ })).toBeNull();
+
+  await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Create a space' })));
+  await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Join a space' })));
+  await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Cancel' })));
+
+  expect(onCreateSpace).toHaveBeenCalledTimes(1);
+  expect(onJoinSpace).toHaveBeenCalledTimes(1);
+  expect(onCancel).toHaveBeenCalledTimes(1);
+  expect(onConfirm).not.toHaveBeenCalled();
+});
+
+it('says Deleting space… while the only member’s space is deleted', () => {
+  renderDialog({ variant: { kind: 'deleteSpace' }, isPending: true });
+
+  expect(screen.getByRole('button', { name: 'Deleting space…' })).toBeDisabled();
 });
 
 it('cannot be closed while leaving, and shows a failure over its actions', () => {
