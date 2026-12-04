@@ -9,6 +9,7 @@ export { default as useCurrencyOptions } from './useCurrencyOptions';
 export type { ConfirmLock } from './useConfirmation';
 export { default as useFormSubmitHandler } from './useFormSubmitHandler';
 export { default as useKeyboardHeight } from './useKeyboardHeight';
+export { default as useKeyboardLayout } from './useKeyboardLayout';
 export { default as useLayout } from './useLayout';
 export { default as usePendingWrites } from './usePendingWrites';
 export { default as usePendingWritesSync } from './usePendingWritesSync';

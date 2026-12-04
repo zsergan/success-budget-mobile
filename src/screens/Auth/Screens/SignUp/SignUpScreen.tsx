@@ -6,7 +6,7 @@ import CurrencyField from '@components/Form/CurrencyField/CurrencyField';
 import { useCurrencyOptions } from '@hooks';
 import type { RootStackScreenProps } from '@shared/types';
 import { ScreenNames } from '@shared/enums';
-import AuthFormLayout from '@screens/Auth/AuthFormLayout/AuthFormLayout';
+import FormLayout from '@components/FormLayout/FormLayout';
 import useSignUpForm from './useSignUpForm';
 
 import styles from './style';
@@ -33,7 +33,7 @@ const SignUpScreen = ({ navigation, route }: Props) => {
   const currencies = useCurrencyOptions();
 
   return (
-    <AuthFormLayout
+    <FormLayout
       title="Create your account"
       description={
         isRequestingAnotherCode
@@ -198,7 +198,7 @@ const SignUpScreen = ({ navigation, route }: Props) => {
           )}
         </View>
       </View>
-    </AuthFormLayout>
+    </FormLayout>
   );
 };
 

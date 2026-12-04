@@ -2,18 +2,25 @@ import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icon, RootLayout, TextLink, TinyButton } from '@components';
-import { useKeyboardHeight, useLayout, useTheme, useThemedStyles } from '@hooks';
+import TextLink from '@components/Buttons/TextLink/TextLink';
+import TinyButton from '@components/Buttons/TinyButton/TinyButton';
+import Icon from '@components/Icon/Icon';
+import RootLayout from '@components/RootLayout/RootLayout';
+import useKeyboardHeight from '@hooks/useKeyboardHeight';
+import useLayout from '@hooks/useLayout';
+import useTheme from '@hooks/useTheme';
+import useThemedStyles from '@hooks/useThemedStyles';
 import type { ThemeColors } from '@shared/theme';
 import type { IconType } from '@shared/types';
 
 import createStyles, { bottomGap } from './style';
 
-type IllustrationTone = 'neutral' | 'ok';
+type IllustrationTone = 'neutral' | 'ok' | 'warn';
 
 const illustrationTones = (colors: ThemeColors): Record<IllustrationTone, { background: string; icon: string }> => ({
   neutral: { background: colors.track, icon: colors.text },
   ok: { background: colors.okSoft, icon: colors.ok },
+  warn: { background: colors.warnSoft, icon: colors.warnText },
 });
 
 interface Props {
@@ -24,13 +31,14 @@ interface Props {
   illustration?: { icon: IconType; tone: IllustrationTone };
   // Under the description, part of the header (e.g. the address a code went to).
   headerAccessory?: ReactNode;
-  onBackButtonPress: () => void;
+  // Left out on a screen with nowhere to go back to.
+  onBackButtonPress?: () => void;
   children: ReactNode;
   action: ReactNode;
   prompt?: { text: string; linkTitle: string; onLinkPress: () => void };
 }
 
-const AuthFormLayout = ({
+const FormLayout = ({
   title,
   description,
   illustration,
@@ -73,16 +81,18 @@ const AuthFormLayout = ({
       // With the keyboard up the action is pinned above it; otherwise it follows the content, even at large text sizes.
       footer={isKeyboardUp ? footer : undefined}
     >
-      <View style={styles.backRow}>
-        <TinyButton
-          icon="back"
-          size="lg"
-          iconWrap={false}
-          strokeWidth={2}
-          accessibilityLabel="Back"
-          onPress={onBackButtonPress}
-        />
-      </View>
+      {onBackButtonPress && (
+        <View style={styles.backRow}>
+          <TinyButton
+            icon="back"
+            size="lg"
+            iconWrap={false}
+            strokeWidth={2}
+            accessibilityLabel="Back"
+            onPress={onBackButtonPress}
+          />
+        </View>
+      )}
 
       <View style={styles.header}>
         {illustration && illustrationTone && !isKeyboardUp && (
@@ -109,4 +119,4 @@ const AuthFormLayout = ({
   );
 };
 
-export default AuthFormLayout;
+export default FormLayout;

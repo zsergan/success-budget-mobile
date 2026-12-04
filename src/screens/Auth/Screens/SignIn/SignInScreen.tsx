@@ -5,7 +5,7 @@ import { Controller } from 'react-hook-form';
 import { Banner, Button, Input, PasswordInput, PendingInvitationNotice, TextLink } from '@components';
 import type { RootStackScreenProps } from '@shared/types';
 import { ScreenNames } from '@shared/enums';
-import AuthFormLayout from '@screens/Auth/AuthFormLayout/AuthFormLayout';
+import FormLayout from '@components/FormLayout/FormLayout';
 import SignInFailureBanner from './components/SignInFailureBanner/SignInFailureBanner';
 import useSignInForm from './useSignInForm';
 
@@ -35,7 +35,7 @@ const SignInScreen = ({ navigation, route }: Props) => {
   }, [navigation, passwordReset, focusField]);
 
   return (
-    <AuthFormLayout
+    <FormLayout
       title="Welcome back"
       description="Sign in to your Success Budget account."
       headerAccessory={<PendingInvitationNotice />}
@@ -138,7 +138,7 @@ const SignInScreen = ({ navigation, route }: Props) => {
           onPress={() => navigation.navigate(ScreenNames.FORGOT_PASSWORD_SCREEN, { email: getRecoveryEmail() })}
         />
       </View>
-    </AuthFormLayout>
+    </FormLayout>
   );
 };
 

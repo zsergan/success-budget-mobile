@@ -4,9 +4,9 @@ import { Controller } from 'react-hook-form';
 import { Banner, Button, PasswordInput } from '@components';
 import type { RootStackScreenProps } from '@shared/types';
 import type { ScreenNames } from '@shared/enums';
-import AuthFormLayout from '@screens/Auth/AuthFormLayout/AuthFormLayout';
+import FormLayout from '@components/FormLayout/FormLayout';
 import PasswordResetFailureBanner from '@screens/Auth/passwordReset/PasswordResetFailureBanner';
-import useKeyboardLayout from '@screens/Auth/hooks/useKeyboardLayout';
+import useKeyboardLayout from '@hooks/useKeyboardLayout';
 import PasswordRules from './components/PasswordRules/PasswordRules';
 import useNewPasswordForm from './useNewPasswordForm';
 
@@ -34,7 +34,7 @@ const NewPasswordScreen = ({ navigation }: Props) => {
   if (!isAuthorized) return null;
 
   return (
-    <AuthFormLayout
+    <FormLayout
       title="Create a new password"
       description={isKeyboardUp ? undefined : `Code confirmed for ${email ?? ''}.`}
       illustration={failure ? undefined : { icon: 'lock-open', tone: 'neutral' }}
@@ -142,7 +142,7 @@ const NewPasswordScreen = ({ navigation }: Props) => {
           )}
         />
       </View>
-    </AuthFormLayout>
+    </FormLayout>
   );
 };
 

@@ -4,9 +4,9 @@ import { Controller } from 'react-hook-form';
 import { Button, Input } from '@components';
 import type { RootStackScreenProps } from '@shared/types';
 import type { ScreenNames } from '@shared/enums';
-import AuthFormLayout from '@screens/Auth/AuthFormLayout/AuthFormLayout';
+import FormLayout from '@components/FormLayout/FormLayout';
 import PasswordResetFailureBanner from '@screens/Auth/passwordReset/PasswordResetFailureBanner';
-import useKeyboardLayout from '@screens/Auth/hooks/useKeyboardLayout';
+import useKeyboardLayout from '@hooks/useKeyboardLayout';
 import useForgotPasswordForm from './useForgotPasswordForm';
 
 import styles from './style';
@@ -21,7 +21,7 @@ const ForgotPasswordScreen = ({ navigation, route }: Props) => {
   const { isCompact } = useKeyboardLayout();
 
   return (
-    <AuthFormLayout
+    <FormLayout
       title="Reset password"
       description="We’ll send a 6-digit code to your email. It stays valid for 30 minutes."
       illustration={{ icon: 'key', tone: 'neutral' }}
@@ -83,7 +83,7 @@ const ForgotPasswordScreen = ({ navigation, route }: Props) => {
           />
         )}
       />
-    </AuthFormLayout>
+    </FormLayout>
   );
 };
 

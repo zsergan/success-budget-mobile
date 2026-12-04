@@ -4,12 +4,12 @@ import { Button } from '@components';
 import { useThemedStyles } from '@hooks';
 import type { RootStackScreenProps } from '@shared/types';
 import { ScreenNames } from '@shared/enums';
-import AuthFormLayout from '@screens/Auth/AuthFormLayout/AuthFormLayout';
+import FormLayout from '@components/FormLayout/FormLayout';
 import CodeInput from '@screens/Auth/components/CodeInput/CodeInput';
 import SentToChip from '@screens/Auth/components/SentToChip/SentToChip';
 import type { PasswordResetFailure } from '@screens/Auth/passwordReset/passwordResetFailure';
 import PasswordResetFailureBanner from '@screens/Auth/passwordReset/PasswordResetFailureBanner';
-import useKeyboardLayout from '@screens/Auth/hooks/useKeyboardLayout';
+import useKeyboardLayout from '@hooks/useKeyboardLayout';
 import type { CodeBlock } from './useResetCode';
 import useResetCode from './useResetCode';
 
@@ -64,7 +64,7 @@ const ResetCodeScreen = ({ navigation, route }: Props) => {
         : 'No email? Check spam, then send a new code.';
 
   return (
-    <AuthFormLayout
+    <FormLayout
       title="Check your email"
       description={isCompact ? undefined : 'Enter the 6-digit code we sent to'}
       headerAccessory={
@@ -144,7 +144,7 @@ const ResetCodeScreen = ({ navigation, route }: Props) => {
         isLocked={isVerifying || isResending}
         isDisabled={!!block}
       />
-    </AuthFormLayout>
+    </FormLayout>
   );
 };
 
