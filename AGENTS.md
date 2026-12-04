@@ -170,9 +170,10 @@ relying on or changing them.
 - Commit messages follow the history: `type(scope): imperative subject`
   (e.g. `fix(sign-up): ...`, `refactor(hooks): ...`); add a short body
   only when the why isn't obvious from the diff.
-- Branches: `<type>/<scope>-<change>[-<extra>]`, e.g.
-  `feat/spaces-foundation`, `fix/spaces-backend-compat`. No stage
-  numbering (`stage1`).
+- Branches: `<type>/[<issue>-]<scope>-<change>[-<extra>]`, e.g.
+  `feat/spaces-foundation`, `fix/zse-42-spaces-backend-compat`. Work
+  tracked in Linear puts the issue key right after the type, so GitHub
+  links the branch and its PR to the issue. No stage numbering (`stage1`).
 - Prefer ordered, separately committable steps over sweeping rewrites.
 - **Never put a Claude Code session link (`claude.ai/code/session_...`) or
   any other private transcript link** in commits, PR descriptions, code or
