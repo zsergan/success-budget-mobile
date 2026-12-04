@@ -26,6 +26,20 @@ export const persistSpaceCreation = (): AppThunk<Promise<boolean>> => (_dispatch
   return saved;
 };
 
+// Removed after any save already queued, so an older snapshot never brings it back.
+export const removeStoredSpaceCreation = (userId: number): Promise<boolean> => {
+  const removed = lastWrite
+    .then(() => AsyncStorage.removeItem(spaceCreationStorageKey(userId)))
+    .then(
+      () => true,
+      () => false,
+    );
+
+  lastWrite = removed;
+
+  return removed;
+};
+
 const isAttempt = (value: unknown): value is SpaceCreationAttempt => {
   const attempt = value as Partial<SpaceCreationAttempt> | null;
 

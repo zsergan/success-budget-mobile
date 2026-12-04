@@ -94,6 +94,16 @@ const PendingDeletionScreen = () => {
         />
       );
     }
+    if (problem === 'notSaved') {
+      return (
+        <Banner
+          variant="card"
+          tone="warn"
+          title="Couldn’t prepare the request"
+          text="Nothing was sent, as this device couldn’t save it first. Try again."
+        />
+      );
+    }
     if (problem === 'throttled') {
       return (
         <Banner variant="card" tone="danger" title="Too many attempts" text="Wait a few minutes, then try again." />

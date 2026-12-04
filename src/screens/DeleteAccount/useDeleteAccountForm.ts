@@ -28,7 +28,7 @@ export type FormBanner = { kind: 'notSent' } | { kind: 'server' } | { kind: 'ses
 
 // What the final confirmation says after its request: nothing yet, or why it stays open.
 export type ConfirmState =
-  'ready' | 'busy' | 'offline' | 'declined' | 'throttled' | 'checking' | 'uncertain' | 'notApplied';
+  'ready' | 'busy' | 'offline' | 'notSaved' | 'declined' | 'throttled' | 'checking' | 'uncertain' | 'notApplied';
 
 // A 400, never a 401: a mistyped password must not end the signed-in session.
 const isWrongPassword = (error: ErrorResponse) => error.code === ApiErrorCode.INVALID_CREDENTIALS;
@@ -131,6 +131,8 @@ const useDeleteAccountForm = () => {
     switch (failure.kind) {
       case 'offline':
         return setConfirmState('offline');
+      case 'notSaved':
+        return setConfirmState('notSaved');
       case 'unknown':
         return void check(chosen);
       case 'sessionEnded':

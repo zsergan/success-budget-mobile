@@ -1,12 +1,14 @@
-import { createSlice } from '@reduxjs/toolkit';
+import { createSlice, isAnyOf } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 
 import { logoutMe } from '../auth/thunks';
+import { accountDeletionApi } from './api';
 import type {
   AccountDeletionState,
   DeletionAccount,
   DeletionCredential,
   DeletionSubmission,
+  LocalCleanup,
   PendingEntry,
 } from './initialState';
 import initialState from './initialState';
@@ -70,6 +72,10 @@ const accountDeletionSlice = createSlice({
       endCredential(state);
       state.screen = 'deleted';
       state.entry = null;
+      state.localCleanup = null;
+    },
+    localCleanupSettled: (state, action: PayloadAction<LocalCleanup>) => {
+      state.localCleanup = action.payload;
     },
     // Back to the ordinary app or Welcome: nothing of the deletion stays.
     deletionManagementLeft: (state) => cleared(state),
@@ -82,6 +88,20 @@ const accountDeletionSlice = createSlice({
 
       return cleared(state);
     });
+    // The server names the session's account; a sign-in that only knew the address, or a session an older build
+    // saved without it, learns whom to clean up after.
+    builder.addMatcher(
+      isAnyOf(
+        accountDeletionApi.endpoints.getDeletionStatus.matchFulfilled,
+        accountDeletionApi.endpoints.requestDeletion.matchFulfilled,
+      ),
+      (state, action) => {
+        const userId = action.payload.user_id;
+        if (state.account && userId && action.meta.arg.originalArgs.key === state.credentialKey) {
+          state.account.userId = userId;
+        }
+      },
+    );
   },
 });
 
@@ -94,6 +114,7 @@ export const {
   deletionAnswered,
   deletionCancelled,
   accountDeleted,
+  localCleanupSettled,
   deletionManagementLeft,
 } = accountDeletionSlice.actions;
 

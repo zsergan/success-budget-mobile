@@ -1,4 +1,3 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 
 import type { AccountDeletionMode, AccountDeletionStatus, ErrorResponse } from '@api/dto';
@@ -8,10 +7,8 @@ import { AUTH_TOKEN_KEY } from '@shared/constants';
 import { isConfirmedOffline } from '@shared/utils/network';
 import { deletionCancelSessionStarted, signInNoticeGiven } from '../auth/actions';
 import { logoutMe } from '../auth/thunks';
-import { legacyStorageKey, storageKey, timestampStorageKey } from '../pendingWrite/storage';
-import { activeSpaceStorageKey } from '../space/storage';
-import { spaceCreationStorageKey } from '../spaceCreation/storage';
 import { accountDeletionApi } from './api';
+import { markDeletedAccount, removeDeletedAccountData } from './cleanup';
 import type { DeletionAccount, PendingEntry } from './initialState';
 import { isCredentialExpired } from './selectors';
 import {
@@ -22,6 +19,7 @@ import {
   deletionManagementLeft,
   deletionSessionOpened,
   deletionSubmitted,
+  localCleanupSettled,
   pendingDeletionEntered,
 } from './slice';
 import { deletionSnapshot, persistDeletionSession } from './storage';
@@ -41,7 +39,9 @@ export type DeletionFailure =
   // A definite refusal.
   | { kind: 'declined'; error: ErrorResponse }
   // The session, the credential or the app moved on before the answer; nothing to show.
-  | { kind: 'stale' };
+  | { kind: 'stale' }
+  // What it would leave to reconcile could not be saved on the device first, so nothing was sent.
+  | { kind: 'notSaved' };
 
 const failureOf = (error: ErrorResponse, now = Date.now()): DeletionFailure => {
   if (error.isStale || error.transport === 'canceled') return { kind: 'stale' };
@@ -77,9 +77,9 @@ export const openDeletionSession =
     }
     if (result.error) return { kind: 'failed', error: result.error as ErrorResponse };
 
-    const { deletion_token: token, expires_at: expiresAt, status } = result.data;
+    const { deletion_token: token, expires_at: expiresAt, user_id: userId, status } = result.data;
 
-    dispatch(deletionSessionOpened({ token, expiresAt, account }));
+    dispatch(deletionSessionOpened({ token, expiresAt, account: { ...account, userId: userId ?? account.userId } }));
     await dispatch(upsertStatus(getState().accountDeletion.credentialKey, status));
 
     return { kind: 'opened', status };
@@ -139,12 +139,16 @@ const usableKey = (): AppThunk<number | null> => (dispatch, getState) => {
   return null;
 };
 
-// What a destructive request leaves to reconcile is on the device before it is sent.
+// What a destructive request leaves to reconcile, the account to clean up after included, is on the device before it
+// is sent; when that can't be saved, nothing is sent.
 const markSubmitted =
-  (submission: AccountDeletionMode | 'cancel'): AppThunk<Promise<void>> =>
+  (submission: AccountDeletionMode | 'cancel'): AppThunk<Promise<boolean>> =>
   async (dispatch, getState) => {
     dispatch(deletionSubmitted(submission));
-    await persistDeletionSession(deletionSnapshot(getState().accountDeletion));
+    if (await persistDeletionSession(deletionSnapshot(getState().accountDeletion))) return true;
+
+    dispatch(deletionAnswered());
+    return false;
   };
 
 export type StatusResult =
@@ -184,7 +188,17 @@ export const submitDeletion =
     if (key === null) return { kind: 'failed', failure: { kind: 'sessionEnded' } };
     if (await isConfirmedOffline()) return { kind: 'failed', failure: { kind: 'offline' } };
 
-    await dispatch(markSubmitted(mode));
+    // Whom to clean up after is learned while the account still exists; a server that doesn't say is not asked again.
+    if (getState().accountDeletion.account?.userId == null) {
+      const checked = await dispatch(checkDeletionStatus());
+      if (getState().accountDeletion.credentialKey !== key) return { kind: 'failed', failure: { kind: 'stale' } };
+      if (checked.kind === 'failed') {
+        const { failure } = checked;
+        return { kind: 'failed', failure: failure.kind === 'unknown' ? { kind: 'offline' } : failure };
+      }
+    }
+
+    if (!(await dispatch(markSubmitted(mode)))) return { kind: 'failed', failure: { kind: 'notSaved' } };
     if (getState().accountDeletion.credentialKey !== key) return { kind: 'failed', failure: { kind: 'stale' } };
 
     const result = await dispatch(
@@ -234,7 +248,7 @@ export const cancelPendingDeletion = (): AppThunk<Promise<CancelResult>> => asyn
   if (key === null) return { kind: 'failed', failure: { kind: 'sessionEnded' } };
   if (await isConfirmedOffline()) return { kind: 'failed', failure: { kind: 'offline' } };
 
-  await dispatch(markSubmitted('cancel'));
+  if (!(await dispatch(markSubmitted('cancel')))) return { kind: 'failed', failure: { kind: 'notSaved' } };
   if (getState().accountDeletion.credentialKey !== key) return { kind: 'failed', failure: { kind: 'stale' } };
 
   const result = await dispatch(accountDeletionApi.endpoints.cancelDeletion.initiate({ key }, { track: false }));
@@ -269,27 +283,21 @@ export const cancelPendingDeletion = (): AppThunk<Promise<CancelResult>> => asyn
   return { kind: 'cancelled' };
 };
 
-// Everything this device kept for the account: its saved space, unsent writes and an unfinished space creation.
-const forgetAccountData = async (userId: number | null) => {
-  if (userId === null) return;
-
-  await AsyncStorage.multiRemove([
-    activeSpaceStorageKey(userId),
-    spaceCreationStorageKey(userId),
-    storageKey(userId),
-    timestampStorageKey(userId),
-    legacyStorageKey(userId),
-  ]).catch(() => undefined);
-};
-
-// The server confirmed the account is gone: nothing of it stays on the device, credentials, caches and the pending
-// invitation included, and the outcome is shown before Welcome.
+// The server confirmed the account is gone: credentials, caches, the pending invitation and its stored data all go.
+// The data is removed after the session ends, so no save follows; it stays marked for the next launch until it's gone.
 export const finishDeletedAccount = (): AppThunk<Promise<void>> => async (dispatch, getState) => {
   const userId = getState().accountDeletion.account?.userId ?? null;
+  const isMarked = userId !== null && (await markDeletedAccount(userId));
 
   dispatch(accountDeleted());
   await dispatch(logoutMe({ reason: 'accountDeleted' }));
-  await forgetAccountData(userId);
+
+  if (userId === null) {
+    dispatch(localCleanupSettled('unidentified'));
+    return;
+  }
+  const isRemoved = await removeDeletedAccountData(userId);
+  dispatch(localCleanupSettled(isRemoved ? 'done' : isMarked ? 'retrying' : 'failed'));
 };
 
 export type SettledDeletion = 'pending' | 'deleted' | 'active';

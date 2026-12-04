@@ -17,6 +17,8 @@ export interface DeletionKeptSpace extends DeletionImpactSpace {
 
 export interface AccountDeletionStatus {
   state: AccountLifecycleState;
+  // The session's account while it exists; null in a deleted receipt, absent from servers before it was added.
+  user_id?: number | null;
   // The server's clock at the response: the remaining time is `scheduled_for − server_time`, never the device clock.
   server_time: string;
   requested_at: string | null;
@@ -36,6 +38,8 @@ export interface DeletionSessionPayload {
 export interface DeletionSessionResponse {
   deletion_token: string;
   expires_at: string;
+  // The account the email and password identified, even when it is deleted before the answer.
+  user_id?: number;
   status: AccountDeletionStatus;
 }
 

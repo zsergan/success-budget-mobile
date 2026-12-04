@@ -70,6 +70,27 @@ token opens Sign In with "Deletion cancelled". A `deleted` status runs
 `finishDeletedAccount`: credentials, caches, the invitation and the
 account's stored data go, and Account deleted shows before Welcome.
 
+## The deleted account's data on this device
+
+The selected space, an unfinished space creation and unsent transaction
+writes (every stored format) are kept per user id, so removing them needs
+the account's id, which only the server can vouch for:
+
+- The session answer and every status name it (`user_id`, `null` in a
+  receipt). A sign-in to a pending account knows only the address until
+  then; a status fills in what a session saved by an older build lacked.
+- Before Delete in 7 days or Delete now is sent, the id is learned (a status
+  read if still unknown) and saved with the session; if it cannot be saved,
+  nothing is sent.
+- Scheduling and cancelling keep the drafts. After a confirmed deletion the
+  account is marked in SecureStore (`DELETED_ACCOUNT_CLEANUP_KEY`), its data
+  is removed behind any save already queued, and the mark goes once all of
+  it is gone. A failed or interrupted removal is retried when the app next
+  starts, and Account deleted says so.
+- A session saved by an older build, without the id, whose account was
+  already deleted cannot be matched to stored data: nothing is removed and
+  Account deleted says it may remain. No other account's data is touched.
+
 The status (`GET /users/account-deletion/status`) is RTK Query data cached
 per deletion session. It is asked again on opening, on every return to the
 app and when the server's remaining time (`scheduled_for − server_time`)

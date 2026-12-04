@@ -1,13 +1,18 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import NetInfo from '@react-native-community/netinfo';
 import * as SecureStore from 'expo-secure-store';
 
 import type { AccountDeletionStatus } from '@api/dto';
 import { baseApi } from '@redux/api/baseApi';
 import { createAppStore } from '@redux/Store';
-import { AUTH_TOKEN_KEY, DELETION_SESSION_KEY } from '@shared/constants';
+import { AUTH_TOKEN_KEY, DELETED_ACCOUNT_CLEANUP_KEY, DELETION_SESSION_KEY } from '@shared/constants';
 import { loginMe, logoutMe } from '../auth/thunks';
+import { legacyStorageKey, storageKey, timestampStorageKey } from '../pendingWrite/storage';
+import { activeSpaceStorageKey, persistActiveSpace } from '../space/storage';
+import { spaceCreationStorageKey } from '../spaceCreation/storage';
 import { accountDeletionApi } from './api';
-import { deletionCredentialEnded } from './slice';
+import { removeDeletedAccountData, retryDeletedAccountCleanup } from './cleanup';
+import { deletionCredentialEnded, deletionManagementLeft, deletionSessionRestored } from './slice';
 import { readDeletionSession } from './storage';
 import {
   cancelPendingDeletion,
@@ -15,6 +20,7 @@ import {
   finishDeletedAccount,
   managePendingDeletion,
   openDeletionSession,
+  settleDeletion,
   submitDeletion,
 } from './thunks';
 
@@ -57,12 +63,13 @@ const status = (state: AccountDeletionStatus['state'], overrides: Partial<Accoun
     deleted_at: null,
     can_cancel: state === 'pending',
     session_expires_at: later,
+    user_id: state === 'deleted' ? null : 7,
     impact: { deleted_spaces: 1, kept_spaces: [] },
     ...overrides,
   }) as AccountDeletionStatus;
 
 const session = (state: AccountDeletionStatus['state']) => ({
-  data: { deletion_token: 'adt_secret', expires_at: later, status: status(state) },
+  data: { deletion_token: 'adt_secret', expires_at: later, user_id: 7, status: status(state) },
 });
 const noAnswer = () => Promise.reject(new Error('Network Error'));
 const refusal = (statusCode: number, code: string) =>
@@ -96,6 +103,8 @@ beforeEach(async () => {
   jest.useFakeTimers({ now: NOW });
   await SecureStore.deleteItemAsync(DELETION_SESSION_KEY);
   await SecureStore.deleteItemAsync(AUTH_TOKEN_KEY);
+  await SecureStore.deleteItemAsync(DELETED_ACCOUNT_CLEANUP_KEY);
+  await AsyncStorage.clear();
 });
 
 // A store's cache removals, subscription syncs and batched notifications run on timers; they all run here, before
@@ -104,6 +113,7 @@ afterEach(async () => {
   stores.splice(0).forEach((store) => store.dispatch(baseApi.util.resetApiState()));
   await jest.runAllTimersAsync();
   jest.useRealTimers();
+  jest.restoreAllMocks();
 });
 
 describe('opening a deletion session', () => {
@@ -286,4 +296,163 @@ it('an ordinary logout ends deletion management too', async () => {
   await store.dispatch(logoutMe());
 
   expect(store.getState().accountDeletion.credential).toBeNull();
+});
+
+describe('the deleted account’s data on this device', () => {
+  const keysOf = (userId: number) => [
+    activeSpaceStorageKey(userId),
+    spaceCreationStorageKey(userId),
+    storageKey(userId),
+    timestampStorageKey(userId),
+    legacyStorageKey(userId),
+  ];
+  const seed = (userId: number) => AsyncStorage.multiSet(keysOf(userId).map((key) => [key, '[]']));
+  const stored = async (userId: number) =>
+    (await AsyncStorage.multiGet(keysOf(userId))).filter(([, value]) => value !== null).map(([key]) => key);
+  const marked = async () => JSON.parse((await SecureStore.getItemAsync(DELETED_ACCOUNT_CLEANUP_KEY)) ?? 'null');
+
+  const restored = async (account: { email: string; userId?: number }) => {
+    await SecureStore.setItemAsync(
+      DELETION_SESSION_KEY,
+      JSON.stringify({ token: 'adt_old', expiresAt: later, account, unanswered: null }),
+    );
+    const store = newStore();
+    store.dispatch(deletionSessionRestored(await readDeletionSession()));
+
+    return store;
+  };
+
+  const deleteNow = async (store: Store, answer = status('deleted')) => {
+    mockedRequest.mockResolvedValueOnce({ data: answer });
+    const result = await store.dispatch(submitDeletion('immediate'));
+    if (result.kind !== 'answered') throw new Error(`not answered: ${JSON.stringify(result)}`);
+
+    return store.dispatch(settleDeletion('immediate', result.status));
+  };
+
+  it('stays through scheduling and goes after a later sign-in deletes the account, sparing other accounts', async () => {
+    await seed(7);
+    await seed(8);
+    const store = signedIn();
+    await openFor(store);
+    mockedRequest.mockResolvedValueOnce({ data: status('pending') });
+    const scheduled = await store.dispatch(submitDeletion('seven_days'));
+    if (scheduled.kind !== 'answered') throw new Error('not scheduled');
+    await store.dispatch(settleDeletion('seven_days', scheduled.status));
+    expect(await stored(7)).toHaveLength(5);
+
+    store.dispatch(deletionManagementLeft());
+    mockedRequest.mockResolvedValueOnce(session('pending'));
+    await store.dispatch(managePendingDeletion({ email: 'anna@example.com', password: 'password1', entry: 'signIn' }));
+    expect(store.getState().accountDeletion.account?.userId).toBe(7);
+
+    expect(await deleteNow(store)).toBe('deleted');
+
+    expect(await stored(7)).toEqual([]);
+    expect(await stored(8)).toHaveLength(5);
+    expect(store.getState().accountDeletion.localCleanup).toBe('done');
+    expect(await marked()).toBeNull();
+  });
+
+  it('learns the account of a session an older build saved without it, and cleans up after it', async () => {
+    await seed(7);
+    const store = await restored({ email: 'anna@example.com' });
+    mockedRequest.mockResolvedValueOnce({ data: status('finalizing') });
+
+    await store.dispatch(checkDeletionStatus());
+    await jest.runAllTimersAsync();
+    expect((await readDeletionSession())?.account.userId).toBe(7);
+
+    mockedRequest.mockResolvedValueOnce({ data: status('deleted') });
+    const checked = await store.dispatch(checkDeletionStatus());
+    if (checked.kind !== 'known') throw new Error('not known');
+    await store.dispatch(settleDeletion('immediate', checked.status));
+
+    expect(await stored(7)).toEqual([]);
+    expect(store.getState().accountDeletion.localCleanup).toBe('done');
+  });
+
+  it('asks whom the session is for before deleting, and saves it first', async () => {
+    const store = newStore();
+    mockedRequest.mockResolvedValueOnce({
+      data: { deletion_token: 'adt_secret', expires_at: later, status: status('pending', { user_id: undefined }) },
+    });
+    await store.dispatch(managePendingDeletion({ email: 'anna@example.com', password: 'password1', entry: 'signIn' }));
+    expect(store.getState().accountDeletion.account?.userId).toBeNull();
+
+    mockedRequest.mockResolvedValueOnce({ data: status('pending') }).mockImplementationOnce(async () => {
+      expect((await readDeletionSession())?.account.userId).toBe(7);
+      return { data: status('deleted') };
+    });
+
+    expect(await store.dispatch(submitDeletion('immediate'))).toMatchObject({ kind: 'answered' });
+    expect(sent().map(({ url }) => url)).toEqual([
+      '/users/account-deletion/session',
+      '/users/account-deletion/status',
+      '/users/account-deletion/request',
+    ]);
+  });
+
+  it('removes nothing it can’t attribute when a saved session of an older build is already deleted', async () => {
+    await seed(7);
+    const store = await restored({ email: 'anna@example.com' });
+    mockedRequest.mockResolvedValueOnce({ data: status('deleted') });
+
+    const checked = await store.dispatch(checkDeletionStatus());
+    if (checked.kind !== 'known') throw new Error('not known');
+    await store.dispatch(settleDeletion('immediate', checked.status));
+
+    expect(store.getState().accountDeletion.localCleanup).toBe('unidentified');
+    expect(await stored(7)).toHaveLength(5);
+  });
+
+  it('stays when the deletion is cancelled', async () => {
+    await seed(7);
+    const store = newStore();
+    mockedRequest
+      .mockResolvedValueOnce(session('pending'))
+      .mockResolvedValueOnce({ data: { access_token: 'fresh', status: status('active') } });
+    await store.dispatch(managePendingDeletion({ email: 'anna@example.com', password: 'password1', entry: 'signIn' }));
+
+    expect(await store.dispatch(cancelPendingDeletion())).toEqual({ kind: 'cancelled' });
+    expect(await stored(7)).toHaveLength(5);
+  });
+
+  it('is removed after a save already queued, so the save cannot bring it back', async () => {
+    const saving = persistActiveSpace(7, 42);
+
+    expect(await removeDeletedAccountData(7)).toBe(true);
+    expect(await saving).toBe(true);
+    expect(await AsyncStorage.getItem(activeSpaceStorageKey(7))).toBeNull();
+  });
+
+  it('stays marked when removing it fails, and the next launch’s retry removes it', async () => {
+    await seed(7);
+    const store = signedIn();
+    await openFor(store);
+    jest.mocked(AsyncStorage.multiRemove).mockRejectedValueOnce(new Error('disk'));
+
+    expect(await deleteNow(store)).toBe('deleted');
+    expect(store.getState().accountDeletion.localCleanup).toBe('retrying');
+    expect(await stored(7)).not.toEqual([]);
+    expect(await marked()).toEqual([7]);
+
+    await retryDeletedAccountCleanup();
+
+    expect(await stored(7)).toEqual([]);
+    expect(await marked()).toBeNull();
+  });
+
+  it('sends nothing when what it would leave to reconcile can’t be saved first', async () => {
+    const store = signedIn();
+    await openFor(store);
+    jest.mocked(SecureStore.setItemAsync).mockRejectedValue(new Error('keychain'));
+
+    expect(await store.dispatch(submitDeletion('immediate'))).toEqual({
+      kind: 'failed',
+      failure: { kind: 'notSaved' },
+    });
+    expect(sent()).toHaveLength(1);
+    expect(store.getState().accountDeletion.unanswered).toBeNull();
+  });
 });

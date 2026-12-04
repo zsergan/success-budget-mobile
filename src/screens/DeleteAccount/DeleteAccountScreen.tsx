@@ -49,6 +49,10 @@ const MESSAGES: Partial<Record<ConfirmState, Confirmation['message']>> = {
     tone: 'warn',
     text: 'Couldn’t reach the server. The request couldn’t be sent. Check your connection and try again.',
   },
+  notSaved: {
+    tone: 'warn',
+    text: 'Couldn’t prepare the request. Nothing was sent, as this device couldn’t save it first. Try again.',
+  },
   declined: {
     tone: 'danger',
     text: 'Deletion wasn’t accepted. The server declined the request. Your account is unchanged; try again later.',

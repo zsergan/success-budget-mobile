@@ -22,6 +22,10 @@ export type PendingEntry = 'scheduled' | 'deleting' | 'signIn' | 'recovered' | '
 
 export type DeletionSubmission = AccountDeletionMode | 'cancel';
 
+// The deleted account's data on this device: removed, left for the next launch, not removable, or not identifiable
+// (a session an older build saved without the account, already deleted).
+export type LocalCleanup = 'done' | 'retrying' | 'failed' | 'unidentified';
+
 export interface AccountDeletionState {
   // Bumped whenever the credential changes or ends: a request captures it, and an answer for another one is ignored.
   credentialKey: number;
@@ -33,6 +37,7 @@ export interface AccountDeletionState {
   unanswered: DeletionSubmission | null;
   // The session a previous run left on the device has been looked for: once per app run.
   restoreChecked: boolean;
+  localCleanup: LocalCleanup | null;
 }
 
 const initialState: AccountDeletionState = {
@@ -43,6 +48,7 @@ const initialState: AccountDeletionState = {
   entry: null,
   unanswered: null,
   restoreChecked: false,
+  localCleanup: null,
 };
 
 export default initialState;

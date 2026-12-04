@@ -27,7 +27,7 @@ import { runLaunch } from '@redux/state/launch/thunks';
 const FINALIZING_POLL_MS = 5000;
 
 // What the last action left to say: known not sent, refused, throttled. A lost answer shows as checking instead.
-export type ActionProblem = 'notSent' | 'declined' | 'throttled' | null;
+export type ActionProblem = 'notSent' | 'notSaved' | 'declined' | 'throttled' | null;
 
 // A timer longer than this is not kept: a return to the app checks again anyway.
 const MAX_TIMER_MS = 2 ** 31 - 1;
@@ -127,6 +127,8 @@ const usePendingDeletion = () => {
     switch (failure.kind) {
       case 'offline':
         return setProblem('notSent');
+      case 'notSaved':
+        return setProblem('notSaved');
       case 'declined':
         return setProblem('declined');
       case 'rateLimited':
