@@ -112,8 +112,8 @@ over Sign In instead.
 included, so the app signs out and Sign In says "Password updated.". A wrong
 current password (`400 CURRENT_PASSWORD_INVALID`) stays beside the field and
 keeps the session; a 429 holds Save for Retry-After. Nothing is sent while
-NetInfo confirms there is no internet. A lost answer is never read as a
-refusal: the app asks for the profile with the same token. Refused means
-the change ended the session (Sign In: "We couldn’t confirm the password
-change"); answered means it most likely did not apply; no answer leaves Check
-again or Sign in again, never a second change.
+NetInfo confirms there is no internet. A lost answer may follow a change
+that committed, so nothing is read to decide and nothing is sent again: the
+fields are emptied, the session ends and Sign In opens with the address and
+"We couldn’t confirm the password change", which says to try the new
+password, then the old one.

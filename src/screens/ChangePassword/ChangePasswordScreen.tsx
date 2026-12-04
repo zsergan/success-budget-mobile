@@ -23,21 +23,18 @@ const ChangePasswordScreen = ({ navigation }: Props) => {
   const { isKeyboardUp, isCompact } = useKeyboardLayout();
   const {
     control,
-    phase,
     banner,
     waitMs,
     isThrottled,
     isSubmitting,
     onSubmit,
-    checkAgain,
-    signInAgain,
     passwordRules,
     isNewValid,
     isConfirmValid,
     focusField,
   } = useChangePasswordForm();
   const [isAskingRecovery, setAskingRecovery] = useState(false);
-  const isLocked = isSubmitting || phase !== 'form';
+  const isLocked = isSubmitting;
 
   // Recovery lives with Sign In: the session ends first, and a reset would end it anyway.
   const startRecovery = () => {
@@ -47,28 +44,6 @@ const ChangePasswordScreen = ({ navigation }: Props) => {
   };
 
   const shownBanner = (() => {
-    if (phase === 'checking') {
-      return (
-        <Banner
-          variant="card"
-          tone="warn"
-          icon="clock"
-          title="Checking whether your password changed"
-          text="The connection dropped before the answer arrived."
-        />
-      );
-    }
-    if (phase === 'unknown') {
-      return (
-        <Banner
-          variant="card"
-          tone="warn"
-          title="Couldn’t confirm the change"
-          text="Your password may or may not have changed. Check again before trying another one."
-        />
-      );
-    }
-
     switch (banner?.kind) {
       case 'notSent':
         return (
@@ -109,39 +84,22 @@ const ChangePasswordScreen = ({ navigation }: Props) => {
             onAction={onSubmit}
           />
         );
-      case 'sessionKept':
-        return (
-          <Banner
-            variant="card"
-            tone="warn"
-            title="Couldn’t confirm the change"
-            text="You’re still signed in, so the change most likely didn’t go through. Everything typed is kept; try again."
-          />
-        );
       default:
         return null;
     }
   })();
 
-  const action =
-    phase === 'checking' ? (
-      <Button title="Checking…" busyTitle="Checking…" size="lg" isLoading onPress={() => {}} />
-    ) : phase === 'unknown' ? (
-      <>
-        <Button title="Check again" variant="secondary" size="lg" onPress={checkAgain} />
-        {!isKeyboardUp && <Button title="Sign in again" variant="outline" size="lg" onPress={signInAgain} />}
-      </>
-    ) : (
-      <Button
-        title="Save new password"
-        busyTitle="Saving…"
-        size="lg"
-        withShadow
-        isLoading={isSubmitting}
-        disabled={isThrottled}
-        onPress={onSubmit}
-      />
-    );
+  const action = (
+    <Button
+      title="Save new password"
+      busyTitle="Saving…"
+      size="lg"
+      withShadow
+      isLoading={isSubmitting}
+      disabled={isThrottled}
+      onPress={onSubmit}
+    />
+  );
 
   return (
     <>

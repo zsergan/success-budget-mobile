@@ -36,17 +36,11 @@ const schema = yup.object().shape({
 
 type FormData = yup.InferType<typeof schema>;
 
-// `checking`: the answer was lost, so the session is asked whether it survived (a change ends every session).
-// `unknown`: that check failed too; nothing is sent again until the outcome is known.
-export type Phase = 'form' | 'checking' | 'unknown';
-
-export type Banner =
-  { kind: 'notSent' } | { kind: 'throttled'; retryAt: number } | { kind: 'server' } | { kind: 'sessionKept' };
+export type Banner = { kind: 'notSent' } | { kind: 'throttled'; retryAt: number } | { kind: 'server' };
 
 const useChangePasswordForm = () => {
   const dispatch = useAppDispatch();
   const store = useAppStore();
-  const [phase, setPhase] = useState<Phase>('form');
   const [banner, setBanner] = useState<Banner | null>(null);
   const [now, setNow] = useState(Date.now);
 
@@ -68,32 +62,15 @@ const useChangePasswordForm = () => {
   }, [retryAt]);
   const isThrottled = retryAt !== null && now < retryAt;
 
-  const email = () => profileApi.endpoints.getProfile.select()(store.getState()).data?.email ?? '';
+  // Signing out drops every cached answer, so the address is read first; Sign In opens with it and why, the password
+  // fields empty and nothing typed kept.
+  const endSession = (kind: SignInNotice['kind']) => {
+    const email = profileApi.endpoints.getProfile.select()(store.getState()).data?.email ?? '';
+    reset();
 
-  // Signing out drops every cached answer; Sign In then opens with the address and why.
-  const endSession = (kind: SignInNotice['kind']) =>
-    dispatch(
-      logoutMe({
-        reason: kind === 'passwordChanged' ? 'passwordChanged' : 'sessionExpired',
-        notice: { email: email(), kind },
-      }),
+    return dispatch(
+      logoutMe({ reason: kind === 'passwordChanged' ? 'passwordChanged' : 'sessionExpired', notice: { email, kind } }),
     );
-
-  const checkSession = async () => {
-    setPhase('checking');
-    const result = await dispatch(
-      profileApi.endpoints.getProfile.initiate(undefined, { forceRefetch: true, subscribe: false }),
-    );
-    const error = result.error as ErrorResponse | undefined;
-
-    if (!error) {
-      setPhase('form');
-      setBanner({ kind: 'sessionKept' });
-    } else if (error.isStale || error.statusCode === 401) {
-      await endSession('passwordUnconfirmed');
-    } else {
-      setPhase('unknown');
-    }
   };
 
   const handleFailure = async (failure: ChangeFailure) => {
@@ -113,7 +90,8 @@ const useChangePasswordForm = () => {
         await endSession('sessionEnded');
         return;
       case 'lostAnswer':
-        await checkSession();
+        // The change may have committed and ended every session: Sign In says to try the new password, then the old.
+        await endSession('passwordUnconfirmed');
         return;
       case 'server':
         setBanner({ kind: 'server' });
@@ -138,7 +116,6 @@ const useChangePasswordForm = () => {
     );
 
     if (!result.error) {
-      reset();
       await endSession('passwordChanged');
       return;
     }
@@ -150,14 +127,11 @@ const useChangePasswordForm = () => {
 
   return {
     control,
-    phase,
     banner,
     waitMs: retryAt === null ? 0 : retryAt - now,
     isThrottled,
     isSubmitting: formState.isSubmitting,
     onSubmit: handleSubmit(submit),
-    checkAgain: () => void checkSession(),
-    signInAgain: () => void endSession('passwordUnconfirmed'),
     passwordRules: getPasswordRules(newPassword ?? ''),
     isNewValid: isStrong && utf8Length(newPassword ?? '') <= PASSWORD_MAX_BYTES,
     isConfirmValid: isStrong && !!confirmPassword && confirmPassword === newPassword,

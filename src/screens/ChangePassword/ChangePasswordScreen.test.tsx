@@ -180,37 +180,37 @@ it('sends nothing while the device is confirmed offline, and keeps everything ty
 });
 
 describe('a lost answer', () => {
-  it('never claims the password stayed: a session the change ended leads to Sign In', async () => {
+  const profileReads = () =>
+    mockedRequest.mock.calls.filter(([{ method, url }]: [Request]) => url === '/users/profile' && method !== 'PATCH');
+
+  it('opens Sign In with the address and the unconfirmed notice, asking nothing else first', async () => {
     const store = await open();
     answerChange = lost;
-    answerProfile = refused(401, 'UNAUTHORIZED');
+    const readsBefore = profileReads().length;
 
     await fill('old-pass1', 'sunny2026');
     await save();
 
+    // The session still answers, yet the change may have committed: the profile is never read to decide.
+    expect(profileReads()).toHaveLength(readsBefore);
     expect(store.getState().auth.isSignedIn).toBe(false);
     expect(store.getState().auth.signInNotice).toEqual({ email: 'zakhar@example.com', kind: 'passwordUnconfirmed' });
     expect(changesSent()).toHaveLength(1);
   });
 
-  it('offers Check again, not another change, when the check fails too', async () => {
-    await open();
+  it('keeps no password typed: the fields are emptied and none reaches the state', async () => {
+    const store = await open();
     answerChange = lost;
-    answerProfile = lost;
 
     await fill('old-pass1', 'sunny2026');
     await save();
 
-    expect(screen.getByText('Couldn’t confirm the change')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Save new password' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Sign in again' })).toBeTruthy();
-
-    answerProfile = () => Promise.resolve({ data: { id: 7, email: 'zakhar@example.com', name: 'Zakhar' } });
-    await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Check again' })));
-    await settle();
-
-    expect(screen.getByRole('button', { name: 'Save new password' })).toBeTruthy();
-    expect(changesSent()).toHaveLength(1);
+    expect(screen.getByLabelText('Current password').props.value).toBe('');
+    expect(screen.getByLabelText('New password').props.value).toBe('');
+    expect(screen.getByLabelText('Confirm new password').props.value).toBe('');
+    const state = JSON.stringify(store.getState());
+    expect(state).not.toContain('sunny2026');
+    expect(state).not.toContain('old-pass1');
   });
 });
 
