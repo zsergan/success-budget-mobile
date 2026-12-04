@@ -8,6 +8,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { ThemeProvider } from '@components';
 import { renderWithTheme } from '@components/ThemeProvider/themeTestUtils';
 import { THEME_RESTORE_TIMEOUT_MS } from '@components/ThemeProvider/ThemeProvider';
+import { login } from '@api/auth.api';
 import { THEME_PREFERENCE_KEY } from '@shared/constants';
 import { loginMe } from '@redux/state/auth/thunks';
 import { createAppStore } from '@redux/Store';
@@ -26,6 +27,7 @@ jest.mock('@api/instance', () => ({
   createHttpClient: () => ({ request: (...args: unknown[]) => mockedRequest(...args) }),
 }));
 jest.mock('expo-secure-store');
+jest.mock('@api/auth.api', () => ({ ...jest.requireActual('@api/auth.api'), login: jest.fn() }));
 jest.mock('expo-font', () => ({ loadAsync: jest.fn(() => Promise.resolve()) }));
 
 jest.useFakeTimers();
@@ -138,4 +140,53 @@ it('stays on the screen it is on when the theme changes, without starting the la
   expect(store.getState().launch.attempt).toBe(attempt);
   expect(SecureStore.getItemAsync).toHaveBeenCalledTimes(storedSessionReads);
   expect(mockedRequest).not.toHaveBeenCalled();
+});
+
+it('opens Account deleted when a sign-in finds the account already deleted, and Done returns to Welcome', async () => {
+  jest.mocked(SecureStore.getItemAsync).mockResolvedValue(null);
+  jest.mocked(login).mockRejectedValue({
+    response: { status: 403, data: { statusCode: 403, code: 'ACCOUNT_DELETION_PENDING', message: 'pending' } },
+    config: { url: '/users/login' },
+  });
+  mockedRequest.mockImplementation(({ url }: { url: string }) =>
+    url === '/users/account-deletion/session'
+      ? Promise.resolve({
+          data: {
+            deletion_token: 'adt_x',
+            expires_at: '2099-01-01T00:00:00.000Z',
+            user_id: 7,
+            status: {
+              state: 'deleted',
+              server_time: '2026-12-03T12:00:00.000Z',
+              requested_at: '2026-12-03T12:00:00.000Z',
+              scheduled_for: null,
+              deleted_at: '2026-12-03T12:00:00.000Z',
+              can_cancel: false,
+              session_expires_at: '2026-12-03T12:15:00.000Z',
+              user_id: null,
+              impact: null,
+            },
+          },
+        })
+      : new Promise(() => {}),
+  );
+  await renderApp();
+
+  fireEvent.press(screen.getByText('Sign In'));
+  await act(() => jest.advanceTimersByTimeAsync(1000));
+  await act(async () => {
+    fireEvent.changeText(screen.getByLabelText('Email'), 'anna@example.com');
+    fireEvent.changeText(screen.getByLabelText('Password'), 'secret12');
+  });
+  await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Sign In' })));
+  await act(() => jest.advanceTimersByTimeAsync(1000));
+
+  expect(screen.getByText('Your account has been deleted')).toBeTruthy();
+  expect(jest.mocked(login)).toHaveBeenCalledTimes(1);
+  expect(mockedRequest.mock.calls.map(([config]) => config.url)).toEqual(['/users/account-deletion/session']);
+
+  fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+  await act(() => jest.advanceTimersByTimeAsync(1000));
+
+  expect(screen.getByText('See where the money goes')).toBeTruthy();
 });

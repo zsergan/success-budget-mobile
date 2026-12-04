@@ -174,6 +174,20 @@ describe('signing in to a pending account', () => {
     expect(result.kind).toBe('notPending');
     expect(store.getState().accountDeletion).toMatchObject({ screen: null, credential: null });
   });
+
+  it('opens deletion management for a deletion past its deadline too', async () => {
+    const store = newStore();
+    mockedRequest.mockResolvedValueOnce({
+      data: { deletion_token: 'adt_secret', expires_at: later, user_id: 7, status: status('finalizing') },
+    });
+
+    const result = await store.dispatch(
+      managePendingDeletion({ email: 'anna@example.com', password: 'password1', entry: 'signIn' }),
+    );
+
+    expect(result.kind).toBe('opened');
+    expect(store.getState().accountDeletion.screen).toBe('pending');
+  });
 });
 
 describe('a deletion request', () => {
@@ -393,6 +407,51 @@ describe('the deleted account’s data on this device', () => {
     expect(await stored(8)).toHaveLength(5);
     expect(store.getState().accountDeletion.localCleanup).toBe('done');
     expect(await marked()).toBeNull();
+  });
+
+  describe('when the sign-in finds the account already deleted', () => {
+    const signInDeleted = (store: Store) => {
+      mockedRequest.mockResolvedValueOnce(session('deleted'));
+
+      return store.dispatch(
+        managePendingDeletion({ email: 'anna@example.com', password: 'password1', entry: 'signIn' }),
+      );
+    };
+
+    it('removes that account’s data by the session’s user_id and shows the receipt, sparing other accounts', async () => {
+      await seed(7);
+      await seed(8);
+      const store = newStore();
+
+      const result = await signInDeleted(store);
+
+      expect(result.kind).toBe('opened');
+      expect(store.getState().accountDeletion).toMatchObject({
+        screen: 'deleted',
+        credential: null,
+        localCleanup: 'done',
+      });
+      expect(await stored(7)).toEqual([]);
+      expect(await stored(8)).toHaveLength(5);
+      expect(await marked()).toBeNull();
+      expect(await SecureStore.getItemAsync(DELETION_SESSION_KEY)).toBeNull();
+      expect(sent().map(({ url }) => url)).toEqual(['/users/account-deletion/session']);
+    });
+
+    it('keeps the receipt and the retry marker when removing the data fails', async () => {
+      await seed(7);
+      const store = newStore();
+      jest.mocked(AsyncStorage.multiRemove).mockRejectedValueOnce(new Error('disk'));
+
+      await signInDeleted(store);
+
+      expect(store.getState().accountDeletion).toMatchObject({ screen: 'deleted', localCleanup: 'retrying' });
+      expect(await stored(7)).not.toEqual([]);
+      expect(await marked()).toEqual([7]);
+
+      await retryDeletedAccountCleanup();
+      expect(await stored(7)).toEqual([]);
+    });
   });
 
   it('learns the account of a session an older build saved without it, and cleans up after it', async () => {

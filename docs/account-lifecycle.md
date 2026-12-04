@@ -79,6 +79,9 @@ the account's id, which only the server can vouch for:
 - The session answer and every status name it (`user_id`, `null` in a
   receipt). A sign-in to a pending account knows only the address until
   then; a status fills in what a session saved by an older build lacked.
+- A sign-in whose session answers with a deleted receipt (the deletion
+  finished meanwhile) cleans up by the session's `user_id` and opens Account
+  deleted, the same as any confirmed deletion; it never signs in again.
 - Before Delete in 7 days or Delete now is sent, the id is learned (a status
   read if still unknown) and saved with the session; if it cannot be saved,
   nothing is sent.

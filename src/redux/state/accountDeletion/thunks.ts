@@ -118,7 +118,12 @@ export const managePendingDeletion =
     const opened = await dispatch(openDeletionSession({ password, account: { email, name: null, userId: null } }));
     if (opened.kind !== 'opened') return opened;
 
-    // Cancelled or deleted since the sign-in answered: this session has nothing to manage.
+    // Deleted since the sign-in answered: the receipt is anonymous, so the account comes from the session's `user_id`.
+    if (opened.status.state === 'deleted') {
+      await dispatch(finishDeletedAccount());
+      return opened;
+    }
+    // Cancelled since the sign-in answered: this session has nothing to manage.
     if (!isPendingState(opened.status)) {
       dispatch(deletionManagementLeft());
       return { kind: 'notPending' };

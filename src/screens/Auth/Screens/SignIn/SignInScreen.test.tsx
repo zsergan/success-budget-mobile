@@ -342,6 +342,41 @@ describe('an account waiting for deletion', () => {
     expect(store.getState().accountDeletion).toMatchObject({ screen: 'pending', entry: 'signIn' });
     expect(store.getState().auth.isSignedIn).toBe(false);
   });
+
+  const sessionAnswer = (status: object) => ({
+    data: { deletion_token: 'adt_x', expires_at: '2099-01-01T00:00:00.000Z', user_id: 7, status },
+  });
+  const deletionRequests = () => mockedRequest.mock.calls.map(([{ url }]: [{ url: string }]) => url);
+
+  it('shows the receipt when the account was deleted meanwhile, signing in only once', async () => {
+    rejectWith(403, { statusCode: 403, code: 'ACCOUNT_DELETION_PENDING', message: 'pending' });
+    mockedRequest.mockResolvedValueOnce(
+      sessionAnswer({ ...pendingStatus, state: 'deleted', can_cancel: false, user_id: null, impact: null }),
+    );
+    const { store } = renderSignIn();
+
+    await fillIn('anna@kovalenko.co', 'secret12');
+    await act(async () => fireEvent.press(signInButton()));
+
+    expect(mockedLogin).toHaveBeenCalledTimes(1);
+    expect(deletionRequests()).toEqual(['/users/account-deletion/session']);
+    expect(store.getState().accountDeletion).toMatchObject({ screen: 'deleted', credential: null });
+    expect(store.getState().auth.isSignedIn).toBe(false);
+  });
+
+  it('signs in as usual when the deletion was cancelled meanwhile', async () => {
+    rejectWith(403, { statusCode: 403, code: 'ACCOUNT_DELETION_PENDING', message: 'pending' });
+    mockedRequest.mockResolvedValueOnce(
+      sessionAnswer({ ...pendingStatus, state: 'active', scheduled_for: null, can_cancel: false, user_id: 7 }),
+    );
+    const { store } = renderSignIn();
+
+    await fillIn('anna@kovalenko.co', 'secret12');
+    await act(async () => fireEvent.press(signInButton()));
+
+    expect(mockedLogin).toHaveBeenCalledTimes(2);
+    expect(store.getState().accountDeletion.screen).toBeNull();
+  });
 });
 
 it('opens with the address and the reason the app signed out on its own, the password empty', async () => {
