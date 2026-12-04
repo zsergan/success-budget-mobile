@@ -12,7 +12,10 @@ import {
   withSheetHost,
 } from '@components/ConfirmationSheet/testing';
 import { withToasts } from '@components/Toast/testing';
+import type { Currency, Space } from '@api/dto';
 import { createAppStore } from '@redux/Store';
+import { spaceApi } from '@redux/state/space/api';
+import { SpaceType } from '@shared/enums';
 import CurrencySheet from './CurrencySheet';
 
 jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/src/mock'));
@@ -24,6 +27,8 @@ jest.mock(
 );
 jest.mock('@api/instance', () => ({ ApiClient: () => ({}), createHttpClient: () => ({ request: jest.fn() }) }));
 jest.mock('expo-secure-store');
+let mockRegion: string | null = 'USD';
+jest.mock('expo-localization', () => ({ getLocales: () => [{ currencyCode: mockRegion }] }));
 
 const CURRENCIES = [
   { id: 7, code: 'USD', name: 'US dollar' },
@@ -68,10 +73,11 @@ const Owner = () => {
 
 const renderSheet = () => render(<Provider store={createAppStore()}>{withSheetHost(withToasts(<Owner />))}</Provider>);
 const show = () => fireEvent.press(screen.getByText('Open'));
-const euro = () => screen.queryByRole('button', { name: 'Euro, EUR' });
+const euro = () => screen.queryByRole('button', { name: 'Euro (EUR)' });
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockRegion = 'USD';
   resetSheets();
   backHandlers.splice(0);
   jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler) => {
@@ -125,13 +131,13 @@ it('lets go of Back when it is unmounted while open', () => {
 it('opens again after Back, with the search cleared', () => {
   renderSheet();
   show();
-  fireEvent.changeText(screen.getByLabelText('Search currencies'), 'dollar');
+  fireEvent.changeText(screen.getByLabelText('Search all currencies'), 'dollar');
   expect(euro()).toBeNull();
 
   pressBack();
   show();
 
-  expect(screen.getByLabelText('Search currencies').props.value).toBe('');
+  expect(screen.getByLabelText('Search all currencies').props.value).toBe('');
   expect(euro()).toBeTruthy();
 
   expect(pressBack()).toBe(true);
@@ -164,4 +170,126 @@ it.each([
   expect(onSelect).not.toHaveBeenCalled();
   expect(euro()).toBeNull();
   expect(backHandlers).toEqual([]);
+});
+
+describe('what it offers', () => {
+  const CATALOGUE: Currency[] = [
+    { id: 1, code: 'USD', name: 'US dollar' },
+    { id: 2, code: 'EUR', name: 'Euro' },
+    { id: 3, code: 'GBP', name: 'Pound sterling' },
+    { id: 4, code: 'CAD', name: 'Canadian dollar' },
+    { id: 5, code: 'CHF', name: 'Swiss franc' },
+    { id: 6, code: 'AUD', name: 'Australian dollar' },
+    { id: 7, code: 'XOF', name: 'West African CFA franc' },
+  ];
+  const spaceIn = (id: number, currency: Currency): Space => ({
+    id,
+    name: `Space ${id}`,
+    type: SpaceType.GROUP,
+    currency,
+    role: 'owner',
+    member_count: 1,
+    created_at: '2026-01-01T00:00:00.000Z',
+  });
+
+  const openWith = ({
+    selectedId,
+    mark,
+    spaces = [],
+  }: { selectedId?: number; mark?: 'Current' | 'Selected'; spaces?: Space[] } = {}) => {
+    const store = createAppStore();
+    if (spaces.length > 0) {
+      store.dispatch(spaceApi.util.upsertQueryEntries([{ endpointName: 'getSpaces', arg: undefined, value: spaces }]));
+    }
+    render(
+      <Provider store={store}>
+        {withSheetHost(
+          withToasts(
+            <CurrencySheet
+              isVisible
+              currencies={CATALOGUE}
+              selectedId={selectedId}
+              selectedMark={mark}
+              title="Space currency"
+              onSelect={onSelect}
+              onClose={onClose}
+            />,
+          ),
+        )}
+      </Provider>,
+    );
+  };
+  const rowCodes = () =>
+    screen
+      .queryAllByRole('button')
+      .map((row) => /\(([A-Z]{3})\)/.exec(row.props.accessibilityLabel ?? '')?.[1])
+      .filter(Boolean);
+  const search = (text: string) => fireEvent.changeText(screen.getByLabelText('Search all currencies'), text);
+
+  it('starts with the current currency apart, then the account’s currencies by use, the region’s and the fallbacks', () => {
+    mockRegion = 'CAD';
+    openWith({
+      selectedId: 1,
+      mark: 'Current',
+      spaces: [spaceIn(1, CATALOGUE[0]), spaceIn(2, CATALOGUE[4]), spaceIn(3, CATALOGUE[4]), spaceIn(4, CATALOGUE[1])],
+    });
+
+    expect(screen.getAllByText('Current')).toHaveLength(2);
+    expect(screen.getByText('Suggested')).toBeTruthy();
+    expect(rowCodes()).toEqual(['USD', 'CHF', 'EUR', 'CAD', 'GBP']);
+    expect(screen.getByRole('button', { name: 'US dollar (USD), current' }).props.accessibilityState).toEqual({
+      selected: true,
+    });
+    expect(screen.getByRole('button', { name: /Browse all currencies/ })).toBeTruthy();
+  });
+
+  it('suggests the region’s currency and the fallbacks when there are no spaces, as at sign-up', () => {
+    mockRegion = 'XYZ';
+    openWith();
+
+    expect(screen.queryByText('Selected')).toBeNull();
+    expect(rowCodes()).toEqual(['USD', 'EUR', 'GBP']);
+  });
+
+  it('browses the whole catalogue A to Z in the same sheet, and goes back to Suggested', () => {
+    openWith({ selectedId: 2 });
+
+    fireEvent.press(screen.getByRole('button', { name: /Browse all currencies/ }));
+
+    expect(screen.getByText('All currencies')).toBeTruthy();
+    expect(rowCodes().slice(0, 4)).toEqual(['AUD', 'CAD', 'CHF', 'EUR']);
+    expect(screen.getByRole('button', { name: 'Euro (EUR), selected' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Back to Suggested' })).toBeTruthy();
+
+    expect(pressBack()).toBe(true);
+    expect(screen.getByRole('header', { name: 'Suggested' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Back to Suggested' })).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('searches every currency, exact matches first, and never picks one while typing', () => {
+    openWith({ selectedId: 1, mark: 'Current' });
+
+    search('franc');
+    expect(screen.getByText('2 matches')).toBeTruthy();
+    expect(rowCodes()).toEqual(['CHF', 'XOF']);
+
+    search('$');
+    expect(rowCodes()).toEqual(expect.arrayContaining(['USD', 'CAD', 'AUD']));
+    expect(screen.getByRole('button', { name: 'US dollar (USD), current' })).toBeTruthy();
+
+    search('EUR');
+    expect(rowCodes()).toEqual(['EUR']);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('says when nothing matches and clears back to the short list', () => {
+    openWith();
+
+    search('xyz');
+    expect(screen.getByText('No currency matches “xyz”')).toBeTruthy();
+
+    fireEvent.press(screen.getAllByRole('button', { name: 'Clear search' }).at(-1)!);
+    expect(screen.getByText('Suggested')).toBeTruthy();
+  });
 });

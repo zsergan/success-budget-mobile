@@ -173,6 +173,7 @@ const SignUpScreen = ({ navigation, route }: Props) => {
             render={({ field: { onChange, onBlur, value }, formState: { errors } }) => (
               <CurrencyField
                 label="Currency of your space"
+                sheetTitle="Currency of your personal space"
                 currencies={currencies.currencies}
                 value={value}
                 defaultId={currencies.defaultId}
@@ -180,7 +181,7 @@ const SignUpScreen = ({ navigation, route }: Props) => {
                 onBlur={onBlur}
                 isLoading={currencies.isLoading}
                 disabled={currencies.hasError}
-                hint="Every amount in this space is shown in it. You can change it later in Settings."
+                hint="Every amount in this space is shown in it. You can change it later in Profile."
                 error={currencies.hasError ? 'Couldn’t load the currencies.' : errors.currency?.message}
               />
             )}

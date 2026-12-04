@@ -89,7 +89,10 @@ const pickCurrency = async (id: number) => {
 
   fireEvent.press(screen.getByRole('button', { name: 'Currency of your space' }));
   await act(
-    async () => void fireEvent.press(screen.getByRole('button', { name: `${currency.name}, ${currency.code}` })),
+    async () =>
+      void fireEvent.press(
+        screen.getByRole('button', { name: new RegExp(`^${currency.name} \\(${currency.code}\\)`) }),
+      ),
   );
 };
 
@@ -106,7 +109,7 @@ it('lays the fields out one per row, in the design’s order', async () => {
   expect([...positions].sort((a, b) => a - b)).toEqual(positions);
   expect(screen.getByText('At least 8 characters, with a letter and a digit.')).toBeTruthy();
   expect(
-    screen.getByText('Every amount in this space is shown in it. You can change it later in Settings.'),
+    screen.getByText('Every amount in this space is shown in it. You can change it later in Profile.'),
   ).toBeTruthy();
 });
 
@@ -243,7 +246,7 @@ describe('validation', () => {
 
     await waitFor(() => expect(currencyField().props.accessibilityValue).toEqual({ text: '$  US dollar · USD' }));
     fireEvent.press(currencyField());
-    await act(async () => void fireEvent.press(screen.getByRole('button', { name: 'Euro, EUR' })));
+    await act(async () => void fireEvent.press(screen.getByRole('button', { name: /^Euro \(EUR\)/ })));
 
     expect(currencyField().props.accessibilityValue).toEqual({ text: '€  Euro · EUR' });
     expect(screen.queryByText('Pick a currency.')).toBeNull();
@@ -344,10 +347,10 @@ it('closes the currency list alone on Android Back, with the form as it was', as
   await fillInValidForm();
 
   fireEvent.press(currencyField());
-  await act(async () => fireEvent.changeText(screen.getByLabelText('Search currencies'), 'eur'));
+  await act(async () => fireEvent.changeText(screen.getByLabelText('Search all currencies'), 'eur'));
   await act(async () => expect(pressBack()).toBe(true));
 
-  expect(screen.queryByLabelText('Search currencies')).toBeNull();
+  expect(screen.queryByLabelText('Search all currencies')).toBeNull();
   expect(screen.getByLabelText('Name').props.value).toBe('Anna');
   expect(screen.getByLabelText('Email').props.value).toBe('anna@kovalenko.co');
   expect(screen.getByLabelText('Password').props.value).toBe('secret12');

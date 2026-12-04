@@ -89,7 +89,7 @@ const currencyField = () => screen.getByRole('button', { name: 'Currency' });
 const fillIn = async (name: string) => {
   fireEvent.changeText(screen.getByLabelText('Space name'), name);
   fireEvent.press(currencyField());
-  await act(async () => void fireEvent.press(screen.getByRole('button', { name: 'US dollar, USD' })));
+  await act(async () => void fireEvent.press(screen.getByRole('button', { name: /^US dollar \(USD\)/ })));
 };
 
 const invite = (email: string) => {
@@ -112,10 +112,10 @@ describe('the currency', () => {
     await waitFor(() => expect(currencyField().props.accessibilityValue).toEqual({ text: '$  US dollar · USD' }));
 
     fireEvent.press(currencyField());
-    await act(async () => void fireEvent.press(screen.getByRole('button', { name: 'Euro, EUR' })));
+    await act(async () => void fireEvent.press(screen.getByRole('button', { name: /^Euro \(EUR\)/ })));
 
     expect(currencyField().props.accessibilityValue).toEqual({ text: '€  Euro · EUR' });
-    expect(screen.getByText('The owner can change it later in Settings; amounts are not converted.')).toBeTruthy();
+    expect(screen.getByText('The owner can change it later in Profile; amounts are not converted.')).toBeTruthy();
   });
 
   it('waits for the list, and offers a retry that keeps the name when it fails', async () => {
@@ -145,7 +145,7 @@ describe('the currency', () => {
     fireEvent.press(currencyField());
     await act(async () => expect(pressBack()).toBe(true));
 
-    expect(screen.queryByLabelText('Search currencies')).toBeNull();
+    expect(screen.queryByLabelText('Search all currencies')).toBeNull();
     expect(screen.getByLabelText('Space name').props.value).toBe('Family');
     expect(currencyField().props.accessibilityValue).toEqual({ text: '$  US dollar · USD' });
     expect(navigation.goBack).not.toHaveBeenCalled();

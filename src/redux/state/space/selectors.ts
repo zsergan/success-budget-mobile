@@ -13,6 +13,12 @@ export const selectSpacesResult = spaceApi.endpoints.getSpaces.select();
 
 export const selectSpaces = (state: RootState) => selectSpacesResult(state).data ?? EMPTY_SPACES;
 
+// One code per space of the signed-in account, for ranking suggestions; empty before sign-in, since a logout clears
+// the cache.
+export const selectAccountSpaceCurrencyCodes = createSelector(selectSpaces, (spaces) =>
+  spaces.map((space) => space.currency.code),
+);
+
 export const selectCurrentSpace = createSelector(selectSpaces, selectCurrentSpaceId, (spaces, currentSpaceId) =>
   spaces.find((space) => space.id === currentSpaceId),
 );

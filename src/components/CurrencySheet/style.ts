@@ -5,6 +5,8 @@ import type { ColorTheme } from '@shared/theme';
 import { scaleFont, scaleSpace, screenPadding, textRole } from '@shared/layout';
 import theme from '@shared/theme';
 
+const CARD_RADIUS = theme.radius.lg;
+
 const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
   StyleSheet.create({
     // The sheet's container centres its content; the list takes the full width.
@@ -14,15 +16,38 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       rowGap: scaleSpace(theme.spacing.md, layout),
       paddingTop: scaleSpace(theme.spacing.sm, layout),
     },
-    title: {
+    header: {
       paddingHorizontal: screenPadding(layout),
+      rowGap: scaleSpace(theme.spacing.xs, layout),
+    },
+    back: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      alignSelf: 'flex-start',
+      columnGap: 4,
+      marginBottom: scaleSpace(theme.spacing.xs, layout),
+    },
+    backText: {
+      ...textRole('label', layout),
       fontFamily: theme.fonts.semiBold,
+      color: colors.text,
+    },
+    title: {
+      fontFamily: theme.fonts.bold,
       ...textRole('titleSm', layout),
       letterSpacing: theme.letterSpacing.titleSm,
       color: colors.text,
     },
+    description: {
+      ...textRole('bodySm', layout),
+      fontFamily: theme.fonts.medium,
+      color: colors.muted,
+    },
+    searchBlock: {
+      paddingHorizontal: screenPadding(layout),
+      rowGap: scaleSpace(6, layout),
+    },
     search: {
-      marginHorizontal: screenPadding(layout),
       minHeight: 44,
       flexDirection: 'row',
       alignItems: 'center',
@@ -31,6 +56,11 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       borderRadius: theme.radius.md,
       backgroundColor: colors.track,
     },
+    searchActive: {
+      borderWidth: 1.5,
+      borderColor: colors.text,
+      backgroundColor: colors.surface,
+    },
     searchInput: {
       flex: 1,
       paddingVertical: scaleSpace(theme.spacing.sm, layout),
@@ -38,74 +68,121 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       fontSize: scaleFont(theme.fontSizes.bodyLg, layout),
       color: colors.text,
     },
+    hint: {
+      ...textRole('caption', layout),
+      fontFamily: theme.fonts.medium,
+      paddingLeft: 2,
+      color: colors.muted,
+    },
     list: {
       paddingHorizontal: screenPadding(layout),
       paddingBottom: scaleSpace(theme.spacing.lg, layout),
-      rowGap: 2,
+    },
+    groupLabel: {
+      ...textRole('caption', layout),
+      fontFamily: theme.fonts.semiBold,
+      letterSpacing: 0.7,
+      textTransform: 'uppercase',
+      paddingLeft: scaleSpace(theme.spacing.xs, layout),
+      marginTop: scaleSpace(theme.spacing.md, layout),
+      marginBottom: scaleSpace(theme.spacing.sm, layout),
+      color: colors.muted,
     },
     row: {
-      minHeight: 52,
+      minHeight: 56,
       flexDirection: 'row',
       alignItems: 'center',
       columnGap: scaleSpace(theme.spacing.md, layout),
-      paddingHorizontal: scaleSpace(theme.spacing.sm, layout),
-      paddingVertical: scaleSpace(theme.spacing.sm, layout),
-      borderRadius: theme.radius.md,
+      paddingHorizontal: scaleSpace(theme.spacing.lg, layout),
+      paddingVertical: scaleSpace(theme.spacing.sm + 2, layout),
     },
-    rowSelected: {
-      backgroundColor: colors.track,
+    browseRow: {
+      marginTop: scaleSpace(theme.spacing.sm, layout),
+      paddingHorizontal: scaleSpace(theme.spacing.xs, layout),
+    },
+    // A group's rows read as one card: hairlines between them, rounded at its ends.
+    cardRow: {
+      backgroundColor: colors.surface,
+      borderColor: colors.hairline,
+      borderLeftWidth: 1,
+      borderRightWidth: 1,
+      borderTopWidth: 1,
+    },
+    only: {
+      borderBottomWidth: 1,
+      borderRadius: CARD_RADIUS,
+    },
+    first: {
+      borderTopLeftRadius: CARD_RADIUS,
+      borderTopRightRadius: CARD_RADIUS,
+    },
+    middle: {},
+    last: {
+      borderBottomWidth: 1,
+      borderBottomLeftRadius: CARD_RADIUS,
+      borderBottomRightRadius: CARD_RADIUS,
     },
     symbolBox: {
-      width: 40,
-      height: 40,
-      borderRadius: theme.radius.sm,
+      width: 36,
+      height: 36,
+      borderRadius: 11,
       alignItems: 'center',
       justifyContent: 'center',
-      paddingHorizontal: 4,
-      backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.hairline,
+      paddingHorizontal: 3,
+      backgroundColor: colors.track,
+    },
+    symbolBoxSelected: {
+      backgroundColor: colors.focusRing,
     },
     symbol: {
       fontFamily: theme.fonts.semiBold,
       fontSize: scaleFont(theme.fontSizes.bodyLg, layout),
       color: colors.text,
     },
+    symbolSelected: {
+      color: colors.accentDeep,
+    },
     rowText: {
       flex: 1,
       minWidth: 0,
       rowGap: 1,
     },
-    name: {
+    code: {
+      ...textRole('label', layout),
       fontFamily: theme.fonts.semiBold,
-      fontSize: scaleFont(theme.fontSizes.label, layout),
-      lineHeight: scaleFont(theme.lineHeights.label, layout),
       color: colors.text,
     },
-    code: {
+    name: {
+      ...textRole('caption', layout),
       fontFamily: theme.fonts.medium,
-      fontSize: scaleFont(theme.fontSizes.caption, layout),
-      lineHeight: scaleFont(theme.lineHeights.caption, layout),
-      letterSpacing: 0.3,
       color: colors.muted,
     },
-    load: {
+    mark: {
+      ...textRole('caption', layout),
+      fontFamily: theme.fonts.semiBold,
+      color: colors.muted,
+    },
+    message: {
       alignItems: 'center',
-      rowGap: scaleSpace(theme.spacing.md, layout),
+      rowGap: scaleSpace(theme.spacing.sm, layout),
       paddingVertical: scaleSpace(theme.spacing.xxl, layout),
+      paddingHorizontal: scaleSpace(theme.spacing.lg, layout),
     },
-    loadError: {
+    messageTitle: {
+      ...textRole('label', layout),
+      textAlign: 'center',
+      fontFamily: theme.fonts.semiBold,
+      color: colors.text,
+    },
+    messageText: {
+      ...textRole('bodySm', layout),
       textAlign: 'center',
       fontFamily: theme.fonts.medium,
-      fontSize: scaleFont(theme.fontSizes.bodySm, layout),
-      color: colors.danger,
-    },
-    empty: {
-      paddingVertical: scaleSpace(theme.spacing.xxl, layout),
-      textAlign: 'center',
-      fontFamily: theme.fonts.medium,
-      fontSize: scaleFont(theme.fontSizes.bodySm, layout),
       color: colors.muted,
+    },
+    messageButton: {
+      marginTop: scaleSpace(theme.spacing.sm, layout),
+      alignSelf: 'stretch',
     },
   });
 

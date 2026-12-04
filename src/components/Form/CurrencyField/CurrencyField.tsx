@@ -20,6 +20,8 @@ interface Props {
   // Called when the list closes, picked or not, the way a text field reports a blur.
   onBlur?: () => void;
   label?: string;
+  // The picker's title, which names what the currency is for.
+  sheetTitle?: string;
   hint?: string;
   error?: string;
   isLoading?: boolean;
@@ -37,6 +39,7 @@ const CurrencyField = ({
   onChange,
   onBlur,
   label,
+  sheetTitle,
   hint,
   error,
   isLoading,
@@ -86,7 +89,9 @@ const CurrencyField = ({
         isVisible={isOpen}
         currencies={currencies}
         selectedId={value}
-        title={label}
+        selectedMark="Selected"
+        title={sheetTitle ?? label}
+        isLoading={isLoading}
         onSelect={(currency) => {
           onChange(currency.id);
           close();
