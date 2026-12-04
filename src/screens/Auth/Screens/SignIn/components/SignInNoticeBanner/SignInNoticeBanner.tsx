@@ -4,6 +4,8 @@ import type { SignInNotice } from '@shared/types';
 // Why the app signed out on its own. A password is never filled in, and a lost answer claims nothing.
 const SignInNoticeBanner = ({ notice }: { notice: SignInNotice }) => {
   switch (notice.kind) {
+    case 'recovery':
+      return null;
     case 'passwordChanged':
       return <Banner variant="card" tone="success" title="Password updated." text="Sign in with your new password." />;
     case 'passwordUnconfirmed':

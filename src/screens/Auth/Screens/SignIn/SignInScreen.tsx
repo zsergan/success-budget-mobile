@@ -65,7 +65,7 @@ const SignInScreen = ({ navigation, route }: Props) => {
         <View style={styles.failure}>
           <SignInFailureBanner failure={failure} isRetrying={isSubmitting} onRetry={onSubmit} />
         </View>
-      ) : notice ? (
+      ) : notice && notice.kind !== 'recovery' ? (
         <View style={styles.failure}>
           <SignInNoticeBanner notice={notice} />
         </View>

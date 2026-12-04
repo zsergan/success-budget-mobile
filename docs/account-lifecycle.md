@@ -54,5 +54,19 @@ or is refused shows "Sign in again", which opens Sign In with the address.
 
 When the app signs out on its own with something to say (password changed,
 change unconfirmed, session ended), `logoutMe({ notice })` or
-`signInNoticeGiven` stores it in `auth.signInNotice`; once Welcome is up,
-`useSignInNotice` opens Sign In over it with the address and the notice.
+`signInNoticeGiven` stores it in `auth.signInNotice`; a later logout with no
+notice keeps it. Once Welcome is up, `useSignInNotice` opens Sign In over it
+with the address and the notice; a `recovery` notice opens Forgot password
+over Sign In instead.
+
+## Changing the password
+
+`POST /users/password-change` ends every session on success, this one
+included, so the app signs out and Sign In says "Password updated.". A wrong
+current password (`400 CURRENT_PASSWORD_INVALID`) stays beside the field and
+keeps the session; a 429 holds Save for Retry-After. Nothing is sent while
+NetInfo confirms there is no internet. A lost answer is never read as a
+refusal: the app asks for the profile with the same token. Refused means
+the change ended the session (Sign In: "We couldn’t confirm the password
+change"); answered means it most likely did not apply; no answer leaves Check
+again or Sign in again, never a second change.

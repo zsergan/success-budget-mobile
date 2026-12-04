@@ -44,6 +44,7 @@ export enum ScreenNames {
   MEMBERS_SCREEN = 'MembersScreen',
   ACCEPT_INVITE_SCREEN = 'AcceptInviteScreen',
   ACCOUNT_SETTINGS_SCREEN = 'AccountSettingsScreen',
+  CHANGE_PASSWORD_SCREEN = 'ChangePasswordScreen',
   LAUNCH_SCREEN = 'LaunchScreen',
   WELCOME_SCREEN = 'WelcomeScreen',
   SIGN_IN_SCREEN = 'SignInScreen',

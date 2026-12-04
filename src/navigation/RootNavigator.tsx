@@ -10,6 +10,7 @@ import {
   AcceptInviteScreen,
   AccountSettingsScreen,
   CategoriesScreen,
+  ChangePasswordScreen,
   CreateSpaceScreen,
   ForgotPasswordScreen,
   MembersScreen,
@@ -149,6 +150,11 @@ const RootNavigator = () => {
                 <Stack.Screen
                   name={ScreenNames.ACCOUNT_SETTINGS_SCREEN}
                   component={AccountSettingsScreen}
+                  options={{ headerShown: false }}
+                />
+                <Stack.Screen
+                  name={ScreenNames.CHANGE_PASSWORD_SCREEN}
+                  component={ChangePasswordScreen}
                   options={{ headerShown: false }}
                 />
               </>

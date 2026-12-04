@@ -2,6 +2,7 @@ export * from './AccountDeletion';
 export { default as AccountSettingsScreen } from './AccountSettings/AccountSettingsScreen';
 export * from './Auth';
 export { default as AcceptInviteScreen } from './AcceptInvite/AcceptInviteScreen';
+export { default as ChangePasswordScreen } from './ChangePassword/ChangePasswordScreen';
 export { default as CategoriesScreen } from './Categories/CategoriesScreen';
 export { default as CreateSpaceScreen } from './CreateSpace/CreateSpaceScreen';
 export { default as HomeScreen } from './Home/HomeScreen';

@@ -41,7 +41,11 @@ interface Request {
   data?: unknown;
 }
 
-const profile = { id: 7, email: 'zakhar@example.com', name: 'Zakhar' };
+let profile: { id: number; email: string; name: string; password_changed_at?: string | null } = {
+  id: 7,
+  email: 'zakhar@example.com',
+  name: 'Zakhar',
+};
 let answerUpdate: (data: { name: string }) => Promise<unknown>;
 
 const settle = () => act(() => jest.advanceTimersByTimeAsync(0));
@@ -50,6 +54,7 @@ const open = async () => {
   mockedRequest.mockImplementation(({ method, url, data }: Request) => {
     if (method === 'PATCH' && url === '/users/profile') return answerUpdate(data as { name: string });
     if (url === '/spaces/10/members') return Promise.resolve({ data: [] });
+    if (url === '/users/profile') return Promise.resolve({ data: profile });
 
     return new Promise(() => {});
   });
@@ -89,6 +94,7 @@ const typeName = async (value: string) => {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  profile = { id: 7, email: 'zakhar@example.com', name: 'Zakhar' };
   resetSheets();
   answerUpdate = async ({ name }) => ({ data: { ...profile, name } });
 });
@@ -185,4 +191,17 @@ it('asks before throwing an edit away, and keeps it on Keep editing', async () =
 
   expect(mockedRequest).not.toHaveBeenCalledWith(expect.objectContaining({ method: 'PATCH' }));
   expect(screen.getByRole('button', { name: 'Name: Zakhar. Edit' })).toBeTruthy();
+});
+
+it('says when the password last changed, and nothing when that is unknown', async () => {
+  profile = { ...profile, password_changed_at: new Date(Date.now() - 125 * 86_400_000).toISOString() };
+  await open();
+  expect(screen.getByText('Last changed 4 months ago')).toBeTruthy();
+});
+
+it('leaves Last changed out when the server has no date', async () => {
+  profile = { ...profile, password_changed_at: null };
+  await open();
+  expect(screen.getByText('Change password')).toBeTruthy();
+  expect(screen.queryByText(/Last changed/)).toBeNull();
 });

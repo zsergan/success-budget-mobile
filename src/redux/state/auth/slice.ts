@@ -87,9 +87,11 @@ const authSlice = createSlice({
 
     builder.addCase(loginMe.fulfilled, (state, action) => login(state, action.payload));
 
+    // A logout with nothing to say (e.g. the client ending a refused session) keeps one already given.
     builder.addCase(logoutMe.fulfilled, (state, action) => {
+      const notice = action.meta.arg?.notice ?? state.signInNotice;
       logout(state);
-      state.signInNotice = action.meta.arg?.notice ?? null;
+      state.signInNotice = notice;
     });
 
     builder.addCase(deletionCancelSessionStarted, (state, action) => {
