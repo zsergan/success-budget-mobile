@@ -12,7 +12,8 @@ import { resetSheets, withSheetHost } from '@components/ConfirmationSheet/testin
 import { withToasts } from '@components/Toast/testing';
 import { createAppStore } from '@redux/Store';
 import { accountDeletionApi } from '@redux/state/accountDeletion/api';
-import { deletionSessionOpened, pendingDeletionEntered } from '@redux/state/accountDeletion/slice';
+import type { DeletionSubmission } from '@redux/state/accountDeletion/initialState';
+import { deletionSessionOpened, deletionSubmitted, pendingDeletionEntered } from '@redux/state/accountDeletion/slice';
 import { AUTH_TOKEN_KEY } from '@shared/constants';
 import { ScreenNames } from '@shared/enums';
 import type { RootStackParamList } from '@shared/types';
@@ -85,7 +86,7 @@ const Shown = () => {
   return null;
 };
 
-const open = async () => {
+const open = async (unanswered?: DeletionSubmission) => {
   mockedRequest.mockImplementation(({ url }: Request) => {
     if (url === '/users/account-deletion/status') return answerStatus();
     if (url === '/users/account-deletion/cancel') return answerCancel();
@@ -103,6 +104,7 @@ const open = async () => {
     }),
   );
   store.dispatch(pendingDeletionEntered('signIn'));
+  if (unanswered) store.dispatch(deletionSubmitted(unanswered));
   await store.dispatch(
     accountDeletionApi.util.upsertQueryData(
       'getDeletionStatus',
@@ -218,4 +220,63 @@ it('offers no cancellation once the server says the deadline passed', async () =
   expect(screen.getByText('The deadline has passed')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Cancel deletion' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Delete now' })).toBeNull();
+});
+
+describe('a request whose answer was lost', () => {
+  const offersNothingDestructive = () => {
+    expect(screen.getByText('Couldn’t confirm the result')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Check again' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Cancel deletion' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Delete now' })).toBeNull();
+  };
+
+  it('stays open when the check fails too, whatever status was cached, until a check answers', async () => {
+    const store = await open();
+    answerCancel = lost;
+    answerStatus = lost;
+
+    await press('Cancel deletion');
+
+    offersNothingDestructive();
+    expect(store.getState().accountDeletion.unanswered).toBe('cancel');
+
+    answerStatus = answer(status('pending'));
+    await press('Check again');
+
+    expect(store.getState().accountDeletion.unanswered).toBeNull();
+    expect(screen.getByRole('button', { name: 'Cancel deletion' })).toBeTruthy();
+    expect(urls().filter((url) => url === '/users/account-deletion/cancel')).toHaveLength(1);
+  });
+
+  it('keeps a lost Delete now open the same way, and follows a later deleted status to the receipt', async () => {
+    const store = await open();
+    answerRequest = lost;
+    answerStatus = lost;
+
+    await press('Delete now');
+    await press('Delete now');
+
+    offersNothingDestructive();
+    expect(store.getState().accountDeletion.unanswered).toBe('immediate');
+
+    answerStatus = answer(status('deleted'));
+    await press('Check again');
+
+    expect(store.getState().accountDeletion.screen).toBe('deleted');
+    expect(urls().filter((url) => url === '/users/account-deletion/request')).toHaveLength(1);
+  });
+
+  it('settles a request a previous run left unanswered before offering anything', async () => {
+    answerStatus = lost;
+    const store = await open('cancel');
+
+    offersNothingDestructive();
+
+    answerStatus = answer({ ...status('pending'), state: 'finalizing', can_cancel: false });
+    await press('Check again');
+
+    expect(store.getState().accountDeletion.unanswered).toBeNull();
+    expect(screen.getByText('The deadline has passed')).toBeTruthy();
+    expect(urls()).not.toContain('/users/account-deletion/cancel');
+  });
 });

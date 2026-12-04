@@ -100,6 +100,7 @@ const openFor = async (store: Store, state: AccountDeletionStatus['state'] = 'ac
 
 beforeEach(async () => {
   jest.clearAllMocks();
+  mockedRequest.mockReset();
   jest.useFakeTimers({ now: NOW });
   await SecureStore.deleteItemAsync(DELETION_SESSION_KEY);
   await SecureStore.deleteItemAsync(AUTH_TOKEN_KEY);
@@ -230,6 +231,46 @@ describe('a deletion request', () => {
 });
 
 describe('the status check', () => {
+  it('never takes a read already on its way for the answer to a request lost after it started', async () => {
+    const store = signedIn();
+    await openFor(store, 'pending');
+    let answerEarly: (value: unknown) => void = () => {};
+    const statusAnswers = [
+      () => new Promise((resolve) => (answerEarly = resolve)),
+      async () => ({ data: status('active') }),
+    ];
+    mockedRequest.mockImplementation(({ url }: SentRequest) =>
+      url === '/users/account-deletion/status' ? statusAnswers.shift()!() : noAnswer(),
+    );
+    const early = store.dispatch(
+      accountDeletionApi.endpoints.getDeletionStatus.initiate(
+        { key: store.getState().accountDeletion.credentialKey },
+        { forceRefetch: true, subscribe: false },
+      ),
+    );
+    jest.setSystemTime(NOW + 1000);
+    expect(await store.dispatch(cancelPendingDeletion())).toEqual({ kind: 'failed', failure: { kind: 'unknown' } });
+
+    const checking = store.dispatch(checkDeletionStatus());
+    answerEarly({ data: status('pending') });
+
+    expect(await checking).toMatchObject({ kind: 'known', status: { state: 'active' } });
+    expect(sent().filter(({ url }) => url === '/users/account-deletion/status')).toHaveLength(2);
+    expect(store.getState().accountDeletion.unanswered).toBeNull();
+    await early;
+  });
+
+  it('leaves a lost request open when the read fails, even with a status cached', async () => {
+    const store = signedIn();
+    await openFor(store, 'pending');
+    mockedRequest.mockImplementation(noAnswer);
+
+    await store.dispatch(cancelPendingDeletion());
+
+    expect(await store.dispatch(checkDeletionStatus())).toEqual({ kind: 'failed', failure: { kind: 'unknown' } });
+    expect(store.getState().accountDeletion.unanswered).toBe('cancel');
+  });
+
   it('ends a session the server no longer accepts', async () => {
     const store = signedIn();
     await openFor(store);

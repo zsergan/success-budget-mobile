@@ -8,14 +8,14 @@ import { useAppDispatch, useAppSelector } from '@redux/hooks';
 import { accountDeletionApi } from '@redux/state/accountDeletion/api';
 import { isCredentialExpired, selectAccountDeletion } from '@redux/state/accountDeletion/selectors';
 import {
-  deletionAnswered,
   deletionCredentialEnded,
   deletionManagementLeft,
   pendingDeletionEntered,
 } from '@redux/state/accountDeletion/slice';
-import type { DeletionFailure } from '@redux/state/accountDeletion/thunks';
+import type { DeletionFailure, StatusResult } from '@redux/state/accountDeletion/thunks';
 import {
   cancelPendingDeletion,
+  checkDeletionStatus,
   finishDeletedAccount,
   signInToManageDeletion,
   submitDeletion,
@@ -48,6 +48,24 @@ const usePendingDeletion = () => {
   const error = query.error as ErrorResponse | undefined;
   const [running, setRunning] = useState<'cancel' | 'deleteNow' | null>(null);
   const [problem, setProblem] = useState<ActionProblem>(null);
+  // Settling a request whose answer was lost: only a status read after it, and answered, does.
+  const [reconciling, setReconciling] = useState<'checking' | 'failed' | null>(null);
+
+  const settleCheck = (checked: StatusResult) => {
+    const isOpen =
+      checked.kind === 'failed' && checked.failure.kind !== 'stale' && checked.failure.kind !== 'sessionEnded';
+    setReconciling(isOpen ? 'failed' : null);
+  };
+  const reconcile = () => {
+    setReconciling('checking');
+    void dispatch(checkDeletionStatus()).then(settleCheck);
+  };
+
+  // A request a previous run left unanswered is settled before anything else is offered.
+  const isRestoredUnanswered = useEffectEvent(() => !!unanswered && reconciling === null);
+  useEffect(() => {
+    if (isRestoredUnanswered()) void dispatch(checkDeletionStatus()).then(settleCheck);
+  }, [dispatch, credentialKey]);
 
   const recheck = useEffectEvent(() => {
     if (!credential) return;
@@ -59,10 +77,8 @@ const usePendingDeletion = () => {
     if (isSessionInvalid(error)) dispatch(deletionCredentialEnded());
   }, [dispatch, error]);
 
-  // A fresh status answers whatever request was waiting: it reports what committed.
   useEffect(() => {
     if (!status || query.isFetching) return;
-    if (unanswered) dispatch(deletionAnswered());
 
     if (status.state === 'deleted') void dispatch(finishDeletedAccount());
     else if (status.state === 'active') {
@@ -71,7 +87,7 @@ const usePendingDeletion = () => {
       if (account?.email) dispatch(signInNoticeGiven({ email: account.email, kind: 'deletionCancelled' }));
       void dispatch(runLaunch());
     }
-  }, [dispatch, status, query.isFetching, unanswered, account?.email]);
+  }, [dispatch, status, query.isFetching, account?.email]);
 
   // The session lasts 15 minutes from its creation and is never extended.
   useEffect(() => {
@@ -135,7 +151,7 @@ const usePendingDeletion = () => {
         return setProblem('throttled');
       case 'unknown':
         // The request stays marked unanswered: the status decides, and nothing is sent again.
-        return void query.refetch();
+        return reconcile();
       default:
         return undefined;
     }
@@ -163,16 +179,24 @@ const usePendingDeletion = () => {
       if (result.status.state !== 'deleted') dispatch(pendingDeletionEntered('deleting'));
     } else failed(result.failure);
   };
-  // Without a known status, a lost answer or a failed check leaves the outcome open.
+  const isChecking =
+    !!credential &&
+    (reconciling === 'checking' ||
+      (!!unanswered && reconciling === null && running === null) ||
+      (query.isFetching && !status));
+  // An unanswered request, or no status at all, leaves the outcome open; Cancel and Delete now wait for an answer.
   const isUncertain =
-    !!credential && !query.isFetching && query.isError && !isSessionInvalid(error) && (!!unanswered || !status);
+    !!credential &&
+    !isChecking &&
+    running === null &&
+    (reconciling === 'failed' || (!status && query.isError && !isSessionInvalid(error)));
 
   return {
     account,
     entry,
     status,
     isSessionEnded: !credential,
-    isChecking: !!credential && query.isFetching && (!!unanswered || !status),
+    isChecking,
     isUncertain,
     isPending,
     isFinalizing,
@@ -180,7 +204,7 @@ const usePendingDeletion = () => {
     problem,
     cancel,
     deleteNow,
-    checkAgain: () => void query.refetch(),
+    checkAgain: () => (unanswered || reconciling === 'failed' ? reconcile() : void query.refetch()),
     signInAgain: () => dispatch(signInToManageDeletion()),
     logOut: () => {
       if (!running) dispatch(deletionManagementLeft());

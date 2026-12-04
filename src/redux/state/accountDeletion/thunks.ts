@@ -154,18 +154,25 @@ const markSubmitted =
 export type StatusResult =
   { kind: 'known'; status: AccountDeletionStatus } | { kind: 'failed'; failure: DeletionFailure };
 
-// The authoritative answer for this session, asked again whatever is cached.
+// The authoritative answer for this session from a read started now: never what is cached, and never a read already
+// on its way (RTK Query joins one), which may predate the request this check settles.
 export const checkDeletionStatus = (): AppThunk<Promise<StatusResult>> => async (dispatch, getState) => {
   const key = dispatch(usableKey());
   if (key === null) return { kind: 'failed', failure: { kind: 'sessionEnded' } };
 
-  const result = await dispatch(
-    accountDeletionApi.endpoints.getDeletionStatus.initiate({ key }, { forceRefetch: true, subscribe: false }),
-  );
+  const since = Date.now();
+  const read = () =>
+    dispatch(
+      accountDeletionApi.endpoints.getDeletionStatus.initiate({ key }, { forceRefetch: true, subscribe: false }),
+    );
+  let result = await read();
+  if (getState().accountDeletion.credentialKey === key && (result.startedTimeStamp ?? since) < since) {
+    result = await read();
+  }
 
   if (getState().accountDeletion.credentialKey !== key) return { kind: 'failed', failure: { kind: 'stale' } };
-  if (result.error) {
-    const failure = failureOf(result.error as ErrorResponse);
+  if (result.isError || !result.data) {
+    const failure = failureOf((result.error ?? {}) as ErrorResponse);
     if (failure.kind === 'sessionEnded') dispatch(deletionCredentialEnded());
 
     return { kind: 'failed', failure };
@@ -173,7 +180,7 @@ export const checkDeletionStatus = (): AppThunk<Promise<StatusResult>> => async 
 
   dispatch(deletionAnswered());
 
-  return { kind: 'known', status: result.data! };
+  return { kind: 'known', status: result.data };
 };
 
 export type SubmitResult =
