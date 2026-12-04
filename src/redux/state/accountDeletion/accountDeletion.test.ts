@@ -2,6 +2,7 @@ import NetInfo from '@react-native-community/netinfo';
 import * as SecureStore from 'expo-secure-store';
 
 import type { AccountDeletionStatus } from '@api/dto';
+import { baseApi } from '@redux/api/baseApi';
 import { createAppStore } from '@redux/Store';
 import { AUTH_TOKEN_KEY, DELETION_SESSION_KEY } from '@shared/constants';
 import { loginMe, logoutMe } from '../auth/thunks';
@@ -35,6 +36,15 @@ jest.mock('expo-secure-store', () => {
 
 type Store = ReturnType<typeof createAppStore>;
 
+// Every store a test makes, so its cache timers can be cleared when the test ends.
+const stores: Store[] = [];
+const newStore = () => {
+  const store = createAppStore();
+  stores.push(store);
+
+  return store;
+};
+
 const NOW = Date.parse('2026-12-03T12:00:00.000Z');
 const later = new Date(NOW + 15 * 60_000).toISOString();
 
@@ -67,7 +77,7 @@ interface SentRequest {
 const sent = () => mockedRequest.mock.calls.map(([config]: [SentRequest]) => config);
 
 const signedIn = () => {
-  const store = createAppStore();
+  const store = newStore();
   store.dispatch(loginMe.fulfilled('access', 'login', { email: 'anna@example.com', password: 'password1' }));
 
   return store;
@@ -83,9 +93,17 @@ const openFor = async (store: Store, state: AccountDeletionStatus['state'] = 'ac
 
 beforeEach(async () => {
   jest.clearAllMocks();
-  jest.spyOn(Date, 'now').mockReturnValue(NOW);
+  jest.useFakeTimers({ now: NOW });
   await SecureStore.deleteItemAsync(DELETION_SESSION_KEY);
   await SecureStore.deleteItemAsync(AUTH_TOKEN_KEY);
+});
+
+// A store's cache removals, subscription syncs and batched notifications run on timers; they all run here, before
+// the environment is torn down.
+afterEach(async () => {
+  stores.splice(0).forEach((store) => store.dispatch(baseApi.util.resetApiState()));
+  await jest.runAllTimersAsync();
+  jest.useRealTimers();
 });
 
 describe('opening a deletion session', () => {
@@ -118,7 +136,7 @@ describe('opening a deletion session', () => {
 
 describe('signing in to a pending account', () => {
   it('opens deletion management without an ordinary session', async () => {
-    const store = createAppStore();
+    const store = newStore();
     await SecureStore.setItemAsync(AUTH_TOKEN_KEY, 'old');
     mockedRequest.mockResolvedValueOnce(session('pending'));
 
@@ -135,7 +153,7 @@ describe('signing in to a pending account', () => {
   });
 
   it('leaves nothing behind when the deletion was cancelled meanwhile', async () => {
-    const store = createAppStore();
+    const store = newStore();
     mockedRequest.mockResolvedValueOnce(session('active'));
 
     const result = await store.dispatch(
@@ -179,7 +197,7 @@ describe('a deletion request', () => {
   it('is not sent with an expired session, which then needs a new sign-in', async () => {
     const store = signedIn();
     await openFor(store);
-    jest.mocked(Date.now).mockReturnValue(NOW + 16 * 60_000);
+    jest.setSystemTime(NOW + 16 * 60_000);
 
     expect(await store.dispatch(submitDeletion('immediate'))).toEqual({
       kind: 'failed',
@@ -214,7 +232,7 @@ describe('the status check', () => {
 
 describe('cancelling', () => {
   const pending = async () => {
-    const store = createAppStore();
+    const store = newStore();
     mockedRequest.mockResolvedValueOnce(session('pending'));
     await store.dispatch(managePendingDeletion({ email: 'anna@example.com', password: 'password1', entry: 'signIn' }));
 
