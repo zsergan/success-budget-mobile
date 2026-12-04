@@ -453,6 +453,8 @@ describe('logoutMe', () => {
         userEmail: null,
         registrationRequestId: null,
         verification: null,
+        signInNotice: null,
+        holdsPendingWrites: false,
         sessionKey: 0,
       },
     });
@@ -474,6 +476,8 @@ describe('logoutMe', () => {
         userEmail: null,
         registrationRequestId: null,
         verification: null,
+        signInNotice: null,
+        holdsPendingWrites: false,
         sessionKey: 3,
       },
     });

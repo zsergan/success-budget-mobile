@@ -75,7 +75,8 @@ const invitationSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder.addCase(logoutMe.fulfilled, (state, action) => {
-      if (!action.meta.arg?.reason) return cleared(state);
+      const reason = action.meta.arg?.reason;
+      if (!reason || reason === 'accountDeleted') return cleared(state);
 
       if (state.pending) state.isOpenRequested = true;
     });

@@ -5,7 +5,7 @@ import { createAppStore } from '@redux/Store';
 import { loginMe, logoutMe } from '@redux/state/auth/thunks';
 import type { ErrorResponse } from './dto';
 import { getRejectValue } from './errors';
-import { createHttpClient, REQUEST_TIMEOUT_MS } from './instance';
+import { createHttpClient, DELETION_TOKEN_HEADER, REQUEST_TIMEOUT_MS } from './instance';
 import { bindHttpSession } from './session';
 import { RATE_LIMITED_MESSAGE } from '@shared/utils/error';
 
@@ -206,4 +206,72 @@ it('gives up on a request after the timeout, as on a lost connection', () => {
 
   expect(createHttpClient().defaults.timeout).toBe(REQUEST_TIMEOUT_MS);
   expect(getRejectValue(timedOut)).toMatchObject({ statusCode: 0 });
+});
+
+describe('the deletion session', () => {
+  let deletionKey = 0;
+  let deletionToken: string | null = 'adt_one';
+
+  beforeEach(() => {
+    deletionKey = 0;
+    deletionToken = 'adt_one';
+    bindHttpSession({
+      getKey: () => sessionKey,
+      end: endSession,
+      isLaunching: () => isLaunching,
+      getDeletionKey: () => deletionKey,
+      getDeletionToken: () => deletionToken,
+    });
+  });
+
+  it('sends only its own header, never the stored access token', async () => {
+    const { prepare } = interceptorsOf(createHttpClient());
+    const config = await prepare({
+      headers: { Authorization: 'Bearer leaked' },
+      credential: 'deletion',
+    } as unknown as InternalAxiosRequestConfig);
+
+    expect(config.headers[DELETION_TOKEN_HEADER]).toBe('adt_one');
+    expect(config.headers.Authorization).toBeUndefined();
+    expect(mockedGetItemAsync).not.toHaveBeenCalled();
+  });
+
+  it('never reaches an ordinary request', async () => {
+    const { prepare } = interceptorsOf(createHttpClient());
+    const config = await prepare({ headers: {} } as InternalAxiosRequestConfig);
+
+    expect(config.headers.Authorization).toBe('Bearer token');
+    expect(config.headers[DELETION_TOKEN_HEADER]).toBeUndefined();
+  });
+
+  it('sends no credential at all for a request that needs none', async () => {
+    const { prepare } = interceptorsOf(createHttpClient());
+    const config = await prepare({ headers: {}, credential: 'none' } as InternalAxiosRequestConfig);
+
+    expect(config.headers.Authorization).toBeUndefined();
+    expect(mockedGetItemAsync).not.toHaveBeenCalled();
+  });
+
+  it('cancels a request of a deletion session that has since ended or been replaced', async () => {
+    const { prepare } = interceptorsOf(createHttpClient());
+
+    deletionKey = 1;
+    await expect(
+      prepare({ headers: {}, credential: 'deletion', deletionKey: 0 } as InternalAxiosRequestConfig),
+    ).rejects.toMatchObject({ code: 'ERR_CANCELED' });
+
+    deletionToken = null;
+    await expect(prepare({ headers: {}, credential: 'deletion' } as InternalAxiosRequestConfig)).rejects.toMatchObject({
+      code: 'ERR_CANCELED',
+    });
+  });
+
+  it('does not end the ordinary session for its own 401', async () => {
+    const { prepare, rejected } = interceptorsOf(createHttpClient());
+    const config = await prepare({ headers: {}, credential: 'deletion' } as InternalAxiosRequestConfig);
+    const error = { response: { status: 401 }, config };
+
+    await expect(rejected(error)).rejects.toBe(error);
+    expect(endSession).not.toHaveBeenCalled();
+  });
 });

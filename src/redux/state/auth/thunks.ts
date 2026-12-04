@@ -5,6 +5,7 @@ import { isConfirmationAlreadyRequested, login, register, verifyEmail } from '@a
 import { AUTH_TOKEN_KEY } from '@shared/constants';
 import { getRejectValue } from '@api/errors';
 import { createAppAsyncThunk } from '@redux/createAppAsyncThunk';
+import type { SignInNotice } from '@shared/types';
 import { verificationCommitStarted } from './actions';
 
 export const registerMe = createAppAsyncThunk('auth/registerMe', async (payload: RegisterPayload, thunkAPI) => {
@@ -73,9 +74,12 @@ export const loginMe = createAppAsyncThunk('auth/loginMe', async (payload: Login
 });
 
 // `accountSwitch`: the user signs out to answer a pending invitation with another account. `sessionExpired`: the server
-// ended the session. Neither is the user leaving, so a pending invitation outlives them.
+// ended the session. `passwordChanged`: a change ended every session. `deletionScheduled`: the account now waits for
+// deletion, managed apart. None of these is the user leaving, so a pending invitation outlives them; `accountDeleted`
+// leaves nothing of the account.
 export interface LogoutOptions {
-  reason?: 'accountSwitch' | 'sessionExpired';
+  reason?: 'accountSwitch' | 'sessionExpired' | 'passwordChanged' | 'deletionScheduled' | 'accountDeleted';
+  notice?: SignInNotice;
 }
 
 export const logoutMe = createAppAsyncThunk('auth/logoutMe', async (_options: LogoutOptions | undefined) => {

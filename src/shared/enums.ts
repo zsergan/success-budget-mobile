@@ -51,4 +51,7 @@ export enum ScreenNames {
   FORGOT_PASSWORD_SCREEN = 'ForgotPasswordScreen',
   RESET_CODE_SCREEN = 'ResetCodeScreen',
   NEW_PASSWORD_SCREEN = 'NewPasswordScreen',
+  PENDING_DELETION_SCREEN = 'PendingDeletionScreen',
+  DELETION_CANCELLED_SCREEN = 'DeletionCancelledScreen',
+  ACCOUNT_DELETED_SCREEN = 'AccountDeletedScreen',
 }

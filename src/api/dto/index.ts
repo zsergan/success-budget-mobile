@@ -1,3 +1,4 @@
+export * from './accountDeletionDto';
 export * from './authDto';
 export * from './categoryDto';
 export * from './currencyDto';

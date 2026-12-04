@@ -25,6 +25,12 @@ export const ApiErrorCode = {
   PASSWORD_RESET_CODE_INVALID: 'PASSWORD_RESET_CODE_INVALID',
   PASSWORD_RESET_CODE_UNUSABLE: 'PASSWORD_RESET_CODE_UNUSABLE',
   PASSWORD_RESET_AUTHORIZATION_INVALID: 'PASSWORD_RESET_AUTHORIZATION_INVALID',
+  CURRENT_PASSWORD_INVALID: 'CURRENT_PASSWORD_INVALID',
+  PASSWORD_ATTEMPTS_RATE_LIMITED: 'PASSWORD_ATTEMPTS_RATE_LIMITED',
+  ACCOUNT_DELETION_PENDING: 'ACCOUNT_DELETION_PENDING',
+  ACCOUNT_DELETION_SESSION_INVALID: 'ACCOUNT_DELETION_SESSION_INVALID',
+  ACCOUNT_DELETION_NOT_PENDING: 'ACCOUNT_DELETION_NOT_PENDING',
+  ACCOUNT_DELETION_CANCEL_CLOSED: 'ACCOUNT_DELETION_CANCEL_CLOSED',
 } as const;
 
 export interface ErrorResponse {
@@ -37,6 +43,9 @@ export interface ErrorResponse {
   timestamp: string;
   // The space a `SPACE_ALREADY_MEMBER` answer is about, so the client can open it.
   spaceId?: number;
+  // What an `ACCOUNT_DELETION_PENDING` sign-in answers: the deadline and the server's clock.
+  scheduledFor?: string;
+  serverTime?: string;
   // From the response's Retry-After header when it parses, whatever the body; only `getRejectValue` sets it.
   retryAfterMs?: number;
   // Set by httpBaseQuery (not getRejectValue) when the session that sent the

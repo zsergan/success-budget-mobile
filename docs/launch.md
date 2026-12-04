@@ -15,7 +15,9 @@ sends nothing on a sign-in.
    The theme preference is restored beside them (`ThemeProvider`, outside
    the `launch` slice): the first frame waits for it for at most 1 s, then
    draws with System and ignores a later read.
-2. **Stored session** — the token in SecureStore. None saved: Welcome, with
+2. **Stored session** — a deletion session left by the previous run comes
+   first: unexpired, it opens deletion management and nothing else loads
+   (`docs/account-lifecycle.md`). Then the token in SecureStore. None saved: Welcome, with
    no request. Unreadable, or no answer by the deadline: a failure to retry,
    never "signed out". Only the read of the current attempt may settle the
    session; a late one, after a timeout, a newer attempt, a sign-in or a

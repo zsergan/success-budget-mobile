@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { AppThunk } from '@redux/Store';
 import type { SpaceCreationAttempt } from './slice';
 
-const storageKey = (userId: number) => `pendingSpaceCreation.v1.${userId}`;
+export const spaceCreationStorageKey = (userId: number) => `pendingSpaceCreation.v1.${userId}`;
 
 // Writes go out one after another, so an older snapshot never lands over a newer one.
 let lastWrite: Promise<unknown> = Promise.resolve();
@@ -12,7 +12,7 @@ export const persistSpaceCreation = (): AppThunk<Promise<boolean>> => (_dispatch
   const { userId, attempt } = getState().spaceCreation;
   if (userId === null) return Promise.resolve(true);
 
-  const key = storageKey(userId);
+  const key = spaceCreationStorageKey(userId);
   const snapshot = attempt && JSON.stringify(attempt);
   const saved = lastWrite
     .then(() => (snapshot ? AsyncStorage.setItem(key, snapshot) : AsyncStorage.removeItem(key)))
@@ -39,7 +39,7 @@ const isAttempt = (value: unknown): value is SpaceCreationAttempt => {
 
 export const readSpaceCreation = async (userId: number): Promise<SpaceCreationAttempt | null> => {
   try {
-    const stored: unknown = JSON.parse((await AsyncStorage.getItem(storageKey(userId))) ?? 'null');
+    const stored: unknown = JSON.parse((await AsyncStorage.getItem(spaceCreationStorageKey(userId))) ?? 'null');
 
     return isAttempt(stored) ? stored : null;
   } catch {

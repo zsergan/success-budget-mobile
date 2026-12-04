@@ -11,6 +11,7 @@ import { selectProfileId } from '@redux/state/profile/selectors';
 import { ACTIVE_SPACE_READ_TIMEOUT_MS } from '@redux/state/space/storage';
 import { activateSpace, loseSpaceAccess } from '@redux/state/space/thunks';
 import { categoryApi } from '@redux/state/category/api';
+import { persistDeletionSession, readDeletionSession } from '@redux/state/accountDeletion/storage';
 import { createAppStore } from '@redux/Store';
 import { LAUNCH_ATTEMPT_DEADLINE_MS, LAUNCH_RATE_LIMIT_COOLDOWN_MS, retryLaunch, runLaunch } from './thunks';
 
@@ -22,6 +23,11 @@ jest.mock('@api/instance', () => ({
 }));
 jest.mock('@api/auth.api', () => ({ ...jest.requireActual('@api/auth.api'), login: jest.fn() }));
 jest.mock('expo-secure-store');
+jest.mock('@redux/state/accountDeletion/storage', () => ({
+  ...jest.requireActual('@redux/state/accountDeletion/storage'),
+  readDeletionSession: jest.fn(() => Promise.resolve(null)),
+  persistDeletionSession: jest.fn(() => Promise.resolve(true)),
+}));
 jest.mock('expo-font', () => ({ loadAsync: jest.fn(() => Promise.resolve()) }));
 
 // RTK Query schedules cache removal and batched notifications on timers that would otherwise outlive the test.
@@ -84,6 +90,36 @@ it('checks the session and loads the profile and spaces before opening the app, 
   expect(store.getState().launch.phase).toBe('ready');
   expect(['/users/profile', '/spaces'].map(requested)).toEqual([1, 1]);
   expect(mockedRequest.mock.calls.some(([config]) => config.url.includes('/wallets'))).toBe(false);
+});
+
+describe('a deletion session left by the previous run', () => {
+  const stored = (expiresAt: string) => ({
+    token: 'adt_secret',
+    expiresAt,
+    account: { email: 'me@example.com', name: 'Me', userId: 1 },
+    unanswered: 'seven_days' as const,
+  });
+
+  it('opens deletion management without the ordinary session, its profile or its spaces', async () => {
+    jest.mocked(readDeletionSession).mockResolvedValueOnce(stored(new Date(Date.now() + 60_000).toISOString()));
+
+    const store = await launch();
+
+    expect(store.getState().accountDeletion).toMatchObject({ screen: 'pending', unanswered: 'seven_days' });
+    expect(store.getState().auth.isSignedIn).toBe(false);
+    expect(mockedRequest).not.toHaveBeenCalled();
+    expect(mockedGetItemAsync).not.toHaveBeenCalled();
+  });
+
+  it('is dropped once expired, and the ordinary launch goes on', async () => {
+    jest.mocked(readDeletionSession).mockResolvedValueOnce(stored(new Date(Date.now() - 1).toISOString()));
+
+    const store = await launch();
+
+    expect(store.getState().accountDeletion.screen).toBeNull();
+    expect(persistDeletionSession).toHaveBeenCalledWith(null);
+    expect(store.getState().launch.phase).toBe('ready');
+  });
 });
 
 it('opens the app as soon as the data is in, with no minimum display time', async () => {

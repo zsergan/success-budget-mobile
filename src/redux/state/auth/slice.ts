@@ -1,7 +1,14 @@
 import { createSlice } from '@reduxjs/toolkit';
 
 import { attemptFailed, attemptStarted } from '../launch/actions';
-import { registrationAbandoned, verificationAbandoned, verificationCommitStarted } from './actions';
+import {
+  deletionCancelSessionStarted,
+  registrationAbandoned,
+  signInNoticeGiven,
+  signInNoticeTaken,
+  verificationAbandoned,
+  verificationCommitStarted,
+} from './actions';
 import initialState from './initialState';
 import { readStoredSession, registerMe, loginMe, logoutMe, verifyEmailMe } from './thunks';
 
@@ -14,6 +21,8 @@ const login = (state: typeof initialState, action: string) => {
   state.userEmail = null;
   state.registrationRequestId = null;
   state.verification = null;
+  state.signInNotice = null;
+  state.holdsPendingWrites = false;
 };
 
 const logout = (state: typeof initialState) => {
@@ -24,6 +33,7 @@ const logout = (state: typeof initialState) => {
   state.registrationRequestId = null;
   state.verification = null;
   state.sessionKey += 1;
+  state.holdsPendingWrites = false;
 };
 
 const isCurrentRead = (state: typeof initialState, requestId: string) =>
@@ -77,7 +87,23 @@ const authSlice = createSlice({
 
     builder.addCase(loginMe.fulfilled, (state, action) => login(state, action.payload));
 
-    builder.addCase(logoutMe.fulfilled, (state) => logout(state));
+    builder.addCase(logoutMe.fulfilled, (state, action) => {
+      logout(state);
+      state.signInNotice = action.meta.arg?.notice ?? null;
+    });
+
+    builder.addCase(deletionCancelSessionStarted, (state, action) => {
+      login(state, action.payload);
+      state.holdsPendingWrites = true;
+    });
+
+    builder.addCase(signInNoticeGiven, (state, action) => {
+      state.signInNotice = action.payload;
+    });
+
+    builder.addCase(signInNoticeTaken, (state) => {
+      state.signInNotice = null;
+    });
 
     builder.addCase(readStoredSession.pending, (state, action) => {
       state.storedSession = 'reading';

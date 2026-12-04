@@ -52,9 +52,11 @@ use it, and nothing converts between currencies. Redux Toolkit + RTK Query, Reac
   `docs/invitation-links.md`),
   `passwordReset` (the recovery flow's address, resend cooldown and
   in-memory reset authorization, apart from registration's `userEmail`;
-  see `docs/password-recovery.md`) and `launch` (fonts + stored
-  session → Welcome or the app; see `docs/launch.md`). Do not add server
-  data to a slice.
+  see `docs/password-recovery.md`), `accountDeletion` (the deletion
+  session, kept apart from the access token, and which deletion screen
+  replaces the app; see `docs/account-lifecycle.md`) and `launch` (fonts +
+  stored session → Welcome or the app; see `docs/launch.md`). Do not add
+  server data to a slice.
 - Selecting a space after create/accept/leave goes through
   `space/thunks.ts`, which checks the session is still current.
 - Space-scoped endpoints take `spaceId` in their argument; get it from

@@ -6,12 +6,17 @@ import { login } from '@api/auth.api';
 import { toastCount, withToasts } from '@components/Toast/testing';
 import { createAppStore } from '@redux/Store';
 import { ScreenNames } from '@shared/enums';
-import type { RootStackScreenProps } from '@shared/types';
+import type { RootStackParamList, RootStackScreenProps } from '@shared/types';
 import SignInScreen from './SignInScreen';
 
 jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/src/mock'));
 jest.mock('react-native-reanimated', () => jest.requireActual('react-native-reanimated/mock'));
 jest.mock('expo-secure-store');
+const mockedRequest = jest.fn();
+jest.mock('@api/instance', () => ({
+  ...jest.requireActual('@api/instance'),
+  createHttpClient: () => ({ request: (...args: unknown[]) => mockedRequest(...args) }),
+}));
 jest.mock('@api/auth.api', () => ({
   ...jest.requireActual('@api/auth.api'),
   login: jest.fn(),
@@ -29,22 +34,28 @@ const metrics = {
   insets: { top: 62, right: 0, bottom: 34, left: 0 },
 };
 
-const renderSignIn = () => {
-  const navigation = { navigate: jest.fn(), goBack: jest.fn() };
+const renderSignIn = (params?: RootStackParamList[ScreenNames.SIGN_IN_SCREEN]) => {
+  const navigation = {
+    navigate: jest.fn(),
+    goBack: jest.fn(),
+    setParams: jest.fn(),
+    addListener: jest.fn(() => jest.fn()),
+  };
+  const store = createAppStore();
 
   render(
     <SafeAreaProvider initialMetrics={metrics}>
-      <Provider store={createAppStore()}>
+      <Provider store={store}>
         {withToasts(
           <SignInScreen
-            {...({ navigation, route: {} } as unknown as RootStackScreenProps<ScreenNames.SIGN_IN_SCREEN>)}
+            {...({ navigation, route: { params } } as unknown as RootStackScreenProps<ScreenNames.SIGN_IN_SCREEN>)}
           />,
         )}
       </Provider>
     </SafeAreaProvider>,
   );
 
-  return { navigation };
+  return { navigation, store };
 };
 
 const signInButton = () => screen.getByRole('button', { name: 'Sign In' });
@@ -297,4 +308,48 @@ describe('a failed sign-in', () => {
 
     expect(screen.getByText('Couldn’t reach the server')).toBeTruthy();
   });
+});
+
+describe('an account waiting for deletion', () => {
+  const pendingStatus = {
+    state: 'pending',
+    server_time: '2026-12-03T12:00:00.000Z',
+    requested_at: '2026-12-03T12:00:00.000Z',
+    scheduled_for: '2026-12-10T12:00:00.000Z',
+    deleted_at: null,
+    can_cancel: true,
+    session_expires_at: '2026-12-03T12:15:00.000Z',
+    impact: { deleted_spaces: 0, kept_spaces: [] },
+  };
+
+  it('opens deletion management with the same password instead of signing in', async () => {
+    rejectWith(403, { statusCode: 403, code: 'ACCOUNT_DELETION_PENDING', message: 'pending' });
+    mockedRequest.mockResolvedValueOnce({
+      data: { deletion_token: 'adt_x', expires_at: '2099-01-01T00:00:00.000Z', status: pendingStatus },
+    });
+    const { store } = renderSignIn();
+
+    await fillIn('anna@kovalenko.co', 'secret12');
+    await act(async () => fireEvent.press(signInButton()));
+
+    expect(mockedRequest).toHaveBeenCalledWith(
+      expect.objectContaining({
+        url: '/users/account-deletion/session',
+        credential: 'none',
+        data: { email: 'anna@kovalenko.co', password: 'secret12' },
+      }),
+    );
+    expect(store.getState().accountDeletion).toMatchObject({ screen: 'pending', entry: 'signIn' });
+    expect(store.getState().auth.isSignedIn).toBe(false);
+  });
+});
+
+it('opens with the address and the reason the app signed out on its own, the password empty', async () => {
+  renderSignIn({ notice: { email: 'anna@kovalenko.co', kind: 'passwordChanged' } });
+  await act(async () => {});
+
+  expect(screen.getByText('Password updated.')).toBeTruthy();
+  expect(screen.getByText('Sign in with your new password.')).toBeTruthy();
+  expect(screen.getByLabelText('Email').props.value).toBe('anna@kovalenko.co');
+  expect(screen.getByLabelText('Password').props.value).toBe('');
 });

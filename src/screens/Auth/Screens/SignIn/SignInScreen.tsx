@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { View } from 'react-native';
 import { Controller } from 'react-hook-form';
 
@@ -7,6 +7,7 @@ import type { RootStackScreenProps } from '@shared/types';
 import { ScreenNames } from '@shared/enums';
 import FormLayout from '@components/FormLayout/FormLayout';
 import SignInFailureBanner from './components/SignInFailureBanner/SignInFailureBanner';
+import SignInNoticeBanner from './components/SignInNoticeBanner/SignInNoticeBanner';
 import useSignInForm from './useSignInForm';
 
 import styles from './style';
@@ -15,14 +16,18 @@ interface Props extends RootStackScreenProps<ScreenNames.SIGN_IN_SCREEN> {}
 
 const SignInScreen = ({ navigation, route }: Props) => {
   const passwordReset = route.params?.passwordReset;
-  const { control, onSubmit, isSubmitting, isSubmitDisabled, failure, focusField, getRecoveryEmail } =
-    useSignInForm(passwordReset);
+  const notice = route.params?.notice;
+  const prefill = useMemo(() => passwordReset ?? notice, [passwordReset, notice]);
+  const { control, onSubmit, isSubmitting, isSubmitDisabled, failure, focusField, getRecoveryEmail } = useSignInForm(
+    prefill,
+    passwordReset?.outcome === 'updated',
+  );
   const isWrongCredentials = failure?.kind === 'credentials';
 
   // Back from recovery, the password is next; focused once the screen has appeared, since a focus during the
   // transition blurs again and marks the empty field as touched.
   useEffect(() => {
-    if (!passwordReset) return;
+    if (!passwordReset && !notice) return;
 
     const unsubscribe = navigation.addListener('transitionEnd', (event) => {
       if (event.data.closing) return;
@@ -32,7 +37,7 @@ const SignInScreen = ({ navigation, route }: Props) => {
     });
 
     return unsubscribe;
-  }, [navigation, passwordReset, focusField]);
+  }, [navigation, passwordReset, notice, focusField]);
 
   return (
     <FormLayout
@@ -59,6 +64,10 @@ const SignInScreen = ({ navigation, route }: Props) => {
       {failure ? (
         <View style={styles.failure}>
           <SignInFailureBanner failure={failure} isRetrying={isSubmitting} onRetry={onSubmit} />
+        </View>
+      ) : notice ? (
+        <View style={styles.failure}>
+          <SignInNoticeBanner notice={notice} />
         </View>
       ) : (
         passwordReset && (

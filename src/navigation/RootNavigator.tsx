@@ -13,6 +13,7 @@ import {
   ForgotPasswordScreen,
   MembersScreen,
   NewPasswordScreen,
+  PendingDeletionScreen,
   ResetCodeScreen,
   SignInScreen,
   SignUpScreen,
@@ -25,12 +26,14 @@ import {
 import type { RootStackParamList } from '@shared/types';
 import { usePendingWritesSync, useTheme } from '@hooks';
 import { useAppDispatch, useAppSelector } from '@redux/hooks';
+import { selectAccountDeletion } from '@redux/state/accountDeletion/selectors';
 import { selectLaunch } from '@redux/state/launch/selectors';
 import { runLaunch } from '@redux/state/launch/thunks';
 import { ScreenNames } from '@shared/enums';
 import MainNavigator from './MainNavigator';
 import useInvitationLinks from './useInvitationLinks';
 import useSessionData from './useSessionData';
+import useSignInNotice from './useSignInNotice';
 import useToastRouteReporting from './useToastRouteReporting';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -43,6 +46,8 @@ const RootNavigator = () => {
   const dispatch = useAppDispatch();
   const { phase, stage } = useAppSelector(selectLaunch);
   const isSignedIn = useAppSelector((state) => state.auth.isSignedIn);
+  // Deletion management, or its outcome, replaces everything else; it loads nothing of the ordinary session.
+  const deletionScreen = useAppSelector(selectAccountDeletion).screen;
   const { isReady: isThemeReady, scheme, colorTheme } = useTheme();
   const [hasDrawn, setHasDrawn] = useState(false);
   const { navigationRef, reportFocusedRoute } = useToastRouteReporting();
@@ -53,8 +58,9 @@ const RootNavigator = () => {
     dispatch(runLaunch());
   }, [dispatch]);
 
-  const isReady = phase === 'ready';
+  const isReady = phase === 'ready' && deletionScreen === null;
   const { onNavigationReady } = useInvitationLinks(navigationRef, isReady);
+  useSignInNotice(navigationRef, phase === 'welcome' && deletionScreen === null);
 
   // A sign-in from Welcome loads the session's required data the same way a cold start does.
   useEffect(() => {
@@ -100,7 +106,13 @@ const RootNavigator = () => {
           onStateChange={reportFocusedRoute}
         >
           <Stack.Navigator screenOptions={{ animation: isReady ? 'slide_from_right' : 'slide_from_left' }}>
-            {isReady ? (
+            {deletionScreen === 'pending' ? (
+              <Stack.Screen
+                name={ScreenNames.PENDING_DELETION_SCREEN}
+                component={PendingDeletionScreen}
+                options={phaseScreenOptions}
+              />
+            ) : isReady ? (
               <>
                 <Stack.Screen name={ScreenNames.HOME_SCREEN} component={MainNavigator} options={phaseScreenOptions} />
                 <Stack.Screen

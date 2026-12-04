@@ -13,6 +13,8 @@ const usePendingWritesSync = () => {
   const dispatch = useAppDispatch();
   const toast = useToast();
   const userId = useAppSelector(selectProfileId);
+  // After a cancelled deletion, writes from before are shown for the user to send or discard, never sent on their own.
+  const isHeld = useAppSelector((state) => state.auth.holdsPendingWrites);
   const { resume } = usePendingWrites();
 
   useEffect(() => {
@@ -28,12 +30,14 @@ const usePendingWritesSync = () => {
         });
       }
 
-      return resume();
+      return isHeld ? undefined : resume();
     });
+    // Restored once per user; holding them changes only whether they are sent.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dispatch, toast, userId, resume]);
 
   useEffect(() => {
-    if (userId === undefined) return;
+    if (userId === undefined || isHeld) return;
 
     let wasInBackground = false;
     const subscription = AppState.addEventListener('change', (state) => {
@@ -46,7 +50,7 @@ const usePendingWritesSync = () => {
     });
 
     return () => subscription.remove();
-  }, [userId, resume]);
+  }, [userId, isHeld, resume]);
 };
 
 export default usePendingWritesSync;
