@@ -3,13 +3,14 @@ import { useRef, useState } from 'react';
 import type { Currency, ErrorResponse, Space } from '@api/dto';
 import type { Confirmation } from '@components/ConfirmationSheet/ConfirmationSheet';
 import { useToast } from '@hooks';
-import { useAppDispatch, useAppSelector } from '@redux/hooks';
+import { useAppDispatch, useAppSelector, useAppStore } from '@redux/hooks';
 import { spaceApi, useUpdateSpaceCurrencyMutation } from '@redux/state/space/api';
 import { currencySymbol } from '@shared/utils/currency';
 import { isConfirmedOffline } from '@shared/utils/network';
 
-// `unknown`: the answer was lost, so only a fresh read of the space may say what happened.
-type Status = 'ask' | 'declined' | 'notSent' | 'unknown' | 'stillOld';
+// `unknown`: the answer was lost, so only a fresh read of the space may say what happened. `current`: a fresh read
+// found another currency than the one asked for.
+type Status = 'ask' | 'declined' | 'notSent' | 'unknown' | 'current';
 
 interface Change {
   spaceId: number;
@@ -17,6 +18,8 @@ interface Change {
   target: Currency;
   status: Status;
   isBusy: boolean;
+  // The currency a fresh read found, for `current`.
+  current?: string;
 }
 
 const label = (code: string) => `${currencySymbol(code)} ${code}`;
@@ -24,6 +27,7 @@ const label = (code: string) => `${currencySymbol(code)} ${code}`;
 // Asks before relabelling the space's currency; every amount keeps its number and nothing is converted.
 const useCurrencyChange = (space: Space) => {
   const dispatch = useAppDispatch();
+  const store = useAppStore();
   const toast = useToast();
   const sessionKey = useAppSelector((state) => state.auth.sessionKey);
   const [updateCurrency] = useUpdateSpaceCurrencyMutation();
@@ -65,19 +69,24 @@ const useCurrencyChange = (space: Space) => {
     }
   };
 
-  // What the server has now, never a guess: Check again reads the spaces and never resends.
+  // What the server has now, never a guess: Check again reads the spaces and never resends. A failed read keeps what
+  // was cached, and a read already on its way (RTK Query joins it) may predate the change; neither answers.
   const check = async (asked: Change) => {
     const busy = update(asked, { isBusy: true });
     if (!busy) return;
 
-    const result = await dispatch(
-      spaceApi.endpoints.getSpaces.initiate(undefined, { forceRefetch: true, subscribe: false }),
-    );
-    const now = result.data?.find((candidate) => candidate.id === asked.spaceId);
+    const since = Date.now();
+    const read = () =>
+      dispatch(spaceApi.endpoints.getSpaces.initiate(undefined, { forceRefetch: true, subscribe: false }));
+    let result = await read();
+    if ((result.startedTimeStamp ?? since) < since) result = await read();
+    if (store.getState().auth.sessionKey !== asked.sessionKey) return;
+
+    const now = result.isError ? undefined : result.data?.find((candidate) => candidate.id === asked.spaceId);
 
     if (!now) update(busy, { status: 'unknown', isBusy: false });
     else if (now.currency.id === asked.target.id) succeed(busy);
-    else update(busy, { status: 'stillOld', isBusy: false });
+    else update(busy, { status: 'current', isBusy: false, current: now.currency.code });
   };
 
   const messages: Partial<Record<Status, Confirmation['message']>> = {
@@ -93,9 +102,9 @@ const useCurrencyChange = (space: Space) => {
       tone: 'warn',
       text: 'Couldn’t confirm the change. The answer was lost. Check the current currency before trying again.',
     },
-    stillOld: {
+    current: {
       tone: 'warn',
-      text: `The space still uses ${space.currency.code}, so the change didn’t go through. You can try again.`,
+      text: `The space uses ${open?.current ?? space.currency.code} now. To use ${open?.target.code ?? 'another currency'}, change it again.`,
     },
   };
 

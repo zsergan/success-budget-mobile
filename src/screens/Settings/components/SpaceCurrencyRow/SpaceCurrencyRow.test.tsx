@@ -170,7 +170,7 @@ describe('a change that does not go through', () => {
     expect(screen.queryByText('Change the currency to EUR?')).toBeNull();
   });
 
-  it('says the space still uses the old currency only after reading it', async () => {
+  it('says which currency the space uses now only after reading it', async () => {
     answerPatch = () => Promise.reject({ message: 'Network Error' });
     await renderRow('owner');
     await askForEuro();
@@ -179,8 +179,31 @@ describe('a change that does not go through', () => {
     await act(async () => void fireEvent.press(screen.getByText('Check again')));
     await settle();
 
-    expect(screen.getByText(/The space still uses USD, so the change didn’t go through/)).toBeTruthy();
+    expect(screen.getByText('The space uses USD now. To use EUR, change it again.')).toBeTruthy();
+    expect(screen.queryByText(/didn’t go through/)).toBeNull();
     expect(screen.getByText('Change to EUR')).toBeTruthy();
+    expect(patches()).toHaveLength(1);
+  });
+
+  it('keeps the outcome open when the read fails, whatever was cached, and settles on a later read', async () => {
+    answerPatch = () => Promise.reject({ message: 'Network Error' });
+    await renderRow('owner');
+    await askForEuro();
+    await changeToEuro();
+
+    answerSpaces = () => Promise.reject({ message: 'Network Error' });
+    await act(async () => void fireEvent.press(screen.getByText('Check again')));
+    await settle();
+
+    expect(screen.getByText(/Couldn’t confirm the change/)).toBeTruthy();
+    expect(screen.queryByText(/The space uses USD/)).toBeNull();
+    expect(screen.getByText('Check again')).toBeTruthy();
+
+    answerSpaces = async () => ({ data: [{ ...space('owner'), currency: EUR }] });
+    await act(async () => void fireEvent.press(screen.getByText('Check again')));
+    await settle();
+
+    expect(screen.queryByText('Change the currency to EUR?')).toBeNull();
     expect(patches()).toHaveLength(1);
   });
 });
