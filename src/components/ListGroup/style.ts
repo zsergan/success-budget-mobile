@@ -54,6 +54,14 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       justifyContent: 'center',
       backgroundColor: colors.track,
     },
+    iconBoxProminent: {
+      width: 44,
+      height: 44,
+      borderRadius: 14,
+    },
+    initialProminent: {
+      fontSize: 18,
+    },
     iconBoxDanger: {
       backgroundColor: colors.dangerSoft,
     },

@@ -77,6 +77,7 @@ export type RootStackParamList = {
   [ScreenNames.MEMBERS_SCREEN]: undefined;
   // No params: a link's token stays in the invitation state, never in navigation.
   [ScreenNames.ACCEPT_INVITE_SCREEN]: undefined;
+  [ScreenNames.ACCOUNT_SETTINGS_SCREEN]: undefined;
   [ScreenNames.LAUNCH_SCREEN]: undefined;
   [ScreenNames.WELCOME_SCREEN]: undefined;
   [ScreenNames.SIGN_IN_SCREEN]: { passwordReset?: PasswordResetOutcome; notice?: SignInNotice } | undefined;

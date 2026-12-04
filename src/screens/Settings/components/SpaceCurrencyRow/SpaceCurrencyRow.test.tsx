@@ -97,7 +97,7 @@ it('shows the currency by its symbol and code', async () => {
   await renderRow('owner');
 
   expect(screen.getByText('$ USD')).toBeTruthy();
-  expect(screen.getByText('Shown on every amount; nothing is converted')).toBeTruthy();
+  expect(screen.getByLabelText('Space currency: US dollar. Change')).toBeTruthy();
 });
 
 it('lets the owner pick another currency and change it once confirmed', async () => {

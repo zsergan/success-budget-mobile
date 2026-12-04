@@ -8,6 +8,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { ToastHost } from '@components/Toast';
 import {
   AcceptInviteScreen,
+  AccountSettingsScreen,
   CategoriesScreen,
   CreateSpaceScreen,
   ForgotPasswordScreen,
@@ -143,6 +144,11 @@ const RootNavigator = () => {
                 <Stack.Screen
                   name={ScreenNames.ACCEPT_INVITE_SCREEN}
                   component={AcceptInviteScreen}
+                  options={{ headerShown: false }}
+                />
+                <Stack.Screen
+                  name={ScreenNames.ACCOUNT_SETTINGS_SCREEN}
+                  component={AccountSettingsScreen}
                   options={{ headerShown: false }}
                 />
               </>

@@ -1,4 +1,5 @@
 export * from './AccountDeletion';
+export { default as AccountSettingsScreen } from './AccountSettings/AccountSettingsScreen';
 export * from './Auth';
 export { default as AcceptInviteScreen } from './AcceptInvite/AcceptInviteScreen';
 export { default as CategoriesScreen } from './Categories/CategoriesScreen';

@@ -8,7 +8,7 @@ import { useUpdateSpaceCurrencyMutation } from '@redux/state/space/api';
 import { getErrorMessage } from '@shared/utils';
 import { currencySymbol } from '@shared/utils/currency';
 
-import SettingsRow from '../SettingsRow/SettingsRow';
+import { ListRow } from '@components';
 
 interface Props {
   space: Space;
@@ -46,13 +46,15 @@ const SpaceCurrencyRow = ({ space }: Props) => {
 
   return (
     <>
-      <SettingsRow
-        icon="chart"
+      <ListRow
+        icon="currency"
         label="Space currency"
-        sub={isOwner ? 'Shown on every amount; nothing is converted' : 'Only the owner can change it'}
+        sub={isOwner ? null : 'Only the owner can change it'}
         value={`${currencySymbol(space.currency.code)} ${space.currency.code}`}
-        chevron={isOwner}
         onPress={isOwner ? () => setPicking(true) : undefined}
+        accessibilityLabel={
+          isOwner ? `Space currency: ${space.currency.name}. Change` : `Space currency: ${space.currency.name}`
+        }
       />
 
       {isOwner && (

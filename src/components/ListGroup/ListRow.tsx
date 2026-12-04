@@ -14,6 +14,10 @@ export interface ListRowProps {
   // An icon in a rounded box, or the person's initial in the account's tint.
   icon?: IconType;
   initial?: string;
+  // `accent`: the amber box of the account and its space; `danger` follows `danger`.
+  iconTone?: 'neutral' | 'accent';
+  // The larger box of the account's own row.
+  isProminent?: boolean;
   // A node of its own in place of the box, e.g. an avatar.
   leading?: ReactNode;
   label: string;
@@ -39,6 +43,8 @@ const initialOf = (text: string) => [...text.trim()][0]?.toUpperCase() ?? '?';
 const ListRow = ({
   icon,
   initial,
+  iconTone = 'neutral',
+  isProminent,
   leading,
   label,
   sub,
@@ -63,15 +69,29 @@ const ListRow = ({
     <>
       {leading ??
         (initial !== undefined ? (
-          <View style={[styles.iconBox, { backgroundColor: tint.tint }]}>
-            <Text style={[styles.initial, { color: tint.stroke }]} allowFontScaling={false}>
+          <View style={[styles.iconBox, isProminent && styles.iconBoxProminent, { backgroundColor: tint.tint }]}>
+            <Text
+              style={[styles.initial, isProminent && styles.initialProminent, { color: tint.stroke }]}
+              allowFontScaling={false}
+            >
               {initialOf(initial)}
             </Text>
           </View>
         ) : (
           icon && (
-            <View style={[styles.iconBox, danger && styles.iconBoxDanger]}>
-              <Icon name={icon} size={18} color={danger ? colors.danger : colors.text} strokeWidth={2} />
+            <View
+              style={[
+                styles.iconBox,
+                iconTone === 'accent' && { backgroundColor: tint.tint },
+                danger && styles.iconBoxDanger,
+              ]}
+            >
+              <Icon
+                name={icon}
+                size={18}
+                color={danger ? colors.danger : iconTone === 'accent' ? tint.stroke : colors.text}
+                strokeWidth={2}
+              />
             </View>
           )
         ))}

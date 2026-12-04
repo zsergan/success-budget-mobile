@@ -1,15 +1,28 @@
 import { StyleSheet } from 'react-native';
 
+import type { Layout } from '@shared/layout';
+import type { ColorTheme } from '@shared/theme';
+import { scaleSpace, textRole } from '@shared/layout';
 import theme from '@shared/theme';
 
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-  },
-  scrollContent: {
-    rowGap: theme.spacing.xl,
-    paddingBottom: theme.spacing.xl,
-  },
-});
+const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
+  StyleSheet.create({
+    root: {
+      flex: 1,
+    },
+    content: {
+      rowGap: scaleSpace(theme.spacing.xl, layout),
+      paddingBottom: scaleSpace(theme.spacing.xl, layout),
+    },
+    logout: {
+      marginTop: scaleSpace(theme.spacing.xs, layout),
+    },
+    version: {
+      ...textRole('caption', layout),
+      fontFamily: theme.fonts.medium,
+      textAlign: 'center',
+      color: colors.muted,
+    },
+  });
 
-export default styles;
+export default createStyles;
