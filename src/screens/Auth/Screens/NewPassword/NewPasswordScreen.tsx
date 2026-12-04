@@ -7,7 +7,7 @@ import type { ScreenNames } from '@shared/enums';
 import FormLayout from '@components/FormLayout/FormLayout';
 import PasswordResetFailureBanner from '@screens/Auth/passwordReset/PasswordResetFailureBanner';
 import useKeyboardLayout from '@hooks/useKeyboardLayout';
-import PasswordRules from './components/PasswordRules/PasswordRules';
+import PasswordRules from '@components/Form/PasswordRules/PasswordRules';
 import useNewPasswordForm from './useNewPasswordForm';
 
 import styles from './style';

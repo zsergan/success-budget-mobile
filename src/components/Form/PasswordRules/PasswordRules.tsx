@@ -1,7 +1,8 @@
 import { Text, View } from 'react-native';
 
-import { Icon } from '@components';
-import { useTheme, useThemedStyles } from '@hooks';
+import Icon from '@components/Icon/Icon';
+import useTheme from '@hooks/useTheme';
+import useThemedStyles from '@hooks/useThemedStyles';
 
 import createStyles from './style';
 
