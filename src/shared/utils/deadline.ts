@@ -33,25 +33,34 @@ export const formatUtcOffset = (minutes: number) => {
   return `UTC${sign}${hours}${rest ? `:${String(rest).padStart(2, '0')}` : ''}`;
 };
 
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const pad = (value: number) => String(value).padStart(2, '0');
+
+// Hermes splits a long zone name over several parts, so it is read from the formatted text: "12/10/2026, Central…".
+const zoneNameOf = (date: Date, timeZone: string) => {
+  try {
+    const text = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'long' }).format(date);
+    return text.split(', ').pop() || timeZone;
+  } catch {
+    return timeZone;
+  }
+};
+
 // A server timestamp as the device's zone reads it, with the zone named, so the deadline is never a guess:
-// "Thu, 10 Dec 2026 · 18:42" and "Central Standard Time (UTC−6)".
+// "Thu, 10 Dec 2026 · 18:42" and "Central Standard Time (UTC−6)". The wall clock comes from the zone's offset, as
+// Hermes leaves the hour and minute parts of a full date format empty.
 export const formatDeadline = (iso: string, timeZone = getDeviceTimeZone()) => {
   const date = new Date(iso);
-  const p = partsOf(date, {
-    timeZone,
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  });
-  const zoneName = partsOf(date, { timeZone, timeZoneName: 'long' }).timeZoneName ?? timeZone;
-  const offset = formatUtcOffset(offsetMinutes(date, timeZone));
+  const minutes = offsetMinutes(date, timeZone);
+  const local = new Date(date.getTime() + minutes * 60_000);
+  const zoneName = zoneNameOf(date, timeZone);
+  const offset = formatUtcOffset(minutes);
 
   return {
-    when: `${p.weekday}, ${p.day} ${p.month} ${p.year} · ${p.hour}:${p.minute}`,
+    when:
+      `${WEEKDAYS[local.getUTCDay()]}, ${local.getUTCDate()} ${MONTHS[local.getUTCMonth()]} ${local.getUTCFullYear()}` +
+      ` · ${pad(local.getUTCHours())}:${pad(local.getUTCMinutes())}`,
     zone: zoneName === offset || /^GMT|^UTC/.test(zoneName) ? offset : `${zoneName} (${offset})`,
   };
 };

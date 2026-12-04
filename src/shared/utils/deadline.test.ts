@@ -27,3 +27,17 @@ it('writes offsets with a real minus sign', () => {
   expect(formatUtcOffset(-360)).toBe('UTC−6');
   expect(formatUtcOffset(345)).toBe('UTC+5:45');
 });
+
+it('reads the wall clock from the offset, as Hermes leaves the time parts of a full date format empty', () => {
+  const formatToParts = Intl.DateTimeFormat.prototype.formatToParts;
+  const spy = jest.spyOn(Intl.DateTimeFormat.prototype, 'formatToParts').mockImplementation(function (
+    this: Intl.DateTimeFormat,
+    date,
+  ) {
+    const parts = formatToParts.call(this, date);
+    return this.resolvedOptions().weekday ? parts.filter(({ type }) => type !== 'hour' && type !== 'minute') : parts;
+  });
+
+  expect(formatDeadline('2026-12-11T00:42:00.000Z', 'America/Chicago').when).toBe('Thu, 10 Dec 2026 · 18:42');
+  spy.mockRestore();
+});
