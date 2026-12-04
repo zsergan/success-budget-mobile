@@ -139,6 +139,11 @@ prefix, and their tags carry that space's id.
 | Create space                               | `POST /spaces` (`Idempotency-Key`)                                               | Spaces; the new space is selected                                                                              |
 | Change space currency (owner)              | `PATCH /spaces/:id/currency`                                                     | Spaces; Transactions of that space (Statistics carry the currency code); amounts are relabelled, not converted |
 
+Leaving names its consequence before it is sent (`Members/components/LeaveSpaceDialog/leaveVariant.ts`): the
+next owner by the server's rule (earliest `joined_at`, then lowest membership id), deleting the space for its only
+member, or, for the only member of the user's only space, Create or Join instead of a request. The server decides:
+`400 SPACE_LAST_REMAINING` shows that blocked state and reads the spaces and roster again.
+
 Statistics follows through `getStatisticsRevision` (see "Statistics"),
 which provides the space's `Transactions`, `Categories` and `Members`
 tags. Selecting a space makes nothing stale: each space has its own

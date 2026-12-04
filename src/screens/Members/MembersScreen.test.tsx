@@ -92,11 +92,13 @@ const refused =
 // The roster as the server has it now, and the answers to resends in turn.
 let roster: SpaceMember[];
 let resends: Answer[];
+let answerLeave: Answer;
 
 const route = ({ method, url }: Request) => {
   if (method === 'GET' && url === '/spaces/10/members') return ok(roster)();
   if (method === 'POST' && url === '/spaces/10/invites') return ok(created)();
   if (method === 'POST' && url.endsWith('/resend')) return (resends.shift() ?? ok({}))();
+  if (method === 'DELETE' && url === '/spaces/10/members/7') return answerLeave();
 
   return new Promise(() => {});
 };
@@ -116,6 +118,8 @@ const resendsSent = () =>
 const settle = (ms = 0) => act(() => jest.advanceTimersByTimeAsync(ms));
 
 const Elsewhere = () => <Text>Elsewhere</Text>;
+const CreateSpace = () => <Text>Create space screen</Text>;
+const JoinSpace = () => <Text>Join space screen</Text>;
 
 // Tells the toasts which screen is focused, as RootNavigator does.
 const Navigation = () => {
@@ -127,12 +131,17 @@ const Navigation = () => {
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         <Stack.Screen name={ScreenNames.MEMBERS_SCREEN} component={MembersScreen} />
         <Stack.Screen name={ScreenNames.CATEGORIES_SCREEN} component={Elsewhere} />
+        <Stack.Screen name={ScreenNames.CREATE_SPACE_SCREEN} component={CreateSpace} />
+        <Stack.Screen name={ScreenNames.ACCEPT_INVITE_SCREEN} component={JoinSpace} />
       </Stack.Navigator>
     </NavigationContainer>
   );
 };
 
-const openMembers = async ({ role = 'owner' }: { role?: 'owner' | 'member' } = {}) => {
+const openMembers = async ({
+  role = 'owner',
+  otherSpaces = 0,
+}: { role?: 'owner' | 'member'; otherSpaces?: number } = {}) => {
   const store = createAppStore();
   store.dispatch(
     profileApi.util.upsertQueryEntries([
@@ -154,6 +163,15 @@ const openMembers = async ({ role = 'owner' }: { role?: 'owner' | 'member' } = {
             member_count: 1,
             created_at: '2026-11-01T10:00:00.000Z',
           },
+          ...Array.from({ length: otherSpaces }, (_, index) => ({
+            id: 20 + index,
+            name: `Other ${index}`,
+            type: SpaceType.PERSONAL,
+            currency: { id: 3, code: 'EUR', name: 'Euro' },
+            role: 'owner' as const,
+            member_count: 1,
+            created_at: '2026-11-01T10:00:00.000Z',
+          })),
         ],
       },
     ]),
@@ -179,6 +197,7 @@ beforeEach(() => {
   resetSheets();
   roster = [owner];
   resends = [];
+  answerLeave = () => new Promise(() => {});
   mockedRequest.mockImplementation(route);
 });
 
@@ -468,5 +487,78 @@ describe('resending a sent invitation', () => {
 
     expect(screen.getAllByText('Invited member')).toHaveLength(2);
     expect(screen.queryByRole('button', { name: /Resend/ })).toBeNull();
+  });
+});
+
+describe('leaving the space', () => {
+  const member = (id: number, userId: number, name: string, joinedAt: string): SpaceMember => ({
+    ...owner,
+    id,
+    user_id: userId,
+    name,
+    email: `${name.toLowerCase()}@example.com`,
+    role: 'member',
+    joined_at: joinedAt,
+  });
+  const openLeave = async () => {
+    await act(async () => fireEvent.press(screen.getByText('Leave this space')));
+    await settle();
+  };
+  const spaceReads = () =>
+    mockedRequest.mock.calls.filter(([{ method, url }]: [Request]) => method === 'GET' && url === '/spaces').length;
+
+  it('names the next owner from the roster: the earliest to join, never an invitation', async () => {
+    roster = [
+      owner,
+      invitation(3, 'first@example.com', 'sent'),
+      member(4, 8, 'Ivan', '2026-06-01T10:00:00.000Z'),
+      member(9, 9, 'Lena', '2026-02-01T10:00:00.000Z'),
+    ];
+    await openMembers();
+    await openLeave();
+
+    expect(screen.getByRole('header', { name: 'Leave Family?' })).toBeTruthy();
+    expect(screen.getByText(/^Lena will become the owner\./)).toBeTruthy();
+  });
+
+  it('asks to delete the space for good when the user is its only member and has another', async () => {
+    await openMembers({ otherSpaces: 1 });
+    await openLeave();
+
+    expect(screen.getByRole('header', { name: 'Delete this space?' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Delete space' })).toBeTruthy();
+  });
+
+  it('sends nothing for the only space, and opens Join a space once the question has closed', async () => {
+    await openMembers();
+    await openLeave();
+
+    expect(screen.getByRole('header', { name: 'You can’t delete your only space' })).toBeTruthy();
+    await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Join a space' })));
+    await settle();
+
+    expect(navigationRef.getCurrentRoute()?.name).toBe(ScreenNames.ACCEPT_INVITE_SCREEN);
+    expect(screen.queryByRole('header', { name: 'You can’t delete your only space' })).toBeNull();
+    expect(writesSent()).toEqual([]);
+  });
+
+  it('turns the server’s last-space refusal into the blocked state, reads the spaces again, and opens Create', async () => {
+    answerLeave = refused(400, 'SPACE_LAST_REMAINING');
+    await openMembers({ otherSpaces: 1 });
+    await openLeave();
+    const readsBefore = spaceReads();
+
+    await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Delete space' })));
+    await settle();
+
+    expect(screen.getByRole('header', { name: 'You can’t delete your only space' })).toBeTruthy();
+    expect(screen.queryByText(/SPACE_LAST_REMAINING/)).toBeNull();
+    expect(spaceReads()).toBeGreaterThan(readsBefore);
+
+    await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Create a space' })));
+    await settle();
+
+    expect(navigationRef.getCurrentRoute()?.name).toBe(ScreenNames.CREATE_SPACE_SCREEN);
+    expect(writesSent()).toEqual(['DELETE /spaces/10/members/7']);
   });
 });

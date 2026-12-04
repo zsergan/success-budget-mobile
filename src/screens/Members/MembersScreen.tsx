@@ -4,13 +4,15 @@ import { useIsFocused } from '@react-navigation/native';
 
 import { EmptyState, RootLayout, SectionTitle } from '@components';
 import { useTheme, useThemedStyles } from '@hooks';
-import { SpaceType } from '@shared/enums';
-import type { ScreenNames } from '@shared/enums';
+import { useAppSelector } from '@redux/hooks';
+import { selectSpaces } from '@redux/state/space/selectors';
+import { ScreenNames, SpaceType } from '@shared/enums';
 import type { RootStackScreenProps } from '@shared/types';
 import InviteCodeDialog from './components/InviteCodeDialog/InviteCodeDialog';
 import InviteFeedback from './components/InviteFeedback/InviteFeedback';
 import InviteMemberSection from './components/InviteMemberSection/InviteMemberSection';
 import LeaveSpaceDialog from './components/LeaveSpaceDialog/LeaveSpaceDialog';
+import { leaveVariantOf } from './components/LeaveSpaceDialog/leaveVariant';
 import LeaveSpaceSection from './components/LeaveSpaceSection/LeaveSpaceSection';
 import MemberRemovalDialog from './components/MemberRemovalDialog/MemberRemovalDialog';
 import MembersList from './components/MembersList/MembersList';
@@ -40,7 +42,6 @@ const MembersScreen = ({ navigation }: Props) => {
     inviteRows,
     ownRow,
     isOwner,
-    memberCount,
     isAtMemberCap,
     isAtInviteCap,
     canInvite,
@@ -67,12 +68,14 @@ const MembersScreen = ({ navigation }: Props) => {
     target,
     isPending,
     error: actionError,
+    isLastSpace,
     requestAction,
     cancel,
     confirm,
   } = useMemberActions({
     onLeft: () => navigation.goBack(),
   });
+  const spaceCount = useAppSelector(selectSpaces).length;
 
   if (!currentSpace) {
     return isInitialLoading ? (
@@ -90,6 +93,14 @@ const MembersScreen = ({ navigation }: Props) => {
   // after the invite, it was accepted or revoked, and there is nothing left to report.
   const lastInviteRow = lastInvite && inviteRows.find(({ id }) => id === lastInvite.invite.id);
   const isLastInviteShown = !!lastInvite && (!!lastInviteRow || (rosterReceivedAt ?? 0) < lastInvite.invitedAt);
+  const leaveVariant = isLastSpace
+    ? ({ kind: 'onlySpace' } as const)
+    : leaveVariantOf({ isOwner, memberRows, ownUserId: ownRow?.user_id, otherSpaceCount: spaceCount - 1 });
+  // The question closes first, then the screen opens over Members.
+  const leaveFor = (next: ScreenNames.CREATE_SPACE_SCREEN | ScreenNames.ACCEPT_INVITE_SCREEN) => {
+    cancel();
+    navigation.navigate(next);
+  };
 
   return (
     <RootLayout
@@ -177,12 +188,13 @@ const MembersScreen = ({ navigation }: Props) => {
       <LeaveSpaceDialog
         isVisible={target?.kind === 'leave'}
         spaceName={currentSpace.name}
+        variant={leaveVariant}
         isPending={isPending}
         error={actionError}
-        isOwner={isOwner}
-        memberCount={memberCount}
         onConfirm={confirm}
         onCancel={cancel}
+        onCreateSpace={() => leaveFor(ScreenNames.CREATE_SPACE_SCREEN)}
+        onJoinSpace={() => leaveFor(ScreenNames.ACCEPT_INVITE_SCREEN)}
       />
 
       <InviteCodeDialog
