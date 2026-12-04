@@ -78,7 +78,7 @@ const openCodeForm = async () => {
 };
 
 const enterCode = async (code: string) => {
-  fireEvent.changeText(screen.getByLabelText('Invite code'), code);
+  fireEvent.changeText(screen.getByLabelText('6-digit code'), code);
   await settle();
   await press('Join space');
 };
@@ -335,7 +335,7 @@ describe('a code join answered late', () => {
   const submitHeldCode = async () => {
     const join = held();
     server.accepts['042917'] = [join.answer];
-    fireEvent.changeText(screen.getByLabelText('Invite code'), '042917');
+    fireEvent.changeText(screen.getByLabelText('6-digit code'), '042917');
     await settle();
     fireEvent.press(button('Join space'));
     await settle();
@@ -371,7 +371,7 @@ describe('a code join answered late', () => {
     expect(storedToken()).toBe(token(88));
 
     await chooseCodeEntry();
-    expect(screen.getByLabelText('Invite code').props.value).toBe('');
+    expect(screen.getByLabelText('6-digit code').props.value).toBe('');
     expect(button('Join space').props.accessibilityState?.disabled).toBe(false);
   });
 

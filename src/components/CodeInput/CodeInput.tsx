@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { TextInput as TextInputType } from 'react-native';
 import { Platform, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
-import { Icon } from '@components';
+import Icon from '@components/Icon/Icon';
 import { useTheme, useThemedStyles } from '@hooks';
 
 import { CODE_LENGTH } from './code';

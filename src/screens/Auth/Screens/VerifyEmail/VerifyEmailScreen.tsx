@@ -5,7 +5,7 @@ import { useThemedStyles } from '@hooks';
 import type { RootStackScreenProps } from '@shared/types';
 import type { ScreenNames } from '@shared/enums';
 import FormLayout from '@components/FormLayout/FormLayout';
-import CodeInput from '@screens/Auth/components/CodeInput/CodeInput';
+import CodeInput from '@components/CodeInput/CodeInput';
 import SentToChip from '@screens/Auth/components/SentToChip/SentToChip';
 import useKeyboardLayout from '@hooks/useKeyboardLayout';
 import useVerifyEmail from './useVerifyEmail';

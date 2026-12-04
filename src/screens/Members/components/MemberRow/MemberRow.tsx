@@ -5,6 +5,7 @@ import Icon from '@components/Icon/Icon';
 import { useTheme, useThemedStyles } from '@hooks';
 import type { ResendAvailability } from '../../hooks/useInviteResend';
 
+import { joinedLabel } from './joinedLabel';
 import createStyles from './style';
 
 interface Props {
@@ -42,6 +43,7 @@ const MemberRow = ({ member, isSelf, canAct, onActionPress, isDeliveryFailed = f
         ? 'Owner'
         : null;
 
+  const joined = member.type === 'member' ? joinedLabel(member.joined_at) : null;
   const availability = resend?.availability;
   const resendLabel =
     availability && availability.waitSeconds > 0 ? `Resend in ${availability.waitSeconds}s` : 'Resend';
@@ -81,6 +83,8 @@ const MemberRow = ({ member, isSelf, canAct, onActionPress, isDeliveryFailed = f
             {member.email}
           </Text>
         )}
+
+        {joined && <Text style={styles.rowMeta}>{joined}</Text>}
       </View>
 
       {resend && availability && (

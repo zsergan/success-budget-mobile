@@ -45,6 +45,19 @@ export const refreshSpaceData =
 
 export const spaceAccessLost = createAction<{ spaceId: number }>('space/accessLost');
 
+// Leaves no space selected, so nothing of another space shows as if nothing had happened; choosing one ends it.
+export const currentSpaceLost = createAction('space/currentLost', (space: { id: number; name: string }) => ({
+  payload: { space, lostAt: Date.now() },
+}));
+
+// The selected space is gone: its data and open flows go, and the app says so instead of switching on its own.
+export const loseCurrentSpace =
+  (spaceId: number, name: string): AppThunk =>
+  (dispatch) => {
+    dispatch(dropSpaceData(spaceId));
+    dispatch(currentSpaceLost({ id: spaceId, name }));
+  };
+
 // Nothing cached for a space the user no longer belongs to stays, and its open transaction ends.
 export const dropSpaceData =
   (spaceId: number): AppThunk =>
@@ -59,17 +72,17 @@ export const dropSpaceData =
   };
 
 // The server refused the space itself (the user was removed, or it was deleted): its open flow and data go at once,
-// and the selection moves to another space the user has, without waiting for the spaces list to load again.
+// without waiting for the spaces list to load again. Losing the selected one opens Space access lost.
 export const loseSpaceAccess =
   (spaceId: number): AppThunk =>
   (dispatch, getState) => {
-    const remaining = selectSpaces(getState()).filter(({ id }) => id !== spaceId);
+    const lost = selectSpaces(getState()).find(({ id }) => id === spaceId);
 
-    dispatch(dropSpaceData(spaceId));
+    if (getState().space.currentSpaceId === spaceId) dispatch(loseCurrentSpace(spaceId, lost?.name ?? ''));
+    else dispatch(dropSpaceData(spaceId));
     dispatch(
       spaceApi.util.updateQueryData('getSpaces', undefined, (spaces) => spaces.filter(({ id }) => id !== spaceId)),
     );
-    if (getState().space.currentSpaceId === spaceId) dispatch(activateSpace(pickFallbackSpaceId(remaining)));
     dispatch(spaceApi.util.invalidateTags(['Spaces']));
   };
 

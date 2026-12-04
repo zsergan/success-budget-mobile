@@ -95,6 +95,7 @@ export type RootStackParamList = {
   [ScreenNames.NEW_PASSWORD_SCREEN]: undefined;
   // Deletion management replaces the app; its session lives in the accountDeletion state, never in params.
   [ScreenNames.PENDING_DELETION_SCREEN]: undefined;
+  [ScreenNames.SPACE_ACCESS_LOST_SCREEN]: undefined;
   [ScreenNames.DELETION_CANCELLED_SCREEN]: undefined;
   [ScreenNames.ACCOUNT_DELETED_SCREEN]: undefined;
 };

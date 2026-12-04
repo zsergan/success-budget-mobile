@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { TextInput } from 'react-native';
 import { Text, View } from 'react-native';
 import { Controller } from 'react-hook-form';
 
-import { Banner, Button, Input, RootLayout, SectionTitle, TextLink } from '@components';
+import { Banner, Button, RootLayout, SectionTitle, TextLink } from '@components';
+import CodeInput from '@components/CodeInput/CodeInput';
+import { readClipboardCode, toCode } from '@components/CodeInput/code';
 import { useThemedStyles } from '@hooks';
 import { useAppStore } from '@redux/hooks';
 import { selectInvitationLinkRevision } from '@redux/state/invitation/selectors';
@@ -18,6 +21,7 @@ interface Props extends RootStackScreenProps<ScreenNames.ACCEPT_INVITE_SCREEN> {
 
 const AcceptInviteScreen = ({ navigation }: Props) => {
   const styles = useThemedStyles(createStyles);
+  const codeRef = useRef<TextInput>(null);
 
   // A screen opened from an email may have nothing worth going back to: a join always lands on Home.
   const openJoinedSpace = useCallback(
@@ -121,17 +125,17 @@ const AcceptInviteScreen = ({ navigation }: Props) => {
               name="code"
               control={form.control}
               render={({ field: { onChange, value }, fieldState: { error } }) => (
-                <Input
-                  variant="outlined"
-                  label="Invite code"
-                  accessibilityLabel="Invite code"
-                  error={error?.message}
-                  placeholder="042917"
+                <CodeInput
+                  ref={codeRef}
                   value={value}
-                  onChangeText={(text) => onChange(text.replace(/\D/g, ''))}
-                  keyboardType="number-pad"
-                  autoCorrect={false}
-                  maxLength={6}
+                  onChangeText={(text) => onChange(toCode(text))}
+                  onPaste={async () => {
+                    const pasted = await readClipboardCode();
+                    if (pasted !== '') onChange(pasted);
+                    codeRef.current?.focus();
+                  }}
+                  error={error?.message}
+                  isLocked={form.isSubmitting}
                 />
               )}
             />

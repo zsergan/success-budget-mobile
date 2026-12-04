@@ -14,3 +14,4 @@ export { default as StatsScreen } from './Stats/StatsScreen';
 export * from './TransactionEditor';
 export * from './Transactions';
 export { default as WelcomeScreen } from './Welcome/WelcomeScreen';
+export { default as SpaceAccessLostScreen } from './SpaceAccessLost/SpaceAccessLostScreen';

@@ -19,6 +19,7 @@ import {
   ResetCodeScreen,
   SignInScreen,
   SignUpScreen,
+  SpaceAccessLostScreen,
   TransactionCategoriesScreen,
   TransactionEditorScreen,
   VerifyEmailScreen,
@@ -61,6 +62,7 @@ const RootNavigator = () => {
   }, [dispatch]);
 
   const isReady = phase === 'ready' && deletionScreen === null;
+  const isSpaceLost = useAppSelector((state) => state.space.lostSpace !== null);
   const { onNavigationReady } = useInvitationLinks(navigationRef, isReady);
   useSignInNotice(navigationRef, phase === 'welcome' && deletionScreen === null);
 
@@ -115,7 +117,15 @@ const RootNavigator = () => {
                 options={phaseScreenOptions}
               />
             ) : isReady ? (
-              <>
+              // Losing the selected space, or choosing another after that, starts this stack again from its first screen.
+              <Stack.Group navigationKey={isSpaceLost ? 'spaceLost' : 'space'}>
+                {isSpaceLost && (
+                  <Stack.Screen
+                    name={ScreenNames.SPACE_ACCESS_LOST_SCREEN}
+                    component={SpaceAccessLostScreen}
+                    options={phaseScreenOptions}
+                  />
+                )}
                 <Stack.Screen name={ScreenNames.HOME_SCREEN} component={MainNavigator} options={phaseScreenOptions} />
                 <Stack.Screen
                   name={ScreenNames.TRANSACTION_EDITOR_SCREEN}
@@ -157,7 +167,7 @@ const RootNavigator = () => {
                   component={ChangePasswordScreen}
                   options={{ headerShown: false }}
                 />
-              </>
+              </Stack.Group>
             ) : phase === 'welcome' ? (
               <>
                 <Stack.Screen

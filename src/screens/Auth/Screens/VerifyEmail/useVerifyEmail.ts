@@ -10,7 +10,7 @@ import { verifyEmailMe } from '@redux/state/auth/thunks';
 import { selectAuth } from '@redux/state/auth/selectors';
 import { ScreenNames } from '@shared/enums';
 import type { RootStackScreenProps } from '@shared/types';
-import { CODE_LENGTH, isFilledAtOnce, readClipboardCode, toCode } from '@screens/Auth/components/CodeInput/code';
+import { CODE_LENGTH, isFilledAtOnce, readClipboardCode, toCode } from '@components/CodeInput/code';
 import type { VerifyEmailFailure } from './verifyEmailFailure';
 import { getVerifyEmailFailure } from './verifyEmailFailure';
 

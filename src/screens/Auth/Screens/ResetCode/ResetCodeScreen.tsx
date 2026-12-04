@@ -5,7 +5,7 @@ import { useThemedStyles } from '@hooks';
 import type { RootStackScreenProps } from '@shared/types';
 import { ScreenNames } from '@shared/enums';
 import FormLayout from '@components/FormLayout/FormLayout';
-import CodeInput from '@screens/Auth/components/CodeInput/CodeInput';
+import CodeInput from '@components/CodeInput/CodeInput';
 import SentToChip from '@screens/Auth/components/SentToChip/SentToChip';
 import type { PasswordResetFailure } from '@screens/Auth/passwordReset/passwordResetFailure';
 import PasswordResetFailureBanner from '@screens/Auth/passwordReset/PasswordResetFailureBanner';

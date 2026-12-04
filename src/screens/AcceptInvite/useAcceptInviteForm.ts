@@ -79,6 +79,7 @@ const useAcceptInviteForm = ({ onJoined, captureFlow }: UseAcceptInviteFormProps
     isSubmitDisabled: isSubmitDisabled || waitSeconds > 0,
     waitSeconds,
     submitError,
+    isSubmitting,
   };
 };
 
