@@ -37,7 +37,8 @@ use it, and nothing converts between currencies. Redux Toolkit + RTK Query, Reac
   invalidation rules: `docs/server-data.md`.
 - **Slices hold client state only**: `auth` (session, `sessionKey`),
   `space` (selected space; its id is saved per account and restored by
-  the launch, see `docs/launch.md`), `member` (invite cooldown), `transactionFlow`
+  the launch, see `docs/launch.md`; `lostSpace` while Space access lost
+  replaces the tabs, see `docs/server-data.md`), `member` (invite cooldown), `transactionFlow`
   (the open transaction: its form on the editor route, the details and
   the saved confirmation in one sheet; the route and the sheet follow
   this state, see `docs/sheets.md`; ends on logout or space switch),
