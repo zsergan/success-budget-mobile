@@ -10,6 +10,14 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
     root: {
       flex: 1,
     },
+    title: {
+      fontFamily: theme.fonts.semiBold,
+      ...textRole('titleLg', layout),
+      letterSpacing: theme.letterSpacing.titleLg,
+      color: colors.text,
+      paddingTop: scaleSpace(theme.spacing.sm, layout),
+      paddingBottom: scaleSpace(theme.spacing.md, layout),
+    },
     content: {
       rowGap: scaleSpace(theme.spacing.xl, layout),
       paddingBottom: scaleSpace(theme.spacing.xl, layout),

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { ListGroup, ListRow, RootLayout, SectionTitle } from '@components';
+import { ListGroup, ListRow, RootLayout, useTabBarInset } from '@components';
 import { useThemedStyles } from '@hooks';
 import { useAppDispatch, useSpaceArg } from '@redux/hooks';
 import { logoutMe } from '@redux/state/auth/thunks';
@@ -29,6 +29,7 @@ const SettingsScreen = ({ navigation }: Props) => {
 
   const categoriesQuery = useGetCategoriesQuery(useSpaceArg());
   const profileQuery = useGetProfileQuery();
+  const { obstruction } = useTabBarInset();
   const spacesQuery = useGetSpacesQuery();
   const queries = [categoriesQuery, profileQuery, spacesQuery];
   const refresh = () => queries.forEach((query) => !query.isUninitialized && query.refetch());
@@ -48,8 +49,12 @@ const SettingsScreen = ({ navigation }: Props) => {
       blurredStatusBar
       refresh={refresh}
       isRefreshing={queries.some((query) => query.isFetching)}
+      // The version line scrolls clear of the floating tab panel.
+      contentContainerStyle={{ paddingBottom: obstruction }}
     >
-      <SectionTitle title="Profile" />
+      <Text style={styles.title} accessibilityRole="header">
+        Profile
+      </Text>
 
       <View style={styles.content}>
         <IdentityCard onManage={() => navigation.navigate(ScreenNames.ACCOUNT_SETTINGS_SCREEN)} />
