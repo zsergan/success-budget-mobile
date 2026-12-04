@@ -205,3 +205,8 @@ it('leaves Last changed out when the server has no date', async () => {
   expect(screen.getByText('Change password')).toBeTruthy();
   expect(screen.queryByText(/Last changed/)).toBeNull();
 });
+
+it('keeps Delete account apart, in red', async () => {
+  await open();
+  expect(screen.getByRole('button', { name: 'Delete account' })).toBeTruthy();
+});

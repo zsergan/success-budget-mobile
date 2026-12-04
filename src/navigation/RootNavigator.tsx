@@ -8,10 +8,13 @@ import * as SplashScreen from 'expo-splash-screen';
 import { ToastHost } from '@components/Toast';
 import {
   AcceptInviteScreen,
+  AccountDeletedScreen,
   AccountSettingsScreen,
   CategoriesScreen,
   ChangePasswordScreen,
   CreateSpaceScreen,
+  DeleteAccountScreen,
+  DeletionCancelledScreen,
   ForgotPasswordScreen,
   MembersScreen,
   NewPasswordScreen,
@@ -116,6 +119,18 @@ const RootNavigator = () => {
                 component={PendingDeletionScreen}
                 options={phaseScreenOptions}
               />
+            ) : deletionScreen === 'cancelled' ? (
+              <Stack.Screen
+                name={ScreenNames.DELETION_CANCELLED_SCREEN}
+                component={DeletionCancelledScreen}
+                options={phaseScreenOptions}
+              />
+            ) : deletionScreen === 'deleted' ? (
+              <Stack.Screen
+                name={ScreenNames.ACCOUNT_DELETED_SCREEN}
+                component={AccountDeletedScreen}
+                options={phaseScreenOptions}
+              />
             ) : isReady ? (
               // Losing the selected space, or choosing another after that, starts this stack again from its first screen.
               <Stack.Group navigationKey={isSpaceLost ? 'spaceLost' : 'space'}>
@@ -165,6 +180,11 @@ const RootNavigator = () => {
                 <Stack.Screen
                   name={ScreenNames.CHANGE_PASSWORD_SCREEN}
                   component={ChangePasswordScreen}
+                  options={{ headerShown: false }}
+                />
+                <Stack.Screen
+                  name={ScreenNames.DELETE_ACCOUNT_SCREEN}
+                  component={DeleteAccountScreen}
                   options={{ headerShown: false }}
                 />
               </Stack.Group>

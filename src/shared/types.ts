@@ -52,7 +52,7 @@ export type PasswordResetOutcome = { email: string; outcome: 'updated' | 'unknow
 // Why the app signed out on its own; `recovery` opens password recovery over Sign In instead of a message.
 export type SignInNotice = {
   email: string;
-  kind: 'passwordChanged' | 'passwordUnconfirmed' | 'sessionEnded' | 'recovery';
+  kind: 'passwordChanged' | 'passwordUnconfirmed' | 'sessionEnded' | 'recovery' | 'deletionCancelled';
 };
 
 // The Stats tab's own stack: the overview stays mounted under the transactions of one of its rows.
@@ -83,6 +83,7 @@ export type RootStackParamList = {
   [ScreenNames.ACCEPT_INVITE_SCREEN]: undefined;
   [ScreenNames.ACCOUNT_SETTINGS_SCREEN]: undefined;
   [ScreenNames.CHANGE_PASSWORD_SCREEN]: undefined;
+  [ScreenNames.DELETE_ACCOUNT_SCREEN]: undefined;
   [ScreenNames.LAUNCH_SCREEN]: undefined;
   [ScreenNames.WELCOME_SCREEN]: undefined;
   [ScreenNames.SIGN_IN_SCREEN]: { passwordReset?: PasswordResetOutcome; notice?: SignInNotice } | undefined;

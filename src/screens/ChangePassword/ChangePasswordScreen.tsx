@@ -10,7 +10,7 @@ import { logoutMe } from '@redux/state/auth/thunks';
 import { profileApi } from '@redux/state/profile/api';
 import type { ScreenNames } from '@shared/enums';
 import type { RootStackScreenProps } from '@shared/types';
-import { formatWait } from './changePasswordOutcome';
+import { formatWait } from '@shared/utils/deadline';
 import useChangePasswordForm from './useChangePasswordForm';
 
 import styles from './style';

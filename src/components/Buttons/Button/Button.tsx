@@ -8,7 +8,8 @@ import type { ThemeColors } from '@shared/theme';
 
 import createStyles from './style';
 
-type Variant = 'primary' | 'secondary' | 'outline' | 'tertiary' | 'danger';
+// `dangerText`: a destructive choice beside the main one, as text without a fill.
+type Variant = 'primary' | 'secondary' | 'outline' | 'tertiary' | 'danger' | 'dangerText';
 
 const spinnerColor = (variant: Variant, colors: ThemeColors) =>
   ({
@@ -17,6 +18,7 @@ const spinnerColor = (variant: Variant, colors: ThemeColors) =>
     outline: colors.text,
     tertiary: colors.text,
     danger: colors.onDanger,
+    dangerText: colors.danger,
   })[variant];
 
 interface Props {

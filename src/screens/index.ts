@@ -15,3 +15,4 @@ export * from './TransactionEditor';
 export * from './Transactions';
 export { default as WelcomeScreen } from './Welcome/WelcomeScreen';
 export { default as SpaceAccessLostScreen } from './SpaceAccessLost/SpaceAccessLostScreen';
+export { default as DeleteAccountScreen } from './DeleteAccount/DeleteAccountScreen';

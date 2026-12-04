@@ -55,3 +55,10 @@ export const formatDeadline = (iso: string, timeZone = getDeviceTimeZone()) => {
     zone: zoneName === offset || /^GMT|^UTC/.test(zoneName) ? offset : `${zoneName} (${offset})`,
   };
 };
+
+// A wait the server asked for, as "m:ss".
+export const formatWait = (ms: number) => {
+  const seconds = Math.max(0, Math.ceil(ms / 1000));
+
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+};

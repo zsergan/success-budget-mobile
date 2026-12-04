@@ -17,6 +17,15 @@ const SignInNoticeBanner = ({ notice }: { notice: SignInNotice }) => {
           text="Try signing in with your new password. If it doesn’t work, try your previous password or reset it."
         />
       );
+    case 'deletionCancelled':
+      return (
+        <Banner
+          variant="card"
+          tone="success"
+          title="Deletion cancelled"
+          text="Your account is active again. Sign in to continue."
+        />
+      );
     case 'sessionEnded':
       return (
         <Banner

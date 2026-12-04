@@ -17,7 +17,8 @@ export interface DeletionAccount {
 export type DeletionScreen = 'pending' | 'cancelled' | 'deleted';
 
 // Why the pending screen opened, for what it says first.
-export type PendingEntry = 'scheduled' | 'signIn' | 'recovered' | 'restored';
+// `deleting`: Delete now was accepted and the server is still removing the account.
+export type PendingEntry = 'scheduled' | 'deleting' | 'signIn' | 'recovered' | 'restored';
 
 export type DeletionSubmission = AccountDeletionMode | 'cancel';
 

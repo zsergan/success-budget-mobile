@@ -55,6 +55,16 @@ const AccountSettingsScreen = ({ navigation }: Props) => {
               onPress={() => navigation.navigate(ScreenNames.CHANGE_PASSWORD_SCREEN)}
             />
           </ListGroup>
+
+          <ListGroup>
+            <ListRow
+              icon="trash"
+              label="Delete account"
+              danger
+              chevron={false}
+              onPress={() => navigation.navigate(ScreenNames.DELETE_ACCOUNT_SCREEN)}
+            />
+          </ListGroup>
         </View>
       </FormLayout>
 

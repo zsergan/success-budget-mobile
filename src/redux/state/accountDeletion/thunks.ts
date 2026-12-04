@@ -292,6 +292,23 @@ export const finishDeletedAccount = (): AppThunk<Promise<void>> => async (dispat
   await forgetAccountData(userId);
 };
 
+export type SettledDeletion = 'pending' | 'deleted' | 'active';
+
+// Follows what the server reports after a request (or a check of a lost one): the deleted account's receipt, the
+// pending screen, or, still active, nothing applied.
+export const settleDeletion =
+  (mode: AccountDeletionMode, status: AccountDeletionStatus): AppThunk<Promise<SettledDeletion>> =>
+  async (dispatch) => {
+    if (status.state === 'deleted') {
+      await dispatch(finishDeletedAccount());
+      return 'deleted';
+    }
+    if (!isPendingState(status)) return 'active';
+
+    await dispatch(enterPendingDeletion(mode === 'immediate' ? 'deleting' : 'scheduled', status));
+    return 'pending';
+  };
+
 // Managing needs a fresh deletion session: Sign In opens with the address, and a pending account comes back here.
 export const signInToManageDeletion = (): AppThunk => (dispatch, getState) => {
   const email = getState().accountDeletion.account?.email;

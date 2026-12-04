@@ -44,6 +44,32 @@ Ways in:
 - Scheduling from Account settings ends the ordinary session
   (`logoutMe({ reason: 'deletionScheduled' })`) and keeps managing.
 
+## Requesting deletion
+
+Account settings → Delete account (`DeleteAccountScreen`) explains what
+happens, asks Delete in 7 days or Delete now and the current password, and
+Continue opens a deletion session with it (`400 INVALID_CREDENTIALS` stays
+beside the field; a 429 holds Continue). One confirmation worded for the
+choice follows; nothing is sent before it, and Back ends that session.
+`settleDeletion` follows the answer: `pending` opens the pending screen,
+`deleted` the receipt, `active` says nothing applied. The session is the
+operation identifier: a lost answer reads the status with it and is never
+sent again; if the status cannot be read either, only Check again is
+offered.
+
+## Managing and outcomes
+
+The pending screen offers Cancel deletion, Delete now (after its own
+confirmation) and Log out; one action at a time, the others locked. Past
+the deadline (`can_cancel` false, or `finalizing`) only the wait is shown,
+checked every few seconds until the receipt. A cancellation saves the new
+access token, holds earlier pending writes for the user to send or discard
+and shows Deletion cancelled while the launch loads the account; a lost
+cancellation is settled by the status, and an `active` status without a new
+token opens Sign In with "Deletion cancelled". A `deleted` status runs
+`finishDeletedAccount`: credentials, caches, the invitation and the
+account's stored data go, and Account deleted shows before Welcome.
+
 The status (`GET /users/account-deletion/status`) is RTK Query data cached
 per deletion session. It is asked again on opening, on every return to the
 app and when the server's remaining time (`scheduled_for − server_time`)
