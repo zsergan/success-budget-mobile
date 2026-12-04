@@ -95,6 +95,10 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       color: colors.text,
       textAlign: 'right',
     },
+    valueStacked: {
+      maxWidth: '100%',
+      textAlign: 'left',
+    },
     valueMuted: {
       color: colors.muted,
     },

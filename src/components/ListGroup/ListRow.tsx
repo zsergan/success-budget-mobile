@@ -3,6 +3,7 @@ import type { AccessibilityRole } from 'react-native';
 import { Text, TouchableOpacity, View } from 'react-native';
 
 import Icon from '@components/Icon/Icon';
+import useLayout from '@hooks/useLayout';
 import useTheme from '@hooks/useTheme';
 import useThemedStyles from '@hooks/useThemedStyles';
 import { AppColor } from '@shared/enums';
@@ -22,6 +23,8 @@ export interface ListRowProps {
   leading?: ReactNode;
   label: string;
   sub?: string | null;
+  // An email address in `sub` stays on one line and loses its middle, so its start and domain both show.
+  isSubAddress?: boolean;
   value?: string | null;
   valueTone?: 'text' | 'muted';
   danger?: boolean;
@@ -48,6 +51,7 @@ const ListRow = ({
   leading,
   label,
   sub,
+  isSubAddress = false,
   value,
   valueTone = 'text',
   danger,
@@ -64,6 +68,16 @@ const ListRow = ({
   const styles = useThemedStyles(createStyles);
   const tint = categories[AppColor.AMBER];
   const lines = wrap ? undefined : 1;
+  // At accessibility sizes the value moves under the label, so neither is squeezed into a few letters.
+  const isValueStacked = useLayout().isAccessibilityText;
+  const valueText = !!value && (
+    <Text
+      style={[styles.value, isValueStacked && styles.valueStacked, valueTone === 'muted' && styles.valueMuted]}
+      numberOfLines={isValueStacked ? undefined : lines}
+    >
+      {value}
+    </Text>
+  );
 
   const content = (
     <>
@@ -101,17 +115,18 @@ const ListRow = ({
           {label}
         </Text>
         {!!sub && (
-          <Text style={styles.rowSub} numberOfLines={wrap ? undefined : 2}>
+          <Text
+            style={styles.rowSub}
+            numberOfLines={isSubAddress ? 1 : wrap ? undefined : 2}
+            ellipsizeMode={isSubAddress ? 'middle' : 'tail'}
+          >
             {sub}
           </Text>
         )}
+        {isValueStacked && valueText}
       </View>
 
-      {!!value && (
-        <Text style={[styles.value, valueTone === 'muted' && styles.valueMuted]} numberOfLines={lines}>
-          {value}
-        </Text>
-      )}
+      {!isValueStacked && valueText}
 
       {trailing}
 

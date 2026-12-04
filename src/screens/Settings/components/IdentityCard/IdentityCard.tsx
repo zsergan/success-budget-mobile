@@ -21,6 +21,7 @@ const IdentityCard = ({ onManage }: Props) => {
         isProminent
         label={label}
         sub={name ? profile?.email : null}
+        isSubAddress
         value="Manage"
         onPress={onManage}
         accessibilityLabel={
