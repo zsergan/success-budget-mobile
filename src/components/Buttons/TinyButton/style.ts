@@ -81,6 +81,11 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
     plainTitle: {
       color: colors.muted,
     },
+    linkTitle: {
+      fontSize: scaleFont(13.5, layout),
+      lineHeight: scaleFont(theme.lineHeights.label, layout),
+      color: colors.text,
+    },
   });
 
 export default createStyles;

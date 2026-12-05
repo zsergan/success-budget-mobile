@@ -20,6 +20,17 @@ export const createBreakdownStyles = ({ colors }: ColorTheme, layout: Layout) =>
       borderWidth: 1,
       borderColor: colors.hairline,
     },
+    cardPressed: {
+      opacity: 0.7,
+    },
+    // An empty month's line, inside the card the rows would fill.
+    cardEmpty: {
+      paddingVertical: scaleSpace(theme.spacing.md, layout),
+      fontFamily: theme.fonts.medium,
+      fontSize: scaleFont(theme.fontSizes.bodySm, layout),
+      lineHeight: scaleFont(theme.lineHeights.bodySm, layout),
+      color: colors.muted,
+    },
     cardAssignment: {
       paddingVertical: 4,
     },
@@ -102,20 +113,6 @@ export const createBreakdownStyles = ({ colors }: ColorTheme, layout: Layout) =>
       fontSize: scaleFont(theme.fontSizes.bodySm, layout),
       lineHeight: scaleFont(theme.lineHeights.bodySm, layout),
       color: colors.muted,
-    },
-    more: {
-      minHeight: 44,
-      borderTopWidth: 1,
-      borderTopColor: colors.hairline,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    // Plus Jakarta Sans under-measures its own width and clips the last glyph (see cde3346).
-    moreText: {
-      paddingRight: 2,
-      fontFamily: theme.fonts.semiBold,
-      fontSize: scaleFont(theme.fontSizes.bodySm, layout),
-      color: colors.text,
     },
     iconPlaceholder: {
       width: 34,

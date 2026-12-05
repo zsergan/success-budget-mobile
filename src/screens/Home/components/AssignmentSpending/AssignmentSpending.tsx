@@ -3,7 +3,7 @@ import { Pressable, Text, TouchableOpacity, View } from 'react-native';
 import type { AssignmentBreakdownItem, StatisticsBreakdown } from '@api/dto';
 import type { AssignmentKey } from '@api/models';
 import type { AvatarSubject } from '@components';
-import { AssignmentAvatar, Icon, SectionTitle } from '@components';
+import { AssignmentAvatar, Icon, SectionTitle, TinyButton } from '@components';
 import { useTheme, useThemedStyles } from '@hooks';
 import { homeAssignmentRows, homeMoney } from '@screens/Home/homeFigures';
 import createBreakdownStyles from '@screens/Home/components/TopSpending/style';
@@ -47,18 +47,32 @@ const AssignmentSpending = ({
   const colorTheme = useTheme().colorTheme;
   const { colors } = colorTheme;
   const styles = useThemedStyles(createBreakdownStyles);
-  const { rows, total, hidden } = breakdown
-    ? homeAssignmentRows(breakdown.by_assignment)
-    : { rows: [], total: 0, hidden: 0 };
+  const { rows, hidden } = breakdown ? homeAssignmentRows(breakdown.by_assignment) : { rows: [], hidden: 0 };
   const max = Math.max(...rows.map(({ amount }) => Number(amount)), 0);
 
   return (
     <>
-      <SectionTitle style={styles.title} title="Spending by assignment" subtitle={subtitle} />
+      <SectionTitle
+        style={styles.title}
+        title="Spending by assignment"
+        subtitle={subtitle}
+        button={
+          hidden > 0 && (
+            <TinyButton
+              title="See all"
+              variant="link"
+              accessibilityLabel="Spending by assignment: see all"
+              onPress={onSeeAll}
+            />
+          )
+        }
+      />
 
       {breakdown ? (
         rows.length === 0 ? (
-          <Text style={styles.empty}>No expenses this month.</Text>
+          <View style={styles.card}>
+            <Text style={styles.cardEmpty}>No expenses this month.</Text>
+          </View>
         ) : (
           <View style={[styles.card, styles.cardAssignment]}>
             {rows.map((row, index) => {
@@ -106,12 +120,6 @@ const AssignmentSpending = ({
                 </Pressable>
               );
             })}
-
-            {hidden > 0 && (
-              <TouchableOpacity style={styles.more} onPress={onSeeAll} activeOpacity={0.7} accessibilityRole="button">
-                <Text style={styles.moreText}>{`See all ${total} assignments`}</Text>
-              </TouchableOpacity>
-            )}
           </View>
         )
       ) : isLoading ? (

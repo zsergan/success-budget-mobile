@@ -8,23 +8,14 @@ import type { AssignmentBreakdownItem } from '@api/dto';
 import type { AssignmentKey } from '@api/models';
 import {
   Banner,
-  ConfirmationSheet,
   Fab,
   PendingWritesBanner,
   ScreenFrame,
   SpaceSwitcher,
   useTabBarInset,
-  useTransactionDelete,
   useTransactionFlow,
 } from '@components';
-import {
-  useBalanceVisibility,
-  useConfirmation,
-  useRefreshOnReturn,
-  useScreenRefresh,
-  useSpaceRefresh,
-  useThemedStyles,
-} from '@hooks';
+import { useBalanceVisibility, useRefreshOnReturn, useScreenRefresh, useSpaceRefresh, useThemedStyles } from '@hooks';
 import useStatsData from '@hooks/useStatsData';
 import { getLoadState } from '@redux/api/loadState';
 import { useAppSelector, useRecentArg } from '@redux/hooks';
@@ -65,8 +56,6 @@ const monthName = (date: Date, withYear = false) =>
 // the same month in the device's zone, and the totals are the server's, never sums of the rows on screen.
 const HomeScreen = ({ navigation, route }: Props) => {
   useSpaceRefresh();
-  const { lock: deleteLock, confirmation: deleteConfirmation } = useConfirmation();
-  const { requestDelete } = useTransactionDelete(deleteLock);
   const styles = useThemedStyles(createStyles);
   const scrollRef = useRef<ScrollView>(null);
   const dashboardRef = useRef<View>(null);
@@ -262,7 +251,6 @@ const HomeScreen = ({ navigation, route }: Props) => {
                       onRetry={recentQuery.refetch}
                       onViewAll={() => openHistory()}
                       onPressTransaction={openDetails}
-                      onDeleteTransaction={requestDelete}
                     />
                   </>
                 )}
@@ -290,8 +278,6 @@ const HomeScreen = ({ navigation, route }: Props) => {
       </ScreenFrame>
 
       <Fab onExpense={() => openCreate(TransactionType.EXPENSE)} onIncome={() => openCreate(TransactionType.INCOME)} />
-
-      <ConfirmationSheet confirmation={deleteConfirmation} />
     </>
   );
 };

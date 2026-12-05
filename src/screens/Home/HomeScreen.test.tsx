@@ -142,15 +142,16 @@ describe('HomeScreen', () => {
     expect(screen.getByText('Spending by assignment')).toBeTruthy();
     expect(screen.getByText('Whole space')).toBeTruthy();
     expect(screen.getByText('No member assigned')).toBeTruthy();
-    expect(screen.getByText('Recent transactions')).toBeTruthy();
-    expect(screen.getByText('Latest transactions in September')).toBeTruthy();
+    expect(screen.getByText('Recent')).toBeTruthy();
+    expect(screen.queryByText(/^Latest transactions/)).toBeNull();
+    expect(screen.queryByLabelText('Delete')).toBeNull();
 
     const [summary] = requests('/statistics/summary');
     const [breakdown] = requests('/statistics/breakdown');
     const [feed] = requests('/transactions/feed');
     expect(summary.params).toMatchObject({ period: 'month', anchor_date: '2026-09-01' });
     expect(breakdown.params).toMatchObject({ transaction_type: 'expense', as_of: summary.params?.as_of });
-    expect(feed.params).toMatchObject({ from_date: '2026-09-01', limit: 3 });
+    expect(feed.params).toMatchObject({ from_date: '2026-09-01', limit: 5 });
     expect(requests('/statistics/trend')).toEqual([]);
   });
 
@@ -223,14 +224,23 @@ describe('HomeScreen', () => {
     renderHome();
     await settle();
 
-    fireEvent.press(screen.getByText('See breakdown'));
-    expect(navigationRef.getCurrentRoute()?.name).toBe(ScreenNames.STATS_TAB);
-    expect(navigationRef.getRootState()?.routes.find(({ name }) => name === ScreenNames.STATS_TAB)?.params).toEqual({
+    const byCategory = {
       screen: ScreenNames.STATS_OVERVIEW_SCREEN,
       params: {
         focus: { spaceId: 1, month: '2026-09-01', transactionType: 'expense', mode: 'category' },
       },
-    });
+    };
+    const statsParams = () =>
+      navigationRef.getRootState()?.routes.find(({ name }) => name === ScreenNames.STATS_TAB)?.params;
+
+    fireEvent.press(screen.getByLabelText('Top spending: see all'));
+    expect(navigationRef.getCurrentRoute()?.name).toBe(ScreenNames.STATS_TAB);
+    expect(statsParams()).toEqual(byCategory);
+
+    act(() => navigationRef.navigate(ScreenNames.HOME_TAB));
+    fireEvent.press(screen.getByLabelText(/^Top spending: .*Open the breakdown$/));
+    expect(navigationRef.getCurrentRoute()?.name).toBe(ScreenNames.STATS_TAB);
+    expect(statsParams()).toEqual(byCategory);
 
     act(() => navigationRef.navigate(ScreenNames.HOME_TAB));
     fireEvent.press(screen.getByLabelText(/^Whole space, .* Show its expenses$/));
@@ -259,7 +269,7 @@ describe('HomeScreen', () => {
     expect(dashboard.queryByText('September 2026')).toBeNull();
     expect(dashboard.queryByLabelText('Previous month')).toBeNull();
     expect(dashboard.getByText('September net')).toBeTruthy();
-    expect(dashboard.getByText('Recent transactions')).toBeTruthy();
+    expect(dashboard.getByText('Recent')).toBeTruthy();
   });
 
   it('opens History on the whole month from the preview, with no type or assignment', async () => {
@@ -286,7 +296,6 @@ describe('HomeScreen', () => {
     await settle();
 
     expect(screen.getByText('December 2025')).toBeTruthy();
-    expect(screen.getByText('Latest transactions in December 2025')).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'All transactions for December 2025' }));
     expect(navigationRef.getCurrentRoute()?.params).toMatchObject({
       focus: { spaceId: 1, month: '2025-12-01' },
@@ -313,7 +322,7 @@ describe('HomeScreen', () => {
     await settle();
 
     expect(screen.getByText('July 2026')).toBeTruthy();
-    expect(screen.getByText('Latest transactions in July')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'All transactions for July' })).toBeTruthy();
     expect(requests('/transactions/feed').at(-1)?.params).toMatchObject({ from_date: '2026-07-01' });
     expect(navigationRef.getCurrentRoute()?.params).toEqual({ showMonth: undefined });
   });
@@ -414,7 +423,7 @@ describe('HomeScreen', () => {
       await settle();
 
       expect(screen.queryByText('Couldn’t load the breakdown.')).toBeNull();
-      expect(screen.getByText('See breakdown')).toBeTruthy();
+      expect(screen.getByLabelText('Top spending: see all')).toBeTruthy();
     });
 
     it('never shows the month left behind while the next one loads', async () => {
