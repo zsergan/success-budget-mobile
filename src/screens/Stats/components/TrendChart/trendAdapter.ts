@@ -2,7 +2,8 @@ import type { barDataItem } from 'react-native-gifted-charts';
 
 import type { Money, StatisticsTrend, StatisticsTrendBucket } from '@api/dto';
 import type { ThemeColors } from '@shared/theme';
-import { formatDayRange, getMoneySign, parseDateKey } from '@screens/Stats/format';
+import { getMoneySign } from '@screens/Stats/format';
+import { formatDayRange, parseDateKey } from '@shared/utils';
 
 export const BAR_AREA_HEIGHT = 104;
 export const MIN_BAR_HEIGHT = 3;

@@ -135,8 +135,8 @@ describe('HomeScreen', () => {
     expect(screen.getByText('September 2026')).toBeTruthy();
     expect(screen.getByText('This month')).toBeTruthy();
     expect(screen.getByText('September net')).toBeTruthy();
-    expect(screen.getByText('+$1 185.60')).toBeTruthy();
-    expect(screen.getByText('Surplus')).toBeTruthy();
+    expect(screen.getByText('$1 185.60')).toBeTruthy();
+    expect(screen.getByText(/^Saved \d+% of income$/)).toBeTruthy();
     expect(screen.getByText('Top spending')).toBeTruthy();
     expect(screen.getByText('Housing')).toBeTruthy();
     expect(screen.getByText('Spending by assignment')).toBeTruthy();
@@ -324,8 +324,8 @@ describe('HomeScreen', () => {
 
     fireEvent.press(screen.getByLabelText('Hide amounts'));
 
-    expect(screen.queryByText('+$1 185.60')).toBeNull();
-    expect(screen.getByText('+$••••')).toBeTruthy();
+    expect(screen.queryByText('$1 185.60')).toBeNull();
+    expect(screen.getAllByText('$••••').length).toBeGreaterThan(2);
     expect(screen.getByText('-••••')).toBeTruthy();
   });
 
@@ -376,7 +376,7 @@ describe('HomeScreen', () => {
       Promise.reject({
         response: { status: 500, data: { statusCode: 500, message: 'boom', path: '', timestamp: '' } },
       });
-    const verdicts = () => ['Surplus', 'Deficit', 'Balanced'].filter((text) => screen.queryByText(text));
+    const verdicts = () => screen.queryAllByText(/^(Saved|Spent) /);
 
     it('holds each block’s place with no figures, and keeps the header usable', async () => {
       mockedRequest.mockImplementation((config: RequestConfig) =>
@@ -463,7 +463,7 @@ describe('HomeScreen', () => {
 
     expect(screen.getByText('Nothing in August')).toBeTruthy();
     expect(screen.getByText('August net')).toBeTruthy();
-    expect(screen.queryByText('Balanced')).toBeNull();
+    expect(screen.queryByText(/^(Saved|Spent) /)).toBeNull();
     expect(screen.queryByText('Top spending')).toBeNull();
     expect(screen.getAllByText('Back to September').length).toBeGreaterThan(0);
   });
@@ -508,7 +508,7 @@ describe('HomeScreen', () => {
       await settle();
 
       expect(currency()).toBe('EUR');
-      expect(screen.getByText('+€1 185.60')).toBeTruthy();
+      expect(screen.getByText('€1 185.60')).toBeTruthy();
       expect(requests('/spaces')).toHaveLength(1);
       expect(requests('/statistics/summary')).toHaveLength(1);
       expect(requests('/statistics/breakdown')).toHaveLength(1);
@@ -566,7 +566,7 @@ describe('HomeScreen', () => {
       pull();
       await settle();
       expect(currency()).toBe('USD');
-      expect(screen.getByText('+$1 185.60')).toBeTruthy();
+      expect(screen.getByText('$1 185.60')).toBeTruthy();
       expect(screen.getByText(BANNER)).toBeTruthy();
       expect(spinner()).toBe(false);
 

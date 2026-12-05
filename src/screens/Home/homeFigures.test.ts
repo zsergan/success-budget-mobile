@@ -1,5 +1,6 @@
-import type { AssignmentBreakdownItem } from '@api/dto';
-import { homeAssignmentRows, homeMoney, homeNet } from './homeFigures';
+import type { AssignmentBreakdownItem, StatisticsSummary } from '@api/dto';
+import { STATS_FIXTURES } from '@screens/Stats/fixtures/statsFixtures';
+import { homeAssignmentRows, homeChange, homeMoney, homeNet, homeResultLine } from './homeFigures';
 
 const item = (key: string, amount: string): AssignmentBreakdownItem => ({
   kind: key.startsWith('member:') ? 'member' : (key as AssignmentBreakdownItem['kind']),
@@ -53,13 +54,99 @@ describe('homeAssignmentRows', () => {
   });
 });
 
-describe('hidden amounts', () => {
-  it('hide the figure but keep the currency and the sign of a net', () => {
+const summaryOf = (income: string, expense: string, net: string, count = 4): StatisticsSummary => ({
+  ...STATS_FIXTURES.month.summary,
+  income: { amount: income, count: 0 },
+  expense: { amount: expense, count: 0 },
+  net,
+  transactions_count: count,
+});
+
+describe('homeNet', () => {
+  it('drops the plus of a surplus and keeps the minus of a deficit', () => {
+    expect(homeNet('1050.00', 'USD', false)).toBe('$1 050.00');
+    expect(homeNet('-120.50', 'USD', false)).toBe('−$120.50');
+    expect(homeNet('0.00', 'USD', false)).toBe('$0.00');
+    expect(homeNet('-0.00', 'USD', false)).toBe('$0.00');
+  });
+
+  it('hides the figure but keeps the currency and the minus', () => {
     expect(homeMoney('1250.00', 'USD', false)).toBe('$1 250.00');
     expect(homeMoney('1250.00', 'USD', true)).toBe('$••••');
-    expect(homeNet('-120.50', 'USD', false)).toBe('-$120.50');
-    expect(homeNet('-120.50', 'USD', true)).toBe('-$••••');
+    expect(homeNet('1050.00', 'USD', true)).toBe('$••••');
+    expect(homeNet('-120.50', 'USD', true)).toBe('−$••••');
     expect(homeNet('0.00', 'USD', true)).toBe('$••••');
-    expect(homeNet('-120.50', 'SEK', true)).toBe('-••••\u00a0kr');
+    expect(homeNet('-120.50', 'SEK', true)).toBe('−••••\u00a0kr');
+  });
+});
+
+describe('homeResultLine', () => {
+  it('names the share of income saved', () => {
+    expect(homeResultLine(summaryOf('4200.00', '3150.00', '1050.00'), 'USD', false)).toBe('Saved 25% of income');
+    expect(homeResultLine(summaryOf('500.00', '0.00', '500.00'), 'USD', false)).toBe('Saved 100% of income');
+  });
+
+  it('says less than 1% when the share rounds to zero', () => {
+    expect(homeResultLine(summaryOf('1000.00', '996.00', '4.00'), 'USD', false)).toBe('Saved less than 1% of income');
+    expect(homeResultLine(summaryOf('1000.00', '995.00', '5.00'), 'USD', false)).toBe('Saved 1% of income');
+  });
+
+  it('names the gap of a deficit, without its amount when amounts are hidden', () => {
+    const deficit = summaryOf('3100.00', '3540.00', '-440.00');
+
+    expect(homeResultLine(deficit, 'USD', false)).toBe('Spent $440.00 more than you earned');
+    expect(homeResultLine(deficit, 'USD', true)).toBe('Spent more than you earned');
+    expect(homeResultLine(summaryOf('0.00', '2140.00', '-2140.00'), 'USD', false)).toBe(
+      'Spent $2 140.00 more than you earned',
+    );
+  });
+
+  it('keeps the percentage line with hidden amounts', () => {
+    expect(homeResultLine(summaryOf('4200.00', '3150.00', '1050.00'), 'USD', true)).toBe('Saved 25% of income');
+  });
+
+  it('says a zero net with transactions broke even, and an empty month nothing', () => {
+    expect(homeResultLine(summaryOf('1200.00', '1200.00', '0.00'), 'USD', false)).toBe('Spent exactly what you earned');
+    expect(homeResultLine(summaryOf('0.00', '0.00', '0.00', 0), 'USD', false)).toBeNull();
+  });
+});
+
+describe('homeChange', () => {
+  const previous = {
+    start_date: '2026-08-01',
+    end_date: '2026-08-31',
+    actual_end_date: '2026-08-28',
+    income: { amount: '3000.00', count: 2 },
+    expense: { amount: '2000.00', count: 9 },
+    net: '1000.00',
+    transactions_count: 11,
+  };
+  const withChange = (income: number | null, expense: number | null): StatisticsSummary => ({
+    ...STATS_FIXTURES.month.summary,
+    period: { ...STATS_FIXTURES.month.summary.period, type: 'month', start_date: '2026-09-01' },
+    previous,
+    change: {
+      income: { delta: '0.00', percent: income },
+      expense: { delta: '0.00', percent: expense },
+      net: { delta: '0.00', percent: null },
+    },
+  });
+
+  it('tones a change by what it means and labels the compared days day first', () => {
+    expect(homeChange(withChange(12, 4), 'income')).toEqual({ text: '+12%', tone: 'good', label: 'vs 1–28 Aug' });
+    expect(homeChange(withChange(12, 4), 'expense')).toEqual({ text: '+4%', tone: 'bad', label: 'vs 1–28 Aug' });
+    expect(homeChange(withChange(-8, -8), 'expense')?.tone).toBe('good');
+    expect(homeChange(withChange(0.2, 0), 'income')?.tone).toBe('neutral');
+  });
+
+  it('names a whole previous month', () => {
+    const past = { ...withChange(5, 5), previous: { ...previous, actual_end_date: '2026-08-31' } };
+
+    expect(homeChange(past, 'income')?.label).toBe('vs August');
+  });
+
+  it('has nothing without a previous month or with a zero base', () => {
+    expect(homeChange({ ...withChange(5, 5), previous: null, change: null }, 'income')).toBeNull();
+    expect(homeChange(withChange(null, 5), 'income')).toBeNull();
   });
 });

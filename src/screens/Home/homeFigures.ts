@@ -1,20 +1,54 @@
-import type { AssignmentBreakdownItem, StatisticsBreakdown } from '@api/dto';
-import { formatMoneyAmount, formatSignedAmount, withCurrencySymbol } from '@shared/utils';
+import type { AssignmentBreakdownItem, StatisticsBreakdown, StatisticsSummary } from '@api/dto';
+import type { ChangeTone } from '@shared/utils';
+import { formatChange, formatComparisonLabel, formatMoneyAmount, toCents, withCurrencySymbol } from '@shared/utils';
 
 export const HOME_ASSIGNMENT_ROWS = 5;
 export const HOME_TOP_CATEGORIES = 3;
 
 const HIDDEN = '••••';
+const MINUS = '−';
 
 // Hidden amounts keep their currency and, for a net, its sign: the bars and labels around them stay.
 export const homeMoney = (amount: string, currencyCode: string | undefined, isHidden: boolean) =>
   isHidden ? withCurrencySymbol(HIDDEN, currencyCode) : formatMoneyAmount(amount, currencyCode);
 
+// A surplus needs no sign beside its colour; a deficit keeps its minus, hidden or not.
 export const homeNet = (amount: string, currencyCode: string | undefined, isHidden: boolean) => {
-  if (!isHidden) return formatSignedAmount(amount, currencyCode);
+  const sign = toCents(amount) < 0 ? MINUS : '';
 
-  const sign = Number(amount) > 0 ? '+' : Number(amount) < 0 ? '-' : '';
-  return `${sign}${homeMoney(amount, currencyCode, true)}`;
+  return `${sign}${homeMoney(amount.trim().replace(/^-/, ''), currencyCode, isHidden)}`;
+};
+
+// The month's verdict in words; a month with no transactions has none.
+export const homeResultLine = (summary: StatisticsSummary, currencyCode: string | undefined, isHidden: boolean) => {
+  if (summary.transactions_count === 0) return null;
+
+  const net = toCents(summary.net);
+  if (net === 0) return 'Spent exactly what you earned';
+  if (net < 0) {
+    return isHidden
+      ? 'Spent more than you earned'
+      : `Spent ${homeMoney(summary.net.trim().replace(/^-/, ''), currencyCode, false)} more than you earned`;
+  }
+
+  const saved = Math.round((net / toCents(summary.income.amount)) * 100);
+  return saved < 1 ? 'Saved less than 1% of income' : `Saved ${saved}% of income`;
+};
+
+export interface HomeChange {
+  text: string;
+  tone: ChangeTone;
+  label: string;
+}
+
+// Against the previous month, as Stats compares it; nothing without a previous month or with a zero base.
+export const homeChange = (summary: StatisticsSummary, direction: 'income' | 'expense'): HomeChange | null => {
+  if (!summary.previous || !summary.change) return null;
+
+  const change = formatChange(summary.change[direction], direction);
+  if (!change.hasPercent) return null;
+
+  return { text: change.text, tone: change.tone, label: formatComparisonLabel(summary.period, summary.previous) };
 };
 
 const byAmount = (a: { amount: string }, b: { amount: string }) => Number(b.amount) - Number(a.amount);
