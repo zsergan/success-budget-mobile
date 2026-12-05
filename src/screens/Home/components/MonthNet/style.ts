@@ -10,10 +10,10 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
     // Home Page and Wallets.dc.html's summary card.
     card: {
       marginTop: scaleSpace(10, layout),
-      borderRadius: 22,
+      borderRadius: 20,
       padding: scaleSpace(18, layout),
       rowGap: scaleSpace(14, layout),
-      backgroundColor: colors.surface,
+      backgroundColor: colors.card,
       borderWidth: 1,
       borderColor: colors.hairline,
     },

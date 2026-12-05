@@ -11,8 +11,14 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       marginTop: scaleSpace(26, layout),
     },
     section: {
-      marginTop: scaleSpace(theme.spacing.md, layout),
+      marginTop: scaleSpace(10, layout),
+      borderRadius: 20,
+      paddingHorizontal: scaleSpace(10, layout),
+      paddingVertical: 4,
       rowGap: scaleSpace(theme.spacing.md, layout),
+      backgroundColor: colors.card,
+      borderWidth: 1,
+      borderColor: colors.hairline,
     },
     rows: {
       rowGap: scaleSpace(theme.spacing.sm, layout),

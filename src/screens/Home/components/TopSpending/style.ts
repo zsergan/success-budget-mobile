@@ -13,10 +13,10 @@ export const createBreakdownStyles = ({ colors }: ColorTheme, layout: Layout) =>
     },
     card: {
       marginTop: scaleSpace(10, layout),
-      borderRadius: 18,
+      borderRadius: 20,
       paddingHorizontal: scaleSpace(14, layout),
       paddingVertical: 6,
-      backgroundColor: colors.surface,
+      backgroundColor: colors.card,
       borderWidth: 1,
       borderColor: colors.hairline,
     },
