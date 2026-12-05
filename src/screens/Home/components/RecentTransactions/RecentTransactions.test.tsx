@@ -43,7 +43,6 @@ const renderPreview = (props: Partial<ComponentProps<typeof RecentTransactions>>
         onRetry={jest.fn()}
         onViewAll={onViewAll}
         onPressTransaction={jest.fn()}
-        onDeleteTransaction={jest.fn()}
         {...props}
       />
     </Provider>,
@@ -55,20 +54,30 @@ const renderPreview = (props: Partial<ComponentProps<typeof RecentTransactions>>
 const shownRows = () => screen.queryAllByText(/^Row \d$/).map(({ props }) => props.children);
 
 describe('RecentTransactions', () => {
-  it('names itself a preview of the month, with the way to all of it', () => {
+  it('is titled Recent, with no subtitle, and links to all of the month', () => {
     const { onViewAll } = renderPreview({ recent: mapTransactionFeed(feedDto(rows(1))) });
 
-    expect(screen.getByText('Recent transactions')).toBeTruthy();
-    expect(screen.getByText('Latest transactions in September')).toBeTruthy();
+    expect(screen.getByText('Recent')).toBeTruthy();
+    expect(screen.queryByText(/^Latest transactions/)).toBeNull();
+    expect(screen.getByText('See all')).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'All transactions for September' }));
     expect(onViewAll).toHaveBeenCalledTimes(1);
   });
 
-  it.each([0, 1, 2, 3, 5])('shows at most three of %i records, newest first as the server sent them', (count) => {
+  it.each([0, 1, 3, 5, 7])('shows at most five of %i records, newest first as the server sent them', (count) => {
     renderPreview({ recent: mapTransactionFeed(feedDto(rows(count))) });
 
-    expect(shownRows()).toEqual(['Row 0', 'Row 1', 'Row 2'].slice(0, Math.min(count, 3)));
+    expect(shownRows()).toEqual(['Row 0', 'Row 1', 'Row 2', 'Row 3', 'Row 4'].slice(0, Math.min(count, 5)));
     expect(screen.getByRole('button', { name: 'All transactions for September' })).toBeTruthy();
+  });
+
+  it('opens a row on tap and offers no Delete on any of them', () => {
+    const onPressTransaction = jest.fn();
+    renderPreview({ recent: mapTransactionFeed(feedDto(rows(3))), onPressTransaction });
+
+    expect(screen.queryByLabelText('Delete')).toBeNull();
+    fireEvent.press(screen.getByText('Row 1'));
+    expect(onPressTransaction).toHaveBeenCalledWith(expect.objectContaining({ id: 'tx-1' }));
   });
 
   it('dates every row on its own, with no day headers or day totals', () => {
@@ -130,7 +139,6 @@ describe('RecentTransactions', () => {
           onRetry={onRetry}
           onViewAll={jest.fn()}
           onPressTransaction={jest.fn()}
-          onDeleteTransaction={jest.fn()}
         />
       </Provider>,
     );

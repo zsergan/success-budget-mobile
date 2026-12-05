@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { AccessibilityActionEvent } from 'react-native';
 import { Text, TouchableOpacity, View } from 'react-native';
 import Animated, { interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
@@ -16,6 +17,9 @@ interface Props {
   onIncome: () => void;
 }
 
+const ACCESSIBILITY_ACTIONS = [{ name: 'addIncome', label: 'Add income' }];
+
+// A tap starts the most common record, an expense; a long-press offers both types.
 const Fab = ({ onExpense, onIncome }: Props) => {
   const { colors } = useTheme().colorTheme;
   const styles = useThemedStyles(createStyles);
@@ -24,12 +28,19 @@ const Fab = ({ onExpense, onIncome }: Props) => {
   const rotation = useSharedValue(0);
   const menuProgress = useSharedValue(0);
 
-  const toggle = () => {
-    const nextIsOpen = !isOpen;
-
+  const setMenu = (nextIsOpen: boolean) => {
     setIsOpen(nextIsOpen);
     rotation.value = withTiming(nextIsOpen ? 1 : 0, { duration: 180 });
     menuProgress.value = withTiming(nextIsOpen ? 1 : 0, { duration: nextIsOpen ? 180 : 120 });
+  };
+
+  const handleFabPress = () => {
+    if (isOpen) setMenu(false);
+    else onExpense();
+  };
+
+  const handleAccessibilityAction = ({ nativeEvent }: AccessibilityActionEvent) => {
+    if (nativeEvent.actionName === 'addIncome') handlePress(onIncome);
   };
 
   const handlePress = (action: () => void) => {
@@ -65,7 +76,15 @@ const Fab = ({ onExpense, onIncome }: Props) => {
         </TouchableOpacity>
       </Animated.View>
 
-      <TouchableOpacity onPress={toggle} activeOpacity={0.8}>
+      <TouchableOpacity
+        onPress={handleFabPress}
+        onLongPress={() => setMenu(true)}
+        activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityLabel="Add expense"
+        accessibilityActions={ACCESSIBILITY_ACTIONS}
+        onAccessibilityAction={handleAccessibilityAction}
+      >
         <Animated.View style={[styles.fab, iconStyle]}>
           <Icon name="plus" size={24} color={colors.onAccent} strokeWidth={2.4} />
         </Animated.View>

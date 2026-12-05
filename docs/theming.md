@@ -20,6 +20,9 @@ and is stored under `THEME_PREFERENCE_KEY`. Startup and native surfaces:
   `surface`, with the same tint. Glyphs, tiles, chart segments and bars all
   use that one look; a selection is a neutral ring and check on top of it.
   Member avatars keep their own preset tones.
+- Home's blocks are content platforms on `card` with a 1 px `hairline` and no
+  shadow; shadows stay on floating layers (glass header, tab bar, +, sheets,
+  toasts). Other screens still draw their cards on `surface`.
 - The toast is the `elevated` surface with a `line` outline and the light
   `toast` shadow, so it stays apart from a sheet in both schemes; its type
   marks use `toastOk`, `toastWarn`, `destructive` and `text`, with the sign

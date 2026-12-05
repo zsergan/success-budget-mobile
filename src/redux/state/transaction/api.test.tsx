@@ -80,7 +80,7 @@ describe('transactionApi', () => {
         params: {
           from_date: '2026-10-01',
           to_date: '2026-10-31',
-          limit: 3,
+          limit: 5,
         },
       }),
     );

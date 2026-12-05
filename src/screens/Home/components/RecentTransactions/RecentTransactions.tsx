@@ -1,7 +1,7 @@
-import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 
 import type { TransactionFeedPageModel, TransactionModel } from '@api/models';
-import { EmptyState, Icon, SectionTitle, TransactionCard } from '@components';
+import { EmptyState, SectionTitle, TinyButton, TransactionCard } from '@components';
 import { useTheme, useThemedStyles } from '@hooks';
 import { RECENT_TRANSACTIONS_LIMIT } from '@redux/state/transaction/api';
 
@@ -19,7 +19,6 @@ interface Props {
   onRetry: () => void;
   onViewAll: () => void;
   onPressTransaction: (transaction: TransactionModel) => void;
-  onDeleteTransaction: (transaction: TransactionModel, onSettled: () => void) => void;
 }
 
 // A preview of the month's latest records, each with its own day; the whole month is in History, however few are here.
@@ -33,22 +32,27 @@ const RecentTransactions = ({
   onRetry,
   onViewAll,
   onPressTransaction,
-  onDeleteTransaction,
 }: Props) => {
   const { colors } = useTheme().colorTheme;
   const styles = useThemedStyles(createStyles);
   const transactions = (recent?.items ?? []).slice(0, RECENT_TRANSACTIONS_LIMIT);
-  const historyLabel = `All transactions for ${monthLabel}`;
 
   return (
     <>
       <SectionTitle
         style={styles.title}
-        title="Recent transactions"
-        subtitle={`Latest transactions in ${monthLabel}`}
+        title="Recent"
+        button={
+          <TinyButton
+            title="See all"
+            variant="link"
+            accessibilityLabel={`All transactions for ${monthLabel}`}
+            onPress={onViewAll}
+          />
+        }
       />
 
-      <View style={styles.section}>
+      <View style={styles.card}>
         {isLoading && transactions.length === 0 ? (
           <View style={styles.loadingContainer}>
             <ActivityIndicator color={colors.accent} accessibilityLabel="Loading recent transactions" />
@@ -64,31 +68,18 @@ const RecentTransactions = ({
         ) : transactions.length === 0 ? (
           <Text style={styles.empty}>{`No transactions in ${monthLabel}.`}</Text>
         ) : (
-          <View style={styles.rows}>
-            {transactions.map((transaction) => (
+          transactions.map((transaction, index) => (
+            <View key={transaction.id} style={[styles.row, index > 0 && styles.rowSeparated]}>
               <TransactionCard
-                key={transaction.id}
                 transaction={transaction}
                 currencyCode={currencyCode}
                 isAmountHidden={isHidden}
                 showsDay
                 onPress={onPressTransaction}
-                onDelete={onDeleteTransaction}
               />
-            ))}
-          </View>
+            </View>
+          ))
         )}
-
-        <TouchableOpacity
-          style={styles.history}
-          onPress={onViewAll}
-          activeOpacity={0.7}
-          accessibilityRole="button"
-          accessibilityLabel={historyLabel}
-        >
-          <Text style={styles.historyText}>{historyLabel}</Text>
-          <Icon name="arrow-right" size={16} color={colors.text} strokeWidth={2.1} />
-        </TouchableOpacity>
       </View>
     </>
   );

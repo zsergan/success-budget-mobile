@@ -3,14 +3,10 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { StatisticsSummary } from '@api/dto';
 import { Icon } from '@components';
 import { useTheme, useThemedStyles } from '@hooks';
-import type { ChangeTone, MoneySign } from '@screens/Stats/format';
-import {
-  formatChange,
-  formatComparisonLabel,
-  formatMoney,
-  formatPeriodWord,
-  getMoneySign,
-} from '@screens/Stats/format';
+import type { MoneySign } from '@screens/Stats/format';
+import { formatMoney, formatPeriodWord, getMoneySign } from '@screens/Stats/format';
+import type { ChangeTone } from '@shared/utils';
+import { formatChange, formatComparisonLabel } from '@shared/utils';
 import type { StatsBlock } from '@hooks/useStatsData';
 import type { ThemeColors } from '@shared/theme';
 import BlockError from '../BlockError/BlockError';
