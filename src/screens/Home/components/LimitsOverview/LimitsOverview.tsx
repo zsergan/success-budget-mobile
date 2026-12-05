@@ -4,7 +4,7 @@ import type { LimitModel, LimitsModel } from '@api/models';
 import { SectionTitle, TinyButton } from '@components';
 import { useTheme, useThemedStyles } from '@hooks';
 import type { HomeLimits } from '@screens/Home/homeFigures';
-import { homeLimitDaysLeft, homeLimitGap, homeMoney } from '@screens/Home/homeFigures';
+import { homeLimitDaysLeft, homeLimitGap, homeMoneyInline } from '@screens/Home/homeFigures';
 import type { LimitStatusLevel } from '@shared/utils';
 import { getLimitStatus } from '@shared/utils';
 
@@ -25,7 +25,7 @@ const LimitsOverview = ({ limits, period, currencyCode, isHidden, onOpen }: Prop
   const { colors } = useTheme().colorTheme;
   const styles = useThemedStyles(createStyles);
   const barColor = (level: LimitStatusLevel) => ({ ok: colors.ok, near: colors.warn, over: colors.danger })[level];
-  const money = (amount: string) => homeMoney(amount, currencyCode, isHidden);
+  const money = (amount: string) => homeMoneyInline(amount, currencyCode, isHidden);
 
   const total = () => {
     if (limits.kind !== 'total') return null;

@@ -23,6 +23,10 @@ export const homeMoney = (amount: string, currencyCode: string | undefined, isHi
   isHidden ? withCurrencySymbol(HIDDEN, currencyCode) : formatMoneyAmount(amount, currencyCode);
 
 // A surplus needs no sign beside its colour; a deficit keeps its minus, hidden or not.
+// An amount inside wrapping text: its digit groups stay on one line under large text.
+export const homeMoneyInline = (amount: string, currencyCode: string | undefined, isHidden: boolean) =>
+  homeMoney(amount, currencyCode, isHidden).replace(/ /g, '\u00a0');
+
 export const homeNet = (amount: string, currencyCode: string | undefined, isHidden: boolean) => {
   const sign = toCents(amount) < 0 ? MINUS : '';
 
@@ -38,7 +42,7 @@ export const homeResultLine = (summary: StatisticsSummary, currencyCode: string 
   if (net < 0) {
     return isHidden
       ? 'Spent more than you earned'
-      : `Spent ${homeMoney(summary.net.trim().replace(/^-/, ''), currencyCode, false)} more than you earned`;
+      : `Spent ${homeMoneyInline(summary.net.trim().replace(/^-/, ''), currencyCode, false)} more than you earned`;
   }
 
   const saved = Math.round((net / toCents(summary.income.amount)) * 100);

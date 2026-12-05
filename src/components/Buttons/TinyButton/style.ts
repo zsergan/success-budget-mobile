@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native';
 
 import type { Layout } from '@shared/layout';
 import type { ColorTheme } from '@shared/theme';
-import { fitHeight, scaleFont, scaleSpace } from '@shared/layout';
+import { capRole, fitHeight, scaleFont, scaleSpace } from '@shared/layout';
 import theme from '@shared/theme';
 
 const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
@@ -81,9 +81,10 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
     plainTitle: {
       color: colors.muted,
     },
+    // Capped as a heading is, so a section's title keeps its room beside the link under the largest text.
     linkTitle: {
-      fontSize: scaleFont(13.5, layout),
-      lineHeight: scaleFont(theme.lineHeights.label, layout),
+      fontSize: capRole('titleSm', scaleFont(13.5, layout), layout),
+      lineHeight: capRole('titleSm', scaleFont(theme.lineHeights.label, layout), layout),
       color: colors.text,
     },
   });

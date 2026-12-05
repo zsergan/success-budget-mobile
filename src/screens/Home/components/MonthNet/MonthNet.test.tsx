@@ -35,7 +35,7 @@ it.each([
     'a month of expenses only',
     summaryOf('0.00', '2140.00', '-2140.00', 4),
     '−$2 140.00',
-    'Spent $2 140.00 more than you earned',
+    'Spent $2\u00a0140.00 more than you earned',
   ],
   [
     'income and expenses that cancel out',

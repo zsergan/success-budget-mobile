@@ -635,8 +635,8 @@ describe('HomeScreen limits', () => {
     await settle();
 
     expect(screen.getByText('Monthly limit')).toBeTruthy();
-    expect(screen.getByText('$1 350.00 left')).toBeTruthy();
-    expect(screen.getByText('of $4 500.00')).toBeTruthy();
+    expect(screen.getByText('$1\u00a0350.00 left')).toBeTruthy();
+    expect(screen.getByText('of $4\u00a0500.00')).toBeTruthy();
     expect(screen.getByText('70% used')).toBeTruthy();
     expect(screen.getByText('3 days left')).toBeTruthy();
     const titles = dashboard()
@@ -658,7 +658,7 @@ describe('HomeScreen limits', () => {
     await settle();
 
     expect(screen.getByText('$120.00 over')).toBeTruthy();
-    expect(screen.getByText('$4 500.00')).toBeTruthy();
+    expect(screen.getByText('$4\u00a0500.00')).toBeTruthy();
     expect(screen.getByText('102% used')).toBeTruthy();
 
     fireEvent.press(screen.getByLabelText('Hide amounts'));

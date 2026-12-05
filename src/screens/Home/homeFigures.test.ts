@@ -91,6 +91,10 @@ describe('homeNet', () => {
 });
 
 describe('homeResultLine', () => {
+  it('keeps the amount of a deficit on one line', () => {
+    expect(homeResultLine(summaryOf('0.00', '2140.00', '-2140.00'), 'USD', false)).not.toMatch(/\d \d/);
+  });
+
   it('names the share of income saved', () => {
     expect(homeResultLine(summaryOf('4200.00', '3150.00', '1050.00'), 'USD', false)).toBe('Saved 25% of income');
     expect(homeResultLine(summaryOf('500.00', '0.00', '500.00'), 'USD', false)).toBe('Saved 100% of income');
@@ -107,7 +111,7 @@ describe('homeResultLine', () => {
     expect(homeResultLine(deficit, 'USD', false)).toBe('Spent $440.00 more than you earned');
     expect(homeResultLine(deficit, 'USD', true)).toBe('Spent more than you earned');
     expect(homeResultLine(summaryOf('0.00', '2140.00', '-2140.00'), 'USD', false)).toBe(
-      'Spent $2 140.00 more than you earned',
+      'Spent $2\u00a0140.00 more than you earned',
     );
   });
 

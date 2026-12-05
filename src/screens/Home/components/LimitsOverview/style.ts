@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native';
 
 import type { Layout } from '@shared/layout';
 import type { ColorTheme } from '@shared/theme';
-import { scaleFont, scaleSpace } from '@shared/layout';
+import { capRole, scaleFont, scaleSpace } from '@shared/layout';
 import theme from '@shared/theme';
 
 const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
@@ -37,20 +37,21 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       alignItems: 'baseline',
       columnGap: 6,
     },
-    // Plus Jakarta Sans under-measures its own width and clips the last glyph (see cde3346).
+    // Capped like the month's net (and its suffix with it), so the amount keeps to one line in the card on an SE at
+    // the largest sizes; the trailing padding is for Plus Jakarta Sans, which under-measures and clips its last glyph (see cde3346).
     totalMain: {
       paddingRight: 2,
       fontFamily: theme.fonts.bold,
-      fontSize: scaleFont(22, layout),
-      lineHeight: scaleFont(28, layout),
+      fontSize: capRole('display', scaleFont(22, layout), layout),
+      lineHeight: capRole('display', scaleFont(28, layout), layout),
       letterSpacing: -0.6,
       color: colors.text,
     },
     totalOf: {
       paddingRight: 2,
       fontFamily: theme.fonts.semiBold,
-      fontSize: scaleFont(13, layout),
-      lineHeight: scaleFont(18, layout),
+      fontSize: capRole('display', scaleFont(13, layout), layout),
+      lineHeight: capRole('display', scaleFont(18, layout), layout),
       color: colors.muted,
     },
     over: {
