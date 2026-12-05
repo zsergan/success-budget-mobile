@@ -1,6 +1,16 @@
 import type { AssignmentBreakdownItem, StatisticsSummary } from '@api/dto';
+import type { LimitModel, LimitsModel } from '@api/models';
 import { STATS_FIXTURES } from '@screens/Stats/fixtures/statsFixtures';
-import { homeAssignmentRows, homeChange, homeMoney, homeNet, homeResultLine } from './homeFigures';
+import {
+  homeAssignmentRows,
+  homeChange,
+  homeLimitDaysLeft,
+  homeLimitGap,
+  homeLimits,
+  homeMoney,
+  homeNet,
+  homeResultLine,
+} from './homeFigures';
 
 const item = (key: string, amount: string): AssignmentBreakdownItem => ({
   kind: key.startsWith('member:') ? 'member' : (key as AssignmentBreakdownItem['kind']),
@@ -148,5 +158,69 @@ describe('homeChange', () => {
   it('has nothing without a previous month or with a zero base', () => {
     expect(homeChange({ ...withChange(5, 5), previous: null, change: null }, 'income')).toBeNull();
     expect(homeChange(withChange(null, 5), 'income')).toBeNull();
+  });
+});
+
+const limit = (id: number, amount: string, spent: number): LimitModel => ({
+  id,
+  name: null,
+  amount,
+  spent,
+  inPercent: Math.round((spent / Number(amount)) * 100),
+  categories: [],
+});
+const limitsOf = (total: LimitModel | null, categoryLimits: LimitModel[]): LimitsModel => ({
+  period: null,
+  total,
+  categoryLimits,
+  overAllocation: null,
+});
+
+describe('homeLimits', () => {
+  it('has nothing to show without limits', () => {
+    expect(homeLimits(limitsOf(null, []))).toBeNull();
+  });
+
+  it('shows the monthly total when there is one, whatever the category limits', () => {
+    const total = limit(9, '4500.00', 3150);
+
+    expect(homeLimits(limitsOf(total, [limit(1, '100.00', 200)]))).toEqual({ kind: 'total', limit: total });
+  });
+
+  it('otherwise shows the three category limits with the highest share used, highest first', () => {
+    const shown = homeLimits(
+      limitsOf(null, [
+        limit(1, '200.00', 90),
+        limit(2, '600.00', 610),
+        limit(3, '150.00', 20),
+        limit(4, '350.00', 280),
+      ]),
+    );
+
+    expect(shown?.kind === 'categories' && shown.rows.map(({ id }) => id)).toEqual([2, 4, 1]);
+  });
+});
+
+describe('homeLimitGap', () => {
+  it('names what is left, or how far over, to the cent', () => {
+    expect(homeLimitGap(limit(1, '4500.00', 3150.1))).toEqual({ isOver: false, gap: '1349.90' });
+    expect(homeLimitGap(limit(1, '4500.00', 4620))).toEqual({ isOver: true, gap: '120.00' });
+    expect(homeLimitGap(limit(1, '4500.00', 4500))).toEqual({ isOver: false, gap: '0.00' });
+  });
+});
+
+describe('homeLimitDaysLeft', () => {
+  const period = { timeZone: 'Europe/Berlin', startDate: '2026-09-01', endDate: '2026-09-30' };
+
+  it('counts today as a day left', () => {
+    expect(homeLimitDaysLeft(period, '2026-09-28')).toBe(3);
+    expect(homeLimitDaysLeft(period, '2026-09-30')).toBe(1);
+    expect(homeLimitDaysLeft(period, '2026-09-01')).toBe(30);
+  });
+
+  it('has no days without a period or outside it', () => {
+    expect(homeLimitDaysLeft(null, '2026-09-28')).toBeNull();
+    expect(homeLimitDaysLeft(period, '2026-10-01')).toBeNull();
+    expect(homeLimitDaysLeft(period, '2026-08-31')).toBeNull();
   });
 });

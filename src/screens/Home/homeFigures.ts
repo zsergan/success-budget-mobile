@@ -1,9 +1,19 @@
 import type { AssignmentBreakdownItem, StatisticsBreakdown, StatisticsSummary } from '@api/dto';
+import type { LimitModel, LimitsModel } from '@api/models';
 import type { ChangeTone } from '@shared/utils';
-import { formatChange, formatComparisonLabel, formatMoneyAmount, toCents, withCurrencySymbol } from '@shared/utils';
+import {
+  daysBetween,
+  deviceToday,
+  formatChange,
+  formatComparisonLabel,
+  formatMoneyAmount,
+  toCents,
+  withCurrencySymbol,
+} from '@shared/utils';
 
 export const HOME_ASSIGNMENT_ROWS = 5;
 export const HOME_TOP_CATEGORIES = 3;
+export const HOME_CATEGORY_LIMITS = 3;
 
 const HIDDEN = '••••';
 const MINUS = '−';
@@ -67,4 +77,30 @@ export const homeAssignmentRows = (
   );
 
   return { rows, total: all.length, hidden: all.length - rows.length };
+};
+
+export type HomeLimits = { kind: 'total'; limit: LimitModel } | { kind: 'categories'; rows: LimitModel[] };
+
+// The monthly total when there is one, otherwise the category limits nearest to (or furthest past) their amount.
+export const homeLimits = ({ total, categoryLimits }: LimitsModel): HomeLimits | null => {
+  if (total) return { kind: 'total', limit: total };
+  if (categoryLimits.length === 0) return null;
+
+  const rows = [...categoryLimits].sort((a, b) => b.inPercent - a.inPercent).slice(0, HOME_CATEGORY_LIMITS);
+  return { kind: 'categories', rows };
+};
+
+// What is left of a limit, or how far past it the month is, as a money string.
+export const homeLimitGap = ({ amount, spent }: LimitModel) => {
+  const gap = toCents(amount) - Math.round(spent * 100);
+
+  return { isOver: gap < 0, gap: (Math.abs(gap) / 100).toFixed(2) };
+};
+
+// Today counts as a day left; nothing when the limits' month is not the one the device is in.
+export const homeLimitDaysLeft = (period: LimitsModel['period'], today = deviceToday()) => {
+  if (!period) return null;
+
+  const days = daysBetween(today, period.endDate) + 1;
+  return days >= 1 && today >= period.startDate ? days : null;
 };

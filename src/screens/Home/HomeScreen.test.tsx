@@ -6,7 +6,7 @@ import { NavigationContainer, createNavigationContainerRef } from '@react-naviga
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 
-import type { Space } from '@api/dto';
+import type { GetLimitsResponse, LimitView, Space } from '@api/dto';
 import { withSheetHost } from '@components/ConfirmationSheet/testing';
 import { withToasts } from '@components/Toast/testing';
 import { logoutMe } from '@redux/state/auth/thunks';
@@ -18,7 +18,7 @@ import { selectCurrentSpaceCurrencyCode } from '@redux/state/space/selectors';
 import { activateSpace } from '@redux/state/space/thunks';
 import { feedDto, transactionDto } from '@redux/state/transaction/fixtures';
 import { STATS_FIXTURES } from '@screens/Stats/fixtures/statsFixtures';
-import { ScreenNames, SpaceType, TransactionType } from '@shared/enums';
+import { AppColor, ScreenNames, SpaceType, TransactionType } from '@shared/enums';
 import type { MainTabParamList } from '@shared/types';
 import HomeScreen from './HomeScreen';
 
@@ -72,6 +72,18 @@ const space = (type: SpaceType, memberCount = 3): Space => ({
 
 let fixture = STATS_FIXTURES.month;
 
+const NO_LIMITS: GetLimitsResponse = { total: null, categories: [], over_allocation: null };
+let limitsResponse: GetLimitsResponse = NO_LIMITS;
+
+const limitView = (id: number, name: string, amount: string, spent: number): LimitView => ({
+  id,
+  name: null,
+  amount,
+  spent,
+  in_percent: Math.round((spent / Number(amount)) * 100),
+  categories: [{ id, name, icon: 'other', color: AppColor.SLATE }],
+});
+
 const respond = ({ url, params }: RequestConfig) => {
   if (url.endsWith('/statistics/summary')) return Promise.resolve({ data: fixture.summary });
   if (url.endsWith('/statistics/breakdown')) {
@@ -80,6 +92,7 @@ const respond = ({ url, params }: RequestConfig) => {
   if (url.endsWith('/transactions/feed')) {
     return Promise.resolve({ data: feedDto([transactionDto({ date: '2026-09-27' })]) });
   }
+  if (url.endsWith('/limits')) return Promise.resolve({ data: limitsResponse });
 
   return Promise.resolve({ data: [] });
 };
@@ -107,6 +120,7 @@ const renderHome = (type = SpaceType.GROUP, memberCount = 3) => {
               <Tab.Screen name={ScreenNames.HOME_TAB} component={HomeScreen} />
               <Tab.Screen name={ScreenNames.TRANSACTIONS_TAB} component={Stub} />
               <Tab.Screen name={ScreenNames.STATS_TAB} component={Stub} />
+              <Tab.Screen name={ScreenNames.LIMITS_TAB} component={Stub} />
             </Tab.Navigator>
           </NavigationContainer>,
         ),
@@ -124,6 +138,7 @@ const requests = (end: string) =>
 beforeEach(() => {
   jest.clearAllMocks();
   fixture = STATS_FIXTURES.month;
+  limitsResponse = NO_LIMITS;
   mockedRequest.mockImplementation(respond);
 });
 
@@ -598,5 +613,116 @@ describe('HomeScreen', () => {
 
       expect(requests('/spaces')).toHaveLength(0);
     });
+  });
+});
+
+describe('HomeScreen limits', () => {
+  const period = { time_zone: 'Europe/Berlin', start_date: '2026-09-01', end_date: '2026-09-30' };
+  const dashboard = () => within(screen.getByTestId('home-dashboard'));
+
+  it('shows no limits card when the space has no limits', async () => {
+    renderHome();
+    await settle();
+
+    expect(screen.getByText('September net')).toBeTruthy();
+    expect(dashboard().queryByText('Limits')).toBeNull();
+    expect(screen.queryByText('Monthly limit')).toBeNull();
+  });
+
+  it('shows how much of the monthly limit is left, between the month and top spending, and opens Limits', async () => {
+    limitsResponse = { ...NO_LIMITS, period, total: { ...limitView(9, 'Total', '4500.00', 3150), name: 'Total' } };
+    renderHome();
+    await settle();
+
+    expect(screen.getByText('Monthly limit')).toBeTruthy();
+    expect(screen.getByText('$1 350.00 left')).toBeTruthy();
+    expect(screen.getByText('of $4 500.00')).toBeTruthy();
+    expect(screen.getByText('70% used')).toBeTruthy();
+    expect(screen.getByText('3 days left')).toBeTruthy();
+    const titles = dashboard()
+      .queryAllByText(/^(September net|Limits|Top spending|Recent)$/)
+      .map(({ props }) => props.children);
+    expect(titles).toEqual(['September net', 'Limits', 'Top spending', 'Recent']);
+
+    fireEvent.press(screen.getByLabelText('Limits: see all'));
+    expect(navigationRef.getCurrentRoute()?.name).toBe(ScreenNames.LIMITS_TAB);
+
+    act(() => navigationRef.navigate(ScreenNames.HOME_TAB));
+    fireEvent.press(screen.getByLabelText(/^Monthly limit: .*Open Limits$/));
+    expect(navigationRef.getCurrentRoute()?.name).toBe(ScreenNames.LIMITS_TAB);
+  });
+
+  it('says how far over the limit the month is, and masks the amounts with the eye', async () => {
+    limitsResponse = { ...NO_LIMITS, period, total: limitView(9, 'Total', '4500.00', 4620) };
+    renderHome();
+    await settle();
+
+    expect(screen.getByText('$120.00 over')).toBeTruthy();
+    expect(screen.getByText('$4 500.00')).toBeTruthy();
+    expect(screen.getByText('102% used')).toBeTruthy();
+
+    fireEvent.press(screen.getByLabelText('Hide amounts'));
+    expect(screen.getByText('$•••• over')).toBeTruthy();
+    expect(screen.getByText('102% used')).toBeTruthy();
+
+    fireEvent.press(screen.getByLabelText('Show amounts'));
+  });
+
+  it('shows the three category limits with the highest share used when there is no total', async () => {
+    limitsResponse = {
+      ...NO_LIMITS,
+      period,
+      categories: [
+        limitView(1, 'Transport', '200.00', 90),
+        limitView(2, 'Grocery', '600.00', 610),
+        limitView(3, 'Fun', '150.00', 20),
+        limitView(4, 'Restaurant', '350.00', 280),
+      ],
+    };
+    renderHome();
+    await settle();
+
+    expect(screen.queryByText('Monthly limit')).toBeNull();
+    expect(dashboard().getByText('Limits')).toBeTruthy();
+    const names = screen.queryAllByText(/^(Transport|Grocery|Fun|Restaurant)$/).map(({ props }) => props.children);
+    expect(names).toEqual(['Grocery', 'Restaurant', 'Transport']);
+    expect(screen.getByText('$610.00 of $600.00')).toBeTruthy();
+  });
+
+  it('shows no limits card for a past month', async () => {
+    limitsResponse = { ...NO_LIMITS, period, total: limitView(9, 'Total', '4500.00', 3150) };
+    renderHome();
+    await settle();
+    expect(screen.getByText('Monthly limit')).toBeTruthy();
+
+    fireEvent.press(screen.getByLabelText('Previous month'));
+    await settle();
+    expect(screen.getByText('August net')).toBeTruthy();
+    expect(screen.queryByText('Monthly limit')).toBeNull();
+  });
+
+  it('shows no limits card while the limits load', async () => {
+    const never = () => new Promise<never>(() => {});
+    mockedRequest.mockImplementation((config: RequestConfig) =>
+      config.url.endsWith('/limits') ? never() : respond(config),
+    );
+    renderHome();
+    await settle();
+    expect(screen.getByText('September net')).toBeTruthy();
+    expect(dashboard().queryByText('Limits')).toBeNull();
+  });
+
+  it('shows no limits card after the limits failed to load', async () => {
+    mockedRequest.mockImplementation((config: RequestConfig) =>
+      config.url.endsWith('/limits')
+        ? Promise.reject({
+            response: { status: 500, data: { statusCode: 500, message: 'boom', path: '', timestamp: '' } },
+          })
+        : respond(config),
+    );
+    renderHome();
+    await settle();
+    expect(screen.getByText('September net')).toBeTruthy();
+    expect(dashboard().queryByText('Limits')).toBeNull();
   });
 });
