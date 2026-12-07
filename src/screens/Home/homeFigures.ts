@@ -7,6 +7,7 @@ import {
   formatChange,
   formatComparisonLabel,
   formatMoneyAmount,
+  keepTogether,
   toCents,
   withCurrencySymbol,
 } from '@shared/utils';
@@ -22,11 +23,10 @@ const MINUS = '−';
 export const homeMoney = (amount: string, currencyCode: string | undefined, isHidden: boolean) =>
   isHidden ? withCurrencySymbol(HIDDEN, currencyCode) : formatMoneyAmount(amount, currencyCode);
 
-// A surplus needs no sign beside its colour; a deficit keeps its minus, hidden or not.
-// An amount inside wrapping text: its digit groups stay on one line under large text.
 export const homeMoneyInline = (amount: string, currencyCode: string | undefined, isHidden: boolean) =>
-  homeMoney(amount, currencyCode, isHidden).replace(/ /g, '\u00a0');
+  keepTogether(homeMoney(amount, currencyCode, isHidden));
 
+// A surplus needs no sign beside its colour; a deficit keeps its minus, hidden or not.
 export const homeNet = (amount: string, currencyCode: string | undefined, isHidden: boolean) => {
   const sign = toCents(amount) < 0 ? MINUS : '';
 

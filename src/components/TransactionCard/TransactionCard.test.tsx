@@ -47,7 +47,7 @@ afterEach(() => {
   jest.clearAllTimers();
 });
 
-const renderCard = (overrides = {}, spaceType?: SpaceType, { showsDay = false } = {}) => {
+const renderCard = (overrides = {}, spaceType?: SpaceType, { showsDay = false, isAmountHidden = false } = {}) => {
   const store = createAppStore();
   stores.push(store);
   if (spaceType) {
@@ -82,6 +82,7 @@ const renderCard = (overrides = {}, spaceType?: SpaceType, { showsDay = false } 
       <TransactionCard
         transaction={transaction}
         currencyCode="USD"
+        isAmountHidden={isAmountHidden}
         showsDay={showsDay}
         onPress={onPress}
         onDelete={onDelete}
@@ -111,6 +112,16 @@ describe('TransactionCard', () => {
 
     expect(onPress).not.toHaveBeenCalled();
     expect(screen.queryByText('-$12.00')).toBeNull();
+  });
+
+  it.each([
+    ['visible', false, '-$1\u00a0900.00'],
+    ['hidden', true, '-••••'],
+  ])('keeps a %s amount on one line under large text', (_name, isAmountHidden, text) => {
+    renderCard({ amount: '1900.00' }, undefined, { isAmountHidden });
+
+    // The default matcher folds a non-breaking space into an ordinary one; the rendered text must not.
+    expect(screen.getByText(text).props.children).toBe(text);
   });
 
   it('shows an initial balance neutrally, without a sign or Delete', () => {

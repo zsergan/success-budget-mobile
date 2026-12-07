@@ -52,6 +52,9 @@ export const hexToRgba = (hex: string, alpha: number) => {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 };
 
+// An amount inside text that can wrap: its digit groups and symbol stay on one line under large text.
+export const keepTogether = (text: string) => text.replace(/ /g, ' ');
+
 export const formatAmount = (amount: number | string, transactionType: TransactionType, currency?: string) =>
   `${transactionType === TransactionType.EXPENSE ? '-' : '+'}${formatMoneyAmount(amount, currency)}`;
 

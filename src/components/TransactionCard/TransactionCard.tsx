@@ -13,7 +13,14 @@ import { selectProfileId } from '@redux/state/profile/selectors';
 import { selectIsPersonalSpace } from '@redux/state/space/selectors';
 import { selectIsDeleting } from '@redux/state/transactionFlow/selectors';
 import Icon from '../Icon/Icon';
-import { assignmentLabel, formatAmount, formatMoneyAmount, formatRelativeDate, isOwnAssignment } from '@shared/utils';
+import {
+  assignmentLabel,
+  formatAmount,
+  formatMoneyAmount,
+  formatRelativeDate,
+  isOwnAssignment,
+  keepTogether,
+} from '@shared/utils';
 import { TransactionType } from '@shared/enums';
 
 import createStyles from './style';
@@ -64,6 +71,13 @@ const TransactionCard = ({
   const tag = isSystem ? 'Archived' : author.source === 'imported' ? 'Imported' : null;
   const day = showsDay ? formatRelativeDate(transaction.date) : null;
   const hasMeta = !!(description || shownAssignment || day);
+  const amount = keepTogether(
+    isAmountHidden
+      ? `${isSystem ? '' : isIncome ? '+' : '-'}••••`
+      : isSystem
+        ? formatMoneyAmount(transaction.amount, currencyCode)
+        : formatAmount(transaction.amount, transaction.transactionType, currencyCode),
+  );
 
   // A row being deleted stays put, dimmed, until the server answers.
   const card = (
@@ -102,13 +116,7 @@ const TransactionCard = ({
           {isDeleting ? (
             <ActivityIndicator size="small" color={colors.muted} />
           ) : (
-            <Text style={[styles.amount, isIncome && styles.income]}>
-              {isAmountHidden
-                ? `${isSystem ? '' : isIncome ? '+' : '-'}••••`
-                : isSystem
-                  ? formatMoneyAmount(transaction.amount, currencyCode)
-                  : formatAmount(transaction.amount, transaction.transactionType, currencyCode)}
-            </Text>
+            <Text style={[styles.amount, isIncome && styles.income]}>{amount}</Text>
           )}
         </View>
 
