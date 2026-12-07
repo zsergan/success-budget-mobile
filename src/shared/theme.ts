@@ -6,6 +6,8 @@ export type ColorSchemeName = 'light' | 'dark';
 
 export interface ThemeColors {
   bg: string;
+  // A content platform on `bg` (Home's blocks): set apart by tone and a hairline, never by a shadow.
+  card: string;
   surface: string;
   elevated: string;
   text: string;
@@ -117,6 +119,7 @@ export interface ColorTheme {
 
 const lightColors: ThemeColors = {
   bg: '#F6F7F9',
+  card: '#FFFFFF',
   surface: '#FCFDFE',
   elevated: '#FFFFFF',
   text: '#1D2430',
@@ -166,6 +169,7 @@ const lightColors: ThemeColors = {
 
 const darkColors: ThemeColors = {
   bg: '#0E1218',
+  card: '#161C25',
   surface: '#161C25',
   elevated: '#1F2733',
   text: '#F2F4F8',

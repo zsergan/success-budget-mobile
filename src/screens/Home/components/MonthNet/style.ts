@@ -10,49 +10,18 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
     // Home Page and Wallets.dc.html's summary card.
     card: {
       marginTop: scaleSpace(10, layout),
-      borderRadius: 22,
+      borderRadius: 20,
       padding: scaleSpace(18, layout),
-      rowGap: scaleSpace(14, layout),
-      backgroundColor: colors.surface,
+      rowGap: scaleSpace(6, layout),
+      backgroundColor: colors.card,
       borderWidth: 1,
       borderColor: colors.hairline,
     },
-    // Under large text the badge goes below the month rather than squeeze its name.
-    labelRow: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      alignItems: 'center',
-      columnGap: scaleSpace(theme.spacing.sm, layout),
-      rowGap: 6,
-    },
     label: {
-      flexShrink: 1,
       fontFamily: theme.fonts.bold,
       fontSize: scaleFont(12.5, layout),
       lineHeight: scaleFont(theme.lineHeights.caption, layout),
       color: colors.muted,
-    },
-    badge: {
-      marginLeft: 'auto',
-      minHeight: 22,
-      borderRadius: 8,
-      paddingHorizontal: 8,
-      justifyContent: 'center',
-    },
-    badgeOk: {
-      backgroundColor: colors.okSoft,
-    },
-    badgeDanger: {
-      backgroundColor: colors.dangerSoft,
-    },
-    badgeNeutral: {
-      backgroundColor: colors.track,
-    },
-    // Plus Jakarta Sans under-measures its own width and clips the last glyph (see cde3346).
-    badgeText: {
-      paddingRight: 2,
-      fontFamily: theme.fonts.bold,
-      fontSize: scaleFont(theme.fontSizes.micro, layout),
     },
     // The month's figure follows the width fully, so it keeps its room in the card on an SE.
     net: {
@@ -61,8 +30,16 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       lineHeight: capRole('display', scaleFont(44, layout, 1), layout),
       letterSpacing: -1.6,
     },
+    result: {
+      paddingRight: 2,
+      fontFamily: theme.fonts.semiBold,
+      fontSize: scaleFont(13.5, layout),
+      lineHeight: scaleFont(19, layout),
+      color: colors.text,
+    },
     // Side by side the two amounts are cut short under large text; they stack instead.
     split: {
+      marginTop: scaleSpace(theme.spacing.sm, layout),
       flexDirection: layout.isLargeText ? 'column' : 'row',
       columnGap: scaleSpace(10, layout),
       rowGap: scaleSpace(theme.spacing.sm, layout),
@@ -77,11 +54,6 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       rowGap: 4,
       backgroundColor: colors.bg,
     },
-    partLabelRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      columnGap: 5,
-    },
     partLabel: {
       fontFamily: theme.fonts.semiBold,
       fontSize: scaleFont(theme.fontSizes.caption, layout),
@@ -95,8 +67,55 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       letterSpacing: -0.3,
       color: colors.text,
     },
+    // Under large text the label goes below the chip rather than squeeze it.
+    changeRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      columnGap: 6,
+      rowGap: 2,
+    },
+    chip: {
+      minHeight: 20,
+      borderRadius: 7,
+      paddingHorizontal: 6,
+      justifyContent: 'center',
+    },
+    chipGood: {
+      backgroundColor: colors.okSoft,
+    },
+    chipBad: {
+      backgroundColor: colors.dangerSoft,
+    },
+    chipNeutral: {
+      backgroundColor: colors.track,
+    },
+    // Plus Jakarta Sans under-measures its own width and clips the last glyph (see cde3346).
+    chipText: {
+      paddingRight: 2,
+      fontFamily: theme.fonts.bold,
+      fontSize: scaleFont(11.5, layout),
+      lineHeight: scaleFont(16, layout),
+    },
+    chipTextGood: {
+      color: colors.okText,
+    },
+    chipTextBad: {
+      color: colors.dangerText,
+    },
+    chipTextNeutral: {
+      color: colors.muted,
+    },
+    changeLabel: {
+      flexShrink: 1,
+      paddingRight: 2,
+      fontFamily: theme.fonts.semiBold,
+      fontSize: scaleFont(11, layout),
+      lineHeight: scaleFont(15, layout),
+      color: colors.muted,
+    },
     loading: {
-      rowGap: scaleSpace(14, layout),
+      rowGap: scaleSpace(6, layout),
     },
     netPlaceholder: {
       width: '58%',

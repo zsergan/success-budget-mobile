@@ -8,26 +8,18 @@ import type { AssignmentBreakdownItem } from '@api/dto';
 import type { AssignmentKey } from '@api/models';
 import {
   Banner,
-  ConfirmationSheet,
   Fab,
   PendingWritesBanner,
   ScreenFrame,
   SpaceSwitcher,
   useTabBarInset,
-  useTransactionDelete,
   useTransactionFlow,
 } from '@components';
-import {
-  useBalanceVisibility,
-  useConfirmation,
-  useRefreshOnReturn,
-  useScreenRefresh,
-  useSpaceRefresh,
-  useThemedStyles,
-} from '@hooks';
+import { useBalanceVisibility, useRefreshOnReturn, useScreenRefresh, useSpaceRefresh, useThemedStyles } from '@hooks';
 import useStatsData from '@hooks/useStatsData';
 import { getLoadState } from '@redux/api/loadState';
-import { useAppSelector, useRecentArg } from '@redux/hooks';
+import { useAppSelector, useRecentArg, useSpaceArg } from '@redux/hooks';
+import { useGetLimitsQuery } from '@redux/state/limit/api';
 import { selectProfileId } from '@redux/state/profile/selectors';
 import { useGetSpacesQuery } from '@redux/state/space/api';
 import {
@@ -45,10 +37,12 @@ import AmountsToggle from './components/AmountsToggle/AmountsToggle';
 import AssignmentSpending from './components/AssignmentSpending/AssignmentSpending';
 import HomeHeader from './components/HomeHeader/HomeHeader';
 import HomeEmpty from './components/HomeEmpty/HomeEmpty';
+import LimitsOverview from './components/LimitsOverview/LimitsOverview';
 import MonthNavigator from './components/MonthNavigator/MonthNavigator';
 import MonthNet from './components/MonthNet/MonthNet';
 import RecentTransactions from './components/RecentTransactions/RecentTransactions';
 import TopSpending from './components/TopSpending/TopSpending';
+import { homeLimits } from './homeFigures';
 import useHomeMonth from './hooks/useHomeMonth';
 
 import createStyles from './style';
@@ -65,8 +59,6 @@ const monthName = (date: Date, withYear = false) =>
 // the same month in the device's zone, and the totals are the server's, never sums of the rows on screen.
 const HomeScreen = ({ navigation, route }: Props) => {
   useSpaceRefresh();
-  const { lock: deleteLock, confirmation: deleteConfirmation } = useConfirmation();
-  const { requestDelete } = useTransactionDelete(deleteLock);
   const styles = useThemedStyles(createStyles);
   const scrollRef = useRef<ScrollView>(null);
   const dashboardRef = useRef<View>(null);
@@ -87,6 +79,11 @@ const HomeScreen = ({ navigation, route }: Props) => {
   useRefreshOnReturn(stats.refreshIfStale);
   const recentQuery = useGetRecentTransactionsQuery(useRecentArg(range));
   const activity = getLoadState(recentQuery);
+  // Limits count the device's current month only, so another month shows none.
+  const limitsQuery = useGetLimitsQuery(useSpaceArg());
+  const limits = limitsQuery.currentData;
+  const shownLimits = isCurrent && limits ? homeLimits(limits) : null;
+  const limitsRefreshFailed = !!shownLimits && getLoadState(limitsQuery).hasRefreshError;
   // Skipped without a space, so the cache a sign-out empties is not asked for again from here.
   const spacesQuery = useGetSpacesQuery(space ? undefined : skipToken);
   const spacesRefreshFailed = getLoadState(spacesQuery).hasRefreshError;
@@ -110,7 +107,7 @@ const HomeScreen = ({ navigation, route }: Props) => {
   const isFresh = summary?.has_any_transactions === false;
   const isEmptyMonth = !!summary && summary.has_any_transactions && summary.transactions_count === 0;
   // What is shown stays, flagged, when a refresh of any block could not bring it up to date.
-  const refreshFailed = stats.updateFailed || activity.hasRefreshError || spacesRefreshFailed;
+  const refreshFailed = stats.updateFailed || activity.hasRefreshError || limitsRefreshFailed || spacesRefreshFailed;
   const showsFailure = refreshFailed || stats.isUnreconciled;
   const anchor = fromDate;
   const currentName = monthName(new Date());
@@ -129,6 +126,7 @@ const HomeScreen = ({ navigation, route }: Props) => {
   const retry = () => {
     stats.retryFailed();
     recentQuery.refetch();
+    if (limitsRefreshFailed) limitsQuery.refetch();
     if (spacesRefreshFailed) spacesQuery.refetch();
   };
 
@@ -137,9 +135,10 @@ const HomeScreen = ({ navigation, route }: Props) => {
     refresh: () => {
       stats.refresh();
       if (!recentQuery.isUninitialized) recentQuery.refetch();
+      if (!limitsQuery.isUninitialized) limitsQuery.refetch();
       if (!spacesQuery.isUninitialized) spacesQuery.refetch();
     },
-    isBusy: stats.isUpdating || recentQuery.isFetching || spacesQuery.isFetching,
+    isBusy: stats.isUpdating || recentQuery.isFetching || limitsQuery.isFetching || spacesQuery.isFetching,
     progressViewOffset: contentTop,
   });
 
@@ -223,6 +222,16 @@ const HomeScreen = ({ navigation, route }: Props) => {
                   />
                 ) : (
                   <>
+                    {shownLimits && (
+                      <LimitsOverview
+                        limits={shownLimits}
+                        period={limits?.period ?? null}
+                        currencyCode={currencyCode}
+                        isHidden={isHidden}
+                        onOpen={() => navigation.navigate(ScreenNames.LIMITS_TAB)}
+                      />
+                    )}
+
                     <TopSpending
                       breakdown={breakdown}
                       isLoading={stats.breakdown.isLoading}
@@ -262,7 +271,6 @@ const HomeScreen = ({ navigation, route }: Props) => {
                       onRetry={recentQuery.refetch}
                       onViewAll={() => openHistory()}
                       onPressTransaction={openDetails}
-                      onDeleteTransaction={requestDelete}
                     />
                   </>
                 )}
@@ -290,8 +298,6 @@ const HomeScreen = ({ navigation, route }: Props) => {
       </ScreenFrame>
 
       <Fab onExpense={() => openCreate(TransactionType.EXPENSE)} onIncome={() => openCreate(TransactionType.INCOME)} />
-
-      <ConfirmationSheet confirmation={deleteConfirmation} />
     </>
   );
 };

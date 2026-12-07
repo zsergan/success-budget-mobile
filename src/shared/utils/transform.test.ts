@@ -1,5 +1,5 @@
 import { TransactionType } from '@shared/enums';
-import { formatAmount, formatMoneyAmount, formatSignedAmount } from './transform';
+import { formatAmount, formatMoneyAmount, formatSignedAmount, keepTogether } from './transform';
 
 describe('formatMoneyAmount', () => {
   it('always shows two decimal places', () => {
@@ -22,6 +22,13 @@ describe('formatAmount', () => {
   it('signs income with + and expense with -', () => {
     expect(formatAmount('850', TransactionType.INCOME, 'USD')).toBe('+$850.00');
     expect(formatAmount('84.2', TransactionType.EXPENSE, 'USD')).toBe('-$84.20');
+  });
+});
+
+describe('keepTogether', () => {
+  it('joins digit groups and a suffix symbol with non-breaking spaces', () => {
+    expect(keepTogether(formatMoneyAmount('1234567.5', 'SEK'))).toBe('1\u00a0234\u00a0567.50\u00a0kr');
+    expect(keepTogether('-$1 900.00')).not.toMatch(/ /);
   });
 });
 

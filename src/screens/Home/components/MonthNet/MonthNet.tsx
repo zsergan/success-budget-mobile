@@ -1,9 +1,10 @@
 import { Text, TouchableOpacity, View } from 'react-native';
 
 import type { StatisticsSummary } from '@api/dto';
-import { Icon, ShimmerBlock } from '@components';
+import { ShimmerBlock } from '@components';
 import { useTheme, useThemedStyles } from '@hooks';
-import { homeMoney, homeNet } from '@screens/Home/homeFigures';
+import type { HomeChange } from '@screens/Home/homeFigures';
+import { homeChange, homeMoney, homeNet, homeResultLine } from '@screens/Home/homeFigures';
 import { toCents } from '@shared/utils';
 
 import createStyles from './style';
@@ -19,59 +20,57 @@ interface Props {
   onRetry: () => void;
 }
 
-// The month's income minus its expenses, from the server's totals of the whole month. A month with no transactions
-// has no verdict: its zero is not a balance.
+// The month's income minus its expenses, from the server's totals of the whole month, each total against the month
+// before. A month with no transactions has no verdict: its zero is not a balance.
 const MonthNet = ({ monthName, summary, isLoading, hasError, currencyCode, isHidden, onRetry }: Props) => {
   const { colors } = useTheme().colorTheme;
   const styles = useThemedStyles(createStyles);
   const net = summary ? toCents(summary.net) : 0;
   const isEmpty = summary?.transactions_count === 0;
   const tone = isEmpty ? colors.muted : net > 0 ? colors.okText : net < 0 ? colors.dangerText : colors.text;
-  const badge = net > 0 ? 'Surplus' : net < 0 ? 'Deficit' : 'Balanced';
+  const result = summary ? homeResultLine(summary, currencyCode, isHidden) : null;
+  const chipStyle = { good: styles.chipGood, bad: styles.chipBad, neutral: styles.chipNeutral };
+  const chipTextStyle = { good: styles.chipTextGood, bad: styles.chipTextBad, neutral: styles.chipTextNeutral };
 
-  const totals = (income: string | null, expense: string | null) => (
+  const part = (label: string, amount: string | null, change: HomeChange | null) => (
+    <View style={styles.part}>
+      <Text style={styles.partLabel}>{label}</Text>
+      {amount === null ? (
+        <ShimmerBlock style={styles.partValuePlaceholder} />
+      ) : (
+        <Text style={styles.partValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+          {amount}
+        </Text>
+      )}
+      {change && (
+        <View style={styles.changeRow}>
+          <View style={[styles.chip, chipStyle[change.tone]]}>
+            <Text style={[styles.chipText, chipTextStyle[change.tone]]}>{change.text}</Text>
+          </View>
+          <Text style={styles.changeLabel}>{change.label}</Text>
+        </View>
+      )}
+    </View>
+  );
+
+  const totals = (data: StatisticsSummary | null) => (
     <View style={styles.split}>
-      <View style={styles.part}>
-        <View style={styles.partLabelRow}>
-          <Icon name="income" size={12} color={colors.ok} strokeWidth={2.3} />
-          <Text style={styles.partLabel}>Income</Text>
-        </View>
-        {income === null ? (
-          <ShimmerBlock style={styles.partValuePlaceholder} />
-        ) : (
-          <Text style={styles.partValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-            {income}
-          </Text>
-        )}
-      </View>
-
-      <View style={styles.part}>
-        <View style={styles.partLabelRow}>
-          <Icon name="expense" size={12} color={colors.danger} strokeWidth={2.3} />
-          <Text style={styles.partLabel}>Expenses</Text>
-        </View>
-        {expense === null ? (
-          <ShimmerBlock style={styles.partValuePlaceholder} />
-        ) : (
-          <Text style={styles.partValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-            {expense}
-          </Text>
-        )}
-      </View>
+      {part(
+        'Income',
+        data && homeMoney(data.income.amount, currencyCode, isHidden),
+        data && homeChange(data, 'income'),
+      )}
+      {part(
+        'Expenses',
+        data && homeMoney(data.expense.amount, currencyCode, isHidden),
+        data && homeChange(data, 'expense'),
+      )}
     </View>
   );
 
   return (
     <View style={styles.card}>
-      <View style={styles.labelRow}>
-        <Text style={styles.label}>{`${monthName} net`}</Text>
-
-        {summary && !isEmpty && (
-          <View style={[styles.badge, net > 0 ? styles.badgeOk : net < 0 ? styles.badgeDanger : styles.badgeNeutral]}>
-            <Text style={[styles.badgeText, { color: net === 0 ? colors.muted : tone }]}>{badge}</Text>
-          </View>
-        )}
-      </View>
+      <Text style={styles.label}>{`${monthName} net`}</Text>
 
       {summary ? (
         <>
@@ -79,16 +78,15 @@ const MonthNet = ({ monthName, summary, isLoading, hasError, currencyCode, isHid
             {homeNet(summary.net, currencyCode, isHidden)}
           </Text>
 
-          {totals(
-            homeMoney(summary.income.amount, currencyCode, isHidden),
-            homeMoney(summary.expense.amount, currencyCode, isHidden),
-          )}
+          {result && <Text style={styles.result}>{result}</Text>}
+
+          {totals(summary)}
         </>
       ) : isLoading ? (
         // The card's own shape with no figures in it: an unknown total is never shown as zero.
         <View style={styles.loading} accessible accessibilityLabel="Loading the month">
           <ShimmerBlock style={styles.netPlaceholder} />
-          {totals(null, null)}
+          {totals(null)}
         </View>
       ) : (
         hasError && (

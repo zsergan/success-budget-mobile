@@ -6,7 +6,7 @@ import { NavigationContainer, createNavigationContainerRef } from '@react-naviga
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 
-import type { Space } from '@api/dto';
+import type { GetLimitsResponse, LimitView, Space } from '@api/dto';
 import { withSheetHost } from '@components/ConfirmationSheet/testing';
 import { withToasts } from '@components/Toast/testing';
 import { logoutMe } from '@redux/state/auth/thunks';
@@ -18,7 +18,7 @@ import { selectCurrentSpaceCurrencyCode } from '@redux/state/space/selectors';
 import { activateSpace } from '@redux/state/space/thunks';
 import { feedDto, transactionDto } from '@redux/state/transaction/fixtures';
 import { STATS_FIXTURES } from '@screens/Stats/fixtures/statsFixtures';
-import { ScreenNames, SpaceType, TransactionType } from '@shared/enums';
+import { AppColor, ScreenNames, SpaceType, TransactionType } from '@shared/enums';
 import type { MainTabParamList } from '@shared/types';
 import HomeScreen from './HomeScreen';
 
@@ -72,6 +72,18 @@ const space = (type: SpaceType, memberCount = 3): Space => ({
 
 let fixture = STATS_FIXTURES.month;
 
+const NO_LIMITS: GetLimitsResponse = { total: null, categories: [], over_allocation: null };
+let limitsResponse: GetLimitsResponse = NO_LIMITS;
+
+const limitView = (id: number, name: string, amount: string, spent: number): LimitView => ({
+  id,
+  name: null,
+  amount,
+  spent,
+  in_percent: Math.round((spent / Number(amount)) * 100),
+  categories: [{ id, name, icon: 'other', color: AppColor.SLATE }],
+});
+
 const respond = ({ url, params }: RequestConfig) => {
   if (url.endsWith('/statistics/summary')) return Promise.resolve({ data: fixture.summary });
   if (url.endsWith('/statistics/breakdown')) {
@@ -80,6 +92,7 @@ const respond = ({ url, params }: RequestConfig) => {
   if (url.endsWith('/transactions/feed')) {
     return Promise.resolve({ data: feedDto([transactionDto({ date: '2026-09-27' })]) });
   }
+  if (url.endsWith('/limits')) return Promise.resolve({ data: limitsResponse });
 
   return Promise.resolve({ data: [] });
 };
@@ -107,6 +120,7 @@ const renderHome = (type = SpaceType.GROUP, memberCount = 3) => {
               <Tab.Screen name={ScreenNames.HOME_TAB} component={HomeScreen} />
               <Tab.Screen name={ScreenNames.TRANSACTIONS_TAB} component={Stub} />
               <Tab.Screen name={ScreenNames.STATS_TAB} component={Stub} />
+              <Tab.Screen name={ScreenNames.LIMITS_TAB} component={Stub} />
             </Tab.Navigator>
           </NavigationContainer>,
         ),
@@ -124,6 +138,7 @@ const requests = (end: string) =>
 beforeEach(() => {
   jest.clearAllMocks();
   fixture = STATS_FIXTURES.month;
+  limitsResponse = NO_LIMITS;
   mockedRequest.mockImplementation(respond);
 });
 
@@ -135,22 +150,23 @@ describe('HomeScreen', () => {
     expect(screen.getByText('September 2026')).toBeTruthy();
     expect(screen.getByText('This month')).toBeTruthy();
     expect(screen.getByText('September net')).toBeTruthy();
-    expect(screen.getByText('+$1 185.60')).toBeTruthy();
-    expect(screen.getByText('Surplus')).toBeTruthy();
+    expect(screen.getByText('$1 185.60')).toBeTruthy();
+    expect(screen.getByText(/^Saved \d+% of income$/)).toBeTruthy();
     expect(screen.getByText('Top spending')).toBeTruthy();
     expect(screen.getByText('Housing')).toBeTruthy();
     expect(screen.getByText('Spending by assignment')).toBeTruthy();
     expect(screen.getByText('Whole space')).toBeTruthy();
     expect(screen.getByText('No member assigned')).toBeTruthy();
-    expect(screen.getByText('Recent transactions')).toBeTruthy();
-    expect(screen.getByText('Latest transactions in September')).toBeTruthy();
+    expect(screen.getByText('Recent')).toBeTruthy();
+    expect(screen.queryByText(/^Latest transactions/)).toBeNull();
+    expect(screen.queryByLabelText('Delete')).toBeNull();
 
     const [summary] = requests('/statistics/summary');
     const [breakdown] = requests('/statistics/breakdown');
     const [feed] = requests('/transactions/feed');
     expect(summary.params).toMatchObject({ period: 'month', anchor_date: '2026-09-01' });
     expect(breakdown.params).toMatchObject({ transaction_type: 'expense', as_of: summary.params?.as_of });
-    expect(feed.params).toMatchObject({ from_date: '2026-09-01', limit: 3 });
+    expect(feed.params).toMatchObject({ from_date: '2026-09-01', limit: 5 });
     expect(requests('/statistics/trend')).toEqual([]);
   });
 
@@ -223,14 +239,23 @@ describe('HomeScreen', () => {
     renderHome();
     await settle();
 
-    fireEvent.press(screen.getByText('See breakdown'));
-    expect(navigationRef.getCurrentRoute()?.name).toBe(ScreenNames.STATS_TAB);
-    expect(navigationRef.getRootState()?.routes.find(({ name }) => name === ScreenNames.STATS_TAB)?.params).toEqual({
+    const byCategory = {
       screen: ScreenNames.STATS_OVERVIEW_SCREEN,
       params: {
         focus: { spaceId: 1, month: '2026-09-01', transactionType: 'expense', mode: 'category' },
       },
-    });
+    };
+    const statsParams = () =>
+      navigationRef.getRootState()?.routes.find(({ name }) => name === ScreenNames.STATS_TAB)?.params;
+
+    fireEvent.press(screen.getByLabelText('Top spending: see all'));
+    expect(navigationRef.getCurrentRoute()?.name).toBe(ScreenNames.STATS_TAB);
+    expect(statsParams()).toEqual(byCategory);
+
+    act(() => navigationRef.navigate(ScreenNames.HOME_TAB));
+    fireEvent.press(screen.getByLabelText(/^Top spending: .*Open the breakdown$/));
+    expect(navigationRef.getCurrentRoute()?.name).toBe(ScreenNames.STATS_TAB);
+    expect(statsParams()).toEqual(byCategory);
 
     act(() => navigationRef.navigate(ScreenNames.HOME_TAB));
     fireEvent.press(screen.getByLabelText(/^Whole space, .* Show its expenses$/));
@@ -259,7 +284,7 @@ describe('HomeScreen', () => {
     expect(dashboard.queryByText('September 2026')).toBeNull();
     expect(dashboard.queryByLabelText('Previous month')).toBeNull();
     expect(dashboard.getByText('September net')).toBeTruthy();
-    expect(dashboard.getByText('Recent transactions')).toBeTruthy();
+    expect(dashboard.getByText('Recent')).toBeTruthy();
   });
 
   it('opens History on the whole month from the preview, with no type or assignment', async () => {
@@ -286,7 +311,6 @@ describe('HomeScreen', () => {
     await settle();
 
     expect(screen.getByText('December 2025')).toBeTruthy();
-    expect(screen.getByText('Latest transactions in December 2025')).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'All transactions for December 2025' }));
     expect(navigationRef.getCurrentRoute()?.params).toMatchObject({
       focus: { spaceId: 1, month: '2025-12-01' },
@@ -313,7 +337,7 @@ describe('HomeScreen', () => {
     await settle();
 
     expect(screen.getByText('July 2026')).toBeTruthy();
-    expect(screen.getByText('Latest transactions in July')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'All transactions for July' })).toBeTruthy();
     expect(requests('/transactions/feed').at(-1)?.params).toMatchObject({ from_date: '2026-07-01' });
     expect(navigationRef.getCurrentRoute()?.params).toEqual({ showMonth: undefined });
   });
@@ -324,9 +348,9 @@ describe('HomeScreen', () => {
 
     fireEvent.press(screen.getByLabelText('Hide amounts'));
 
-    expect(screen.queryByText('+$1 185.60')).toBeNull();
-    expect(screen.getByText('+$••••')).toBeTruthy();
-    expect(screen.getByText('-••••')).toBeTruthy();
+    expect(screen.queryByText('$1 185.60')).toBeNull();
+    expect(screen.getAllByText('$••••').length).toBeGreaterThan(2);
+    expect(screen.getAllByText('−$••••').length).toBeGreaterThan(0);
   });
 
   describe('the amounts toggle', () => {
@@ -376,7 +400,7 @@ describe('HomeScreen', () => {
       Promise.reject({
         response: { status: 500, data: { statusCode: 500, message: 'boom', path: '', timestamp: '' } },
       });
-    const verdicts = () => ['Surplus', 'Deficit', 'Balanced'].filter((text) => screen.queryByText(text));
+    const verdicts = () => screen.queryAllByText(/^(Saved|Spent) /);
 
     it('holds each block’s place with no figures, and keeps the header usable', async () => {
       mockedRequest.mockImplementation((config: RequestConfig) =>
@@ -414,7 +438,7 @@ describe('HomeScreen', () => {
       await settle();
 
       expect(screen.queryByText('Couldn’t load the breakdown.')).toBeNull();
-      expect(screen.getByText('See breakdown')).toBeTruthy();
+      expect(screen.getByLabelText('Top spending: see all')).toBeTruthy();
     });
 
     it('never shows the month left behind while the next one loads', async () => {
@@ -463,7 +487,7 @@ describe('HomeScreen', () => {
 
     expect(screen.getByText('Nothing in August')).toBeTruthy();
     expect(screen.getByText('August net')).toBeTruthy();
-    expect(screen.queryByText('Balanced')).toBeNull();
+    expect(screen.queryByText(/^(Saved|Spent) /)).toBeNull();
     expect(screen.queryByText('Top spending')).toBeNull();
     expect(screen.getAllByText('Back to September').length).toBeGreaterThan(0);
   });
@@ -508,7 +532,7 @@ describe('HomeScreen', () => {
       await settle();
 
       expect(currency()).toBe('EUR');
-      expect(screen.getByText('+€1 185.60')).toBeTruthy();
+      expect(screen.getByText('€1 185.60')).toBeTruthy();
       expect(requests('/spaces')).toHaveLength(1);
       expect(requests('/statistics/summary')).toHaveLength(1);
       expect(requests('/statistics/breakdown')).toHaveLength(1);
@@ -566,7 +590,7 @@ describe('HomeScreen', () => {
       pull();
       await settle();
       expect(currency()).toBe('USD');
-      expect(screen.getByText('+$1 185.60')).toBeTruthy();
+      expect(screen.getByText('$1 185.60')).toBeTruthy();
       expect(screen.getByText(BANNER)).toBeTruthy();
       expect(spinner()).toBe(false);
 
@@ -589,5 +613,116 @@ describe('HomeScreen', () => {
 
       expect(requests('/spaces')).toHaveLength(0);
     });
+  });
+});
+
+describe('HomeScreen limits', () => {
+  const period = { time_zone: 'Europe/Berlin', start_date: '2026-09-01', end_date: '2026-09-30' };
+  const dashboard = () => within(screen.getByTestId('home-dashboard'));
+
+  it('shows no limits card when the space has no limits', async () => {
+    renderHome();
+    await settle();
+
+    expect(screen.getByText('September net')).toBeTruthy();
+    expect(dashboard().queryByText('Limits')).toBeNull();
+    expect(screen.queryByText('Monthly limit')).toBeNull();
+  });
+
+  it('shows how much of the monthly limit is left, between the month and top spending, and opens Limits', async () => {
+    limitsResponse = { ...NO_LIMITS, period, total: { ...limitView(9, 'Total', '4500.00', 3150), name: 'Total' } };
+    renderHome();
+    await settle();
+
+    expect(screen.getByText('Monthly limit')).toBeTruthy();
+    expect(screen.getByText('$1\u00a0350.00 left')).toBeTruthy();
+    expect(screen.getByText('of $4\u00a0500.00')).toBeTruthy();
+    expect(screen.getByText('70% used')).toBeTruthy();
+    expect(screen.getByText('3 days left')).toBeTruthy();
+    const titles = dashboard()
+      .queryAllByText(/^(September net|Limits|Top spending|Recent)$/)
+      .map(({ props }) => props.children);
+    expect(titles).toEqual(['September net', 'Limits', 'Top spending', 'Recent']);
+
+    fireEvent.press(screen.getByLabelText('Limits: see all'));
+    expect(navigationRef.getCurrentRoute()?.name).toBe(ScreenNames.LIMITS_TAB);
+
+    act(() => navigationRef.navigate(ScreenNames.HOME_TAB));
+    fireEvent.press(screen.getByLabelText(/^Monthly limit: .*Open Limits$/));
+    expect(navigationRef.getCurrentRoute()?.name).toBe(ScreenNames.LIMITS_TAB);
+  });
+
+  it('says how far over the limit the month is, and masks the amounts with the eye', async () => {
+    limitsResponse = { ...NO_LIMITS, period, total: limitView(9, 'Total', '4500.00', 4620) };
+    renderHome();
+    await settle();
+
+    expect(screen.getByText('$120.00 over')).toBeTruthy();
+    expect(screen.getByText('$4\u00a0500.00')).toBeTruthy();
+    expect(screen.getByText('102% used')).toBeTruthy();
+
+    fireEvent.press(screen.getByLabelText('Hide amounts'));
+    expect(screen.getByText('$•••• over')).toBeTruthy();
+    expect(screen.getByText('102% used')).toBeTruthy();
+
+    fireEvent.press(screen.getByLabelText('Show amounts'));
+  });
+
+  it('shows the three category limits with the highest share used when there is no total', async () => {
+    limitsResponse = {
+      ...NO_LIMITS,
+      period,
+      categories: [
+        limitView(1, 'Transport', '200.00', 90),
+        limitView(2, 'Grocery', '600.00', 610),
+        limitView(3, 'Fun', '150.00', 20),
+        limitView(4, 'Restaurant', '350.00', 280),
+      ],
+    };
+    renderHome();
+    await settle();
+
+    expect(screen.queryByText('Monthly limit')).toBeNull();
+    expect(dashboard().getByText('Limits')).toBeTruthy();
+    const names = screen.queryAllByText(/^(Transport|Grocery|Fun|Restaurant)$/).map(({ props }) => props.children);
+    expect(names).toEqual(['Grocery', 'Restaurant', 'Transport']);
+    expect(screen.getByText('$610.00 of $600.00')).toBeTruthy();
+  });
+
+  it('shows no limits card for a past month', async () => {
+    limitsResponse = { ...NO_LIMITS, period, total: limitView(9, 'Total', '4500.00', 3150) };
+    renderHome();
+    await settle();
+    expect(screen.getByText('Monthly limit')).toBeTruthy();
+
+    fireEvent.press(screen.getByLabelText('Previous month'));
+    await settle();
+    expect(screen.getByText('August net')).toBeTruthy();
+    expect(screen.queryByText('Monthly limit')).toBeNull();
+  });
+
+  it('shows no limits card while the limits load', async () => {
+    const never = () => new Promise<never>(() => {});
+    mockedRequest.mockImplementation((config: RequestConfig) =>
+      config.url.endsWith('/limits') ? never() : respond(config),
+    );
+    renderHome();
+    await settle();
+    expect(screen.getByText('September net')).toBeTruthy();
+    expect(dashboard().queryByText('Limits')).toBeNull();
+  });
+
+  it('shows no limits card after the limits failed to load', async () => {
+    mockedRequest.mockImplementation((config: RequestConfig) =>
+      config.url.endsWith('/limits')
+        ? Promise.reject({
+            response: { status: 500, data: { statusCode: 500, message: 'boom', path: '', timestamp: '' } },
+          })
+        : respond(config),
+    );
+    renderHome();
+    await settle();
+    expect(screen.getByText('September net')).toBeTruthy();
+    expect(dashboard().queryByText('Limits')).toBeNull();
   });
 });

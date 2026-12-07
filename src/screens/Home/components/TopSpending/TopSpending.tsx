@@ -1,4 +1,4 @@
-import { Text, TouchableOpacity, View } from 'react-native';
+import { Pressable, Text, TouchableOpacity, View } from 'react-native';
 
 import type { StatisticsBreakdown } from '@api/dto';
 import { toMobileIcon } from '@api/models';
@@ -20,7 +20,7 @@ interface Props {
   onRetry: () => void;
 }
 
-// The month's largest expense categories; the whole breakdown is in Stats.
+// The month's largest expense categories; the whole breakdown is in Stats, behind the link and the card itself.
 const TopSpending = ({ breakdown, isLoading, hasError, currencyCode, isHidden, onSeeBreakdown, onRetry }: Props) => {
   const appearanceOf = useCategoryAppearance();
   const styles = useThemedStyles(createStyles);
@@ -32,14 +32,32 @@ const TopSpending = ({ breakdown, isLoading, hasError, currencyCode, isHidden, o
       <SectionTitle
         style={styles.title}
         title="Top spending"
-        button={rows.length > 0 && <TinyButton title="See breakdown" variant="plain" onPress={onSeeBreakdown} />}
+        button={
+          rows.length > 0 && (
+            <TinyButton
+              title="See all"
+              variant="link"
+              accessibilityLabel="Top spending: see all"
+              onPress={onSeeBreakdown}
+            />
+          )
+        }
       />
 
       {breakdown ? (
         rows.length === 0 ? (
-          <Text style={styles.empty}>No expenses this month.</Text>
-        ) : (
           <View style={styles.card}>
+            <Text style={styles.cardEmpty}>No expenses this month.</Text>
+          </View>
+        ) : (
+          <Pressable
+            style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+            onPress={onSeeBreakdown}
+            accessibilityRole="button"
+            accessibilityLabel={`Top spending: ${rows
+              .map((row) => `${row.name}, ${homeMoney(row.amount, currencyCode, isHidden)}`)
+              .join('; ')}. Open the breakdown`}
+          >
             {rows.map((row, index) => (
               <View key={row.key} style={[styles.row, index > 0 && styles.rowSeparated]}>
                 <CategoryIconBox icon={toMobileIcon(row.icon)} color={row.color} size={34} />
@@ -66,7 +84,7 @@ const TopSpending = ({ breakdown, isLoading, hasError, currencyCode, isHidden, o
                 </View>
               </View>
             ))}
-          </View>
+          </Pressable>
         )
       ) : isLoading ? (
         <BreakdownSkeleton variant="category" accessibilityLabel="Loading top spending" />

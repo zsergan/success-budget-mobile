@@ -225,7 +225,6 @@ const HomeTab = ({ navigation }: MainTabScreenProps<ScreenNames.HOME_TAB>) => (
     isLoading={false}
     hasError={false}
     onPressTransaction={jest.fn()}
-    onDeleteTransaction={jest.fn()}
     onRetry={jest.fn()}
     onViewAll={() => navigation.navigate(ScreenNames.TRANSACTIONS_TAB)}
   />
@@ -265,7 +264,7 @@ describe('signed-in navigation', () => {
   it('switches to the History tab from the recent transactions', () => {
     renderSignedIn();
 
-    fireEvent.press(screen.getByText('All transactions for September'));
+    fireEvent.press(screen.getByLabelText('All transactions for September'));
 
     expect(routeNames()).toEqual([ScreenNames.HOME_SCREEN]);
     expect(focusedTab()).toBe(ScreenNames.TRANSACTIONS_TAB);
