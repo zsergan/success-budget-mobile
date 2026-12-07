@@ -1,5 +1,8 @@
 import { Provider } from 'react-redux';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react-native';
+import * as ReactNative from 'react-native';
+import { StyleSheet } from 'react-native';
+import type { ReactTestInstance } from 'react-test-renderer';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import { mapTransaction } from '@api/models';
 import { baseApi } from '@redux/api/baseApi';
@@ -47,7 +50,15 @@ afterEach(() => {
   jest.clearAllTimers();
 });
 
-const renderCard = (overrides = {}, spaceType?: SpaceType, { showsDay = false, isAmountHidden = false } = {}) => {
+const renderCard = (
+  overrides = {},
+  spaceType?: SpaceType,
+  {
+    showsDay = false,
+    isAmountHidden = false,
+    layout = 'list',
+  }: { showsDay?: boolean; isAmountHidden?: boolean; layout?: 'list' | 'overview' } = {},
+) => {
   const store = createAppStore();
   stores.push(store);
   if (spaceType) {
@@ -83,6 +94,7 @@ const renderCard = (overrides = {}, spaceType?: SpaceType, { showsDay = false, i
         transaction={transaction}
         currencyCode="USD"
         isAmountHidden={isAmountHidden}
+        layout={layout}
         showsDay={showsDay}
         onPress={onPress}
         onDelete={onDelete}
@@ -208,6 +220,83 @@ describe('TransactionCard', () => {
     renderCard({ kind: TransactionKind.INITIAL_BALANCE, transaction_type: TransactionType.INCOME, description: null });
     expect(screen.getByText('Archived')).toBeTruthy();
     expect(screen.queryByText('Zakhar')).toBeNull();
+  });
+});
+
+describe('TransactionCard overview layout', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  // The nearest host view around a text: the meta line, or the amount's own column.
+  const boxOf = (text: string) => {
+    let node: ReactTestInstance | null = screen.getByText(text).parent;
+    while (node && typeof node.type !== 'string') node = node.parent;
+    return node!;
+  };
+
+  it('puts the day under the amount, outside the meta line, with a true minus', () => {
+    const today = deviceToday();
+    renderCard({ description: 'Market', date: today, amount: '1900.00' }, undefined, { layout: 'overview' });
+
+    expect(within(boxOf('Today')).getByText('−$1\u00a0900.00')).toBeTruthy();
+    expect(within(boxOf('Today')).queryByText('Food')).toBeNull();
+    expect(within(boxOf('Market')).queryByText('Today')).toBeNull();
+    expect(screen.queryByText(/· Today/)).toBeNull();
+    expect(screen.getByText('Zakhar')).toBeTruthy();
+  });
+
+  it('names an older day with its weekday', () => {
+    renderCard({ date: shiftDays(deviceToday(), -3) }, undefined, { layout: 'overview' });
+
+    expect(screen.getByText(/^[A-Z][a-z]{2}, /)).toBeTruthy();
+  });
+
+  it.each([
+    ['income', { transaction_type: TransactionType.INCOME }, false, '+$12.00'],
+    ['hidden expense', {}, true, '−$••••'],
+    [
+      'starting balance',
+      { kind: TransactionKind.INITIAL_BALANCE, transaction_type: TransactionType.INCOME },
+      false,
+      '$12.00',
+    ],
+  ])('signs a %s as drawn', (_name, overrides, isAmountHidden, text) => {
+    renderCard(overrides, undefined, { layout: 'overview', isAmountHidden });
+
+    expect(screen.getByText(text)).toBeTruthy();
+  });
+
+  it('draws the category icon in a circle, where a list keeps its rounded square', () => {
+    const iconBoxRadius = () => StyleSheet.flatten(screen.UNSAFE_getAllByType(Icon)[0].parent!.parent!.props.style);
+
+    renderCard({}, undefined, { layout: 'overview' });
+    expect(iconBoxRadius()).toMatchObject({ width: 40, borderRadius: 20 });
+
+    screen.unmount();
+    renderCard();
+    expect(iconBoxRadius()).toMatchObject({ width: 42, borderRadius: 14 });
+  });
+
+  it('moves the amount and its day under the name together under large text, and lets a tag wrap', () => {
+    jest.spyOn(ReactNative, 'useWindowDimensions').mockReturnValue({ width: 375, height: 667, scale: 2, fontScale: 2 });
+    renderCard(
+      { date: deviceToday(), author: { user_id: 7, name: 'Zakhar', status: 'member', source: 'imported' } },
+      undefined,
+      {
+        layout: 'overview',
+      },
+    );
+
+    expect(StyleSheet.flatten(boxOf('Today').props.style)).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
+    expect(within(boxOf('Today')).getByText('−$12.00')).toBeTruthy();
+    expect(within(boxOf('Zakhar')).queryByText('Today')).toBeNull();
+    expect(StyleSheet.flatten(boxOf('Imported').props.style)).toMatchObject({ flexWrap: 'wrap' });
+  });
+
+  it('leaves a list row as it was: day in the meta line, hyphen sign', () => {
+    renderCard({ description: null, date: deviceToday() }, undefined, { showsDay: true });
+
+    expect(screen.getByText(' · Today')).toBeTruthy();
+    expect(screen.getByText('-$12.00')).toBeTruthy();
   });
 });
 

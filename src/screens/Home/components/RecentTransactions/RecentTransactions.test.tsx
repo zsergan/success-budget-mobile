@@ -86,11 +86,11 @@ describe('RecentTransactions', () => {
       recent: mapTransactionFeed(feedDto(rows(3), { day_totals: [{ date: today, net: '-70.00' }] })),
     });
 
-    expect(screen.getByText('· Today')).toBeTruthy();
-    expect(screen.getByText('· Yesterday')).toBeTruthy();
+    expect(screen.getByText('Today')).toBeTruthy();
+    expect(screen.getByText('Yesterday')).toBeTruthy();
+    expect(screen.queryByText(/· Today/)).toBeNull();
     expect(screen.queryByText(/\d:\d\d/)).toBeNull();
-    expect(screen.queryByText('Today')).toBeNull();
-    expect(screen.queryByText('-70.00 USD')).toBeNull();
+    expect(screen.queryByText(/70\.00/)).toBeNull();
   });
 
   it('says the month has nothing in it', () => {
@@ -103,8 +103,8 @@ describe('RecentTransactions', () => {
   it('hides the amounts when amounts are hidden', () => {
     renderPreview({ isHidden: true, recent: mapTransactionFeed(feedDto(rows(1))) });
 
-    expect(screen.getByText('-••••')).toBeTruthy();
-    expect(screen.queryByText('-10.00 USD')).toBeNull();
+    expect(screen.getByText('−$••••')).toBeTruthy();
+    expect(screen.queryByText(/10\.00/)).toBeNull();
   });
 
   it('keeps a starting balance read-only, without Delete', () => {

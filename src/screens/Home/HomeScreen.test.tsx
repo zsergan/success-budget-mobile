@@ -350,7 +350,7 @@ describe('HomeScreen', () => {
 
     expect(screen.queryByText('$1 185.60')).toBeNull();
     expect(screen.getAllByText('$••••').length).toBeGreaterThan(2);
-    expect(screen.getByText('-••••')).toBeTruthy();
+    expect(screen.getAllByText('−$••••').length).toBeGreaterThan(0);
   });
 
   describe('the amounts toggle', () => {

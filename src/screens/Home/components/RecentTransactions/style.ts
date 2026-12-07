@@ -20,7 +20,10 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       borderColor: colors.hairline,
     },
     row: {
+      minHeight: 62,
+      justifyContent: 'center',
       paddingVertical: scaleSpace(theme.spacing.sm, layout),
+      paddingHorizontal: 4,
     },
     rowSeparated: {
       borderTopWidth: 1,

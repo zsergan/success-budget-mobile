@@ -20,12 +20,14 @@ import {
   formatRelativeDate,
   isOwnAssignment,
   keepTogether,
+  withCurrencySymbol,
 } from '@shared/utils';
 import { TransactionType } from '@shared/enums';
 
 import createStyles from './style';
 
 const LARGE_FONT_SCALE = 1.3;
+const MINUS = '−';
 
 // One swiped row at a time across every list: opening another closes it.
 let openRow: SwipeableMethods | null = null;
@@ -36,7 +38,9 @@ interface Props {
   isHighlighted?: boolean;
   // Home's hidden amounts: the row says what it is, not how much.
   isAmountHidden?: boolean;
-  // Names the row's own date, where no day header above it does.
+  // `overview` is Home's Recent row: a round icon, and the amount over its day in a column of their own.
+  layout?: 'list' | 'overview';
+  // Names a list row's own date where no day header above it does; an overview row always names it.
   showsDay?: boolean;
   onPress?: (transaction: TransactionModel) => void;
   // Swiping left offers Delete; `onSettled` slides the row back once the confirmation closes.
@@ -48,6 +52,7 @@ const TransactionCard = ({
   currencyCode,
   isHighlighted = false,
   isAmountHidden = false,
+  layout = 'list',
   showsDay = false,
   onPress,
   onDelete,
@@ -69,14 +74,47 @@ const TransactionCard = ({
   const shownAssignment =
     isSystem || (isPersonal && isOwnAssignment(assignment, selfId)) ? null : assignmentLabel(assignment, selfId);
   const tag = isSystem ? 'Archived' : author.source === 'imported' ? 'Imported' : null;
-  const day = showsDay ? formatRelativeDate(transaction.date) : null;
-  const hasMeta = !!(description || shownAssignment || day);
+  const isOverview = layout === 'overview';
+  const day = isOverview
+    ? formatRelativeDate(transaction.date, { withWeekday: true })
+    : showsDay
+      ? formatRelativeDate(transaction.date)
+      : null;
+  const metaDay = isOverview ? null : day;
+  const hasMeta = !!(description || shownAssignment || metaDay);
+  const overviewSign = isSystem ? '' : isIncome ? '+' : MINUS;
   const amount = keepTogether(
-    isAmountHidden
-      ? `${isSystem ? '' : isIncome ? '+' : '-'}••••`
-      : isSystem
-        ? formatMoneyAmount(transaction.amount, currencyCode)
-        : formatAmount(transaction.amount, transaction.transactionType, currencyCode),
+    isOverview
+      ? isAmountHidden
+        ? withCurrencySymbol(`${overviewSign}••••`, currencyCode)
+        : `${overviewSign}${formatMoneyAmount(transaction.amount, currencyCode)}`
+      : isAmountHidden
+        ? `${isSystem ? '' : isIncome ? '+' : '-'}••••`
+        : isSystem
+          ? formatMoneyAmount(transaction.amount, currencyCode)
+          : formatAmount(transaction.amount, transaction.transactionType, currencyCode),
+  );
+
+  const amountText = isDeleting ? (
+    <ActivityIndicator size="small" color={colors.muted} />
+  ) : (
+    <Text
+      style={[
+        styles.amount,
+        isOverview && styles.amountOverview,
+        isIncome && (isOverview ? styles.incomeOverview : styles.income),
+      ]}
+    >
+      {amount}
+    </Text>
+  );
+
+  // Under large text the amount and its day move under the name together, rather than squeeze it.
+  const figure = isOverview && (
+    <View style={isLargeText ? styles.figureStacked : styles.figure}>
+      {amountText}
+      <Text style={styles.day}>{day}</Text>
+    </View>
   );
 
   // A row being deleted stays put, dimmed, until the server answers.
@@ -84,6 +122,7 @@ const TransactionCard = ({
     <Pressable
       style={({ pressed }) => [
         styles.root,
+        isOverview && styles.rootOverview,
         isHighlighted && styles.rootHighlighted,
         pressed && styles.rootPressed,
         isDeleting && styles.rootBusy,
@@ -94,18 +133,24 @@ const TransactionCard = ({
       accessibilityState={{ busy: isDeleting }}
     >
       {/* A starting balance is the space's history, not a category's: it keeps a neutral mark. */}
-      <View style={[styles.iconBox, isSystem ? styles.iconBoxSystem : { backgroundColor: categoryLook.tint }]}>
+      <View
+        style={[
+          styles.iconBox,
+          isSystem ? styles.iconBoxSystem : { backgroundColor: categoryLook.tint },
+          isOverview && styles.iconBoxRound,
+        ]}
+      >
         <Icon
           name={isSystem ? 'archive' : transaction.category.icon}
-          size={20}
+          size={isOverview ? 19 : 20}
           color={isSystem ? colors.text : categoryLook.stroke}
-          strokeWidth={1.9}
+          strokeWidth={isOverview ? 1.7 : 1.9}
         />
       </View>
 
       <View style={styles.textColumn}>
         <View style={[styles.topLine, isLargeText && styles.lineStacked]}>
-          <View style={styles.titleRow}>
+          <View style={[styles.titleRow, isOverview && isLargeText && styles.titleRowWrapped]}>
             <Text style={styles.category} numberOfLines={isLargeText ? 2 : 1}>
               {transaction.category.name}
             </Text>
@@ -113,11 +158,7 @@ const TransactionCard = ({
             {tag && <Text style={styles.tag}>{tag}</Text>}
           </View>
 
-          {isDeleting ? (
-            <ActivityIndicator size="small" color={colors.muted} />
-          ) : (
-            <Text style={[styles.amount, isIncome && styles.income]}>{amount}</Text>
-          )}
+          {!isOverview && amountText}
         </View>
 
         {/* The day never shrinks; the description gives way first, then only an assignment past its share. */}
@@ -144,12 +185,18 @@ const TransactionCard = ({
               </Text>
             )}
 
-            {day && (
-              <Text style={[styles.meta, styles.fixed]}>{`${description || shownAssignment ? ' · ' : ''}${day}`}</Text>
+            {metaDay && (
+              <Text style={[styles.meta, styles.fixed]}>
+                {`${description || shownAssignment ? ' · ' : ''}${metaDay}`}
+              </Text>
             )}
           </View>
         )}
+
+        {isLargeText && figure}
       </View>
+
+      {!isLargeText && figure}
     </Pressable>
   );
 

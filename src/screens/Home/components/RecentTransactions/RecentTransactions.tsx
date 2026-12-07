@@ -74,7 +74,7 @@ const RecentTransactions = ({
                 transaction={transaction}
                 currencyCode={currencyCode}
                 isAmountHidden={isHidden}
-                showsDay
+                layout="overview"
                 onPress={onPressTransaction}
               />
             </View>
