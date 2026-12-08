@@ -1,5 +1,5 @@
 import { Provider } from 'react-redux';
-import { SectionList, View, VirtualizedList } from 'react-native';
+import { RefreshControl, SectionList, StyleSheet, View, VirtualizedList } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { mapTransaction } from '@api/models';
@@ -22,6 +22,8 @@ const renderList = (props: {
   restoreId?: string | null;
   onRestored?: () => void;
   highlightId?: string | null;
+  contentTop?: number;
+  refresh?: () => void;
 }) => {
   const element = (next: typeof props) => (
     <Provider store={createAppStore()}>
@@ -121,5 +123,19 @@ describe('TransactionsList selection', () => {
 
     rerender({ selectionKey: 'month|coffee' });
     expect(scrollTo).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('TransactionsList under a glass header', () => {
+  it('starts its content, and the refresh spinner, below the header it scrolls under', () => {
+    renderList({ contentTop: 166, refresh: jest.fn() });
+    const list = screen.UNSAFE_getByType(SectionList);
+    const clearance = screen
+      .UNSAFE_getAllByType(View)
+      .filter((view) => StyleSheet.flatten(view.props.style)?.height === 166);
+
+    expect(clearance).toHaveLength(1);
+    expect(screen.UNSAFE_getByType(RefreshControl).props.progressViewOffset).toBe(166);
+    expect(list.props.scrollIndicatorInsets).toEqual({ top: 166 });
   });
 });

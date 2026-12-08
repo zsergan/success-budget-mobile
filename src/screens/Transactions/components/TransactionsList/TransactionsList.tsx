@@ -56,6 +56,8 @@ interface Props {
   // A pull asks for the list again; a tap on its tab scrolls it up or, at the top, does the same.
   refresh?: () => void;
   isRefreshing?: boolean;
+  // Where the first content starts under a fixed glass header, which the list scrolls under.
+  contentTop?: number;
 }
 
 interface PageEdge {
@@ -124,11 +126,17 @@ const TransactionsList = ({
   onRetryPage,
   refresh,
   isRefreshing,
+  contentTop = 0,
 }: Props) => {
   const styles = useThemedStyles(createStyles);
   const { obstruction } = useTabBarInset();
   const listRef = useRef<SectionList<TransactionModel, Section>>(null);
-  const screenRefresh = useScreenRefresh({ scrollRef: listRef, refresh, isBusy: isRefreshing });
+  const screenRefresh = useScreenRefresh({
+    scrollRef: listRef,
+    refresh,
+    isBusy: isRefreshing,
+    progressViewOffset: contentTop || undefined,
+  });
   const scrolledToRef = useRef<string | null>(null);
   // A scroll that had to land near the row, not on it, is repeated once the row is rendered and measured.
   const awaitsExactRef = useRef(false);
@@ -213,12 +221,16 @@ const TransactionsList = ({
       keyExtractor={(item) => item.id}
       stickySectionHeadersEnabled={false}
       showsVerticalScrollIndicator={false}
+      scrollIndicatorInsets={contentTop ? { top: contentTop } : undefined}
       // Scrolling the results puts the keyboard away; a tap on a row still opens it at once.
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"
       ItemSeparatorComponent={ItemSeparator}
+      // The clearance is in the header (child 0), not the container's padding, which the position keeping below would
+      // cancel at the top: there a taller glass header pushes the rows down instead of covering them.
       ListHeaderComponent={
         <>
+          {contentTop > 0 && <View style={{ height: contentTop }} />}
           {header}
           <PageStatus edge={newer} onRetry={onRetryPage} />
         </>

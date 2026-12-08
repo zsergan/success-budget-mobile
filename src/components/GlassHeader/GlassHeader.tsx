@@ -1,5 +1,5 @@
 import type { ReactNode, RefObject } from 'react';
-import type { View as ViewType } from 'react-native';
+import type { StyleProp, View as ViewType, ViewStyle } from 'react-native';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -16,12 +16,14 @@ interface Props {
   onRowsHeight: (height: number) => void;
   // Android: the content the header blurs, which must not contain the header.
   blurTarget?: RefObject<ViewType | null>;
+  // Side insets of the rows: Home's controls carry their own, a list screen's rows line up with its content.
+  rowsStyle?: StyleProp<ViewStyle>;
   testID?: string;
 }
 
 // A tab's fixed glass header over the status bar: its content scrolls under it and shows through its fading edge.
 // The screen draws the rows; the header measures them so the content can start below them.
-const GlassHeader = ({ children, rowsHeight, onRowsHeight, blurTarget, testID }: Props) => {
+const GlassHeader = ({ children, rowsHeight, onRowsHeight, blurTarget, rowsStyle, testID }: Props) => {
   const { colors, glass } = useTheme().colorTheme;
   const styles = useThemedStyles(createStyles);
   const { top } = useSafeAreaInsets();
@@ -39,7 +41,7 @@ const GlassHeader = ({ children, rowsHeight, onRowsHeight, blurTarget, testID }:
 
       <View
         testID={testID && `${testID}-rows`}
-        style={[styles.rows, { paddingTop: top + ROWS_TOP }]}
+        style={[styles.rows, rowsStyle, { paddingTop: top + ROWS_TOP }]}
         onLayout={(event) => onRowsHeight(event.nativeEvent.layout.height)}
       >
         {children}
