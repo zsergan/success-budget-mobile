@@ -257,6 +257,20 @@ describe('StatsScreen', () => {
     expect(report.queryByLabelText(/^Period /)).toBeNull();
   });
 
+  it("leads with the period's net in the shared summary card, each total with one arrow and the compared dates", async () => {
+    renderStats();
+    await settle();
+    const report = within(screen.getByTestId('stats-report'));
+
+    expect(report.getByText('September net')).toBeTruthy();
+    expect(report.getByLabelText('September net, $1,185.60, income minus expenses')).toBeTruthy();
+    expect(report.getByText('Income − expenses')).toBeTruthy();
+    expect(report.getByText('$434.00 (12%)')).toBeTruthy();
+    expect(report.getByLabelText('Expenses increased by $110.40, 4 percent, compared with 1–28 Aug')).toBeTruthy();
+    expect(report.getByText('Compared with 1–28 Aug')).toBeTruthy();
+    expect(report.queryByText(/Surplus|Deficit|Balanced|Saved|^\+/)).toBeNull();
+  });
+
   it('switches the breakdown and opens Other without asking the server again', async () => {
     renderStats();
     await settle();
@@ -989,8 +1003,9 @@ describe('StatsScreen', () => {
 
       expect(screen.getByText('1–31 Aug 2026')).toBeTruthy();
       expect(screen.queryByText('Reset')).toBeNull();
-      expect(screen.getAllByText(/vs Jul/).length).toBeGreaterThan(0);
-      expect(screen.queryByText('No comparison')).toBeNull();
+      expect(screen.getByText('August net')).toBeTruthy();
+      expect(screen.getByText(/^Compared with Jul/)).toBeTruthy();
+      expect(screen.queryByText(/^No comparison/)).toBeNull();
     });
   });
 });

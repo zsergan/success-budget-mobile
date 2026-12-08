@@ -22,11 +22,12 @@ import { activateSpace } from '@redux/state/space/thunks';
 import { rangeSelection } from '@redux/state/transactionFlow/selection';
 import { ScreenNames, TransactionType } from '@shared/enums';
 import type { StatsStackNavigationProp, StatsStackScreenProps } from '@shared/types';
-import { formatRangeLabel, hasComparison, isCurrentMonth, monthPeriodOf, parseDateKey } from '@shared/utils';
+import { deviceCalendarDate, formatRangeLabel, isCurrentMonth, monthPeriodOf, parseDateKey } from '@shared/utils';
 import StatsEmptyState from './components/StatsEmptyState/StatsEmptyState';
 import StatsFailure from './components/StatsFailure/StatsFailure';
 import StatsHeader from './components/StatsHeader/StatsHeader';
 import StatsList from './components/StatsList/StatsList';
+import { formatPeriodWord } from './format';
 import { toHistoryFilter } from './historyFilter';
 import useSpaceStatus from './hooks/useSpaceStatus';
 import useStatsData from '@hooks/useStatsData';
@@ -194,7 +195,12 @@ const StatsScreen = () => {
               selectedTrendKey={selection.selectedTrendKey}
               onSelectTrend={selection.selectTrend}
               onTrendTouch={selection.markTrendTouch}
-              showComparison={hasComparison(period)}
+              periodLabel={formatPeriodWord({
+                type: period.kind === 'custom' ? 'custom' : period.unit,
+                start_date: deviceCalendarDate(range.from),
+                end_date: deviceCalendarDate(range.to),
+              })}
+              isCustom={period.kind === 'custom'}
               placeholder={placeholder}
               breakdownType={breakdownType}
               mode={mode}

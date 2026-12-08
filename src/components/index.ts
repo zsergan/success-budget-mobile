@@ -40,6 +40,7 @@ export { default as ShimmerBlock } from './ShimmerBlock/ShimmerBlock';
 export * from './ScreenFrame';
 export { default as SpaceSwitcher } from './SpaceSwitcher/SpaceSwitcher';
 export { default as SpacesSheet } from './SpaceSwitcher/SpacesSheet';
+export * from './SummaryCard';
 export { default as ThemeProvider } from './ThemeProvider/ThemeProvider';
 export * from './Toast';
 export { default as TransactionCard } from './TransactionCard/TransactionCard';

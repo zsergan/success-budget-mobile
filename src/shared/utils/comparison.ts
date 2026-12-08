@@ -1,7 +1,5 @@
 import type { Money, StatisticsChange, StatisticsPeriod, StatisticsPreviousPeriod } from '@api/dto';
 
-const MINUS = '−';
-
 // YYYY-MM-DD read as that calendar day on the device, not as UTC midnight.
 export const parseDateKey = (key: string) => {
   const [year, month, day] = key.split('-').map(Number);
@@ -43,9 +41,6 @@ export const formatComparedPeriod = (
   return formatDayRange(start, end, isOtherYear);
 };
 
-export const formatComparisonLabel = (...args: Parameters<typeof formatComparedPeriod>) =>
-  `vs ${formatComparedPeriod(...args)}`;
-
 export type ChangeTone = 'good' | 'bad' | 'neutral';
 
 export interface ChangeSummary {
@@ -75,20 +70,4 @@ export const describeChange = ({ delta, percent }: StatisticsChange, kind: 'inco
     percent: share === null ? null : share < 1 ? '<1%' : `${Math.round(share)}%`,
     tone: (kind === 'income') === (direction === 'up') ? 'good' : 'bad',
   };
-};
-
-// Income going up is good and expense going up is bad; a zero base has no percent at all.
-export const formatChange = (
-  change: StatisticsChange,
-  direction: 'income' | 'expense',
-): { text: string; tone: ChangeTone; hasPercent: boolean } => {
-  if (change.percent === null) return { text: 'No comparison', tone: 'neutral', hasPercent: false };
-
-  const rounded = Math.round(change.percent);
-  if (rounded === 0) return { text: '0%', tone: 'neutral', hasPercent: true };
-
-  const isUp = rounded > 0;
-  const isGood = direction === 'income' ? isUp : !isUp;
-
-  return { text: `${isUp ? '+' : MINUS}${Math.abs(rounded)}%`, tone: isGood ? 'good' : 'bad', hasPercent: true };
 };
