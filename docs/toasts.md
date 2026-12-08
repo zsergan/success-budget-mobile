@@ -41,9 +41,8 @@ no queue: a message either shows now or is dropped.
 - Nothing for results already visible: creating or editing, filters,
   periods, sorting, reordering, selecting a space.
 - A problem that lasts (out-of-date figures after a failed refresh) keeps
-  an inline banner with Retry; its toast is extra, once per failed
-  attempt, so closing it never makes stale data look current (Stats'
-  `useUpdateFailure`).
+  an inline banner with Retry and no toast, so the same failure is never
+  said twice (Stats' `useUpdateFailure`).
 - A 429 shows the generic rate-limit error only when nothing on screen
   explains it. Mutations count as explained (the base query marks them:
   their callers report failures in place); any other request that
