@@ -202,6 +202,22 @@ describe('TransactionsList rows under a glass header', () => {
     expect(onVisibleRowsChange).toHaveBeenLastCalledWith(['a', 'b', 'c']);
   });
 
+  it('passes on rows only, never a day’s header the list also counts as viewable', () => {
+    const onVisibleRowsChange = jest.fn();
+    renderList({ contentTop: 166, onVisibleRowsChange });
+
+    act(() =>
+      list().props.onViewableItemsChanged({
+        viewableItems: [
+          { item: { key: '2026-01-04', data: [] }, isViewable: true },
+          { item: row('d'), isViewable: true },
+        ],
+      }),
+    );
+
+    expect(onVisibleRowsChange).toHaveBeenLastCalledWith(['d']);
+  });
+
   it('takes a lit row as seen only once it comes out from under the header', () => {
     const onHighlightSeen = jest.fn();
     const { rerender } = renderList({ contentTop: 166 });

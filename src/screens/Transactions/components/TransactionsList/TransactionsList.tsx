@@ -226,9 +226,10 @@ const TransactionsList = ({
   }, [highlightId, onHighlightSeen, onVisibleRowsChange, visibleIdsRef]);
 
   // The list refuses a new handler once mounted, so it reads the current row from a ref.
+  // A day's header is viewable too, with its section as the item: only rows are passed on.
   const onViewableItemsChanged = useCallback(
     ({ viewableItems }: { viewableItems: ViewToken<TransactionModel>[] }) =>
-      setViewable(viewableItems.flatMap(({ item, isViewable }) => (isViewable && item ? [item.id] : []))),
+      setViewable(viewableItems.flatMap(({ item, isViewable }) => (isViewable && item?.id ? [item.id] : []))),
     [setViewable],
   );
 
