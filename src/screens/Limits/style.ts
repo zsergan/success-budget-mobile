@@ -11,6 +11,9 @@ const createStyles = ({ colors, elevation }: ColorTheme, layout: Layout) =>
     body: {
       flex: 1,
     },
+    headerRows: {
+      paddingHorizontal: screenPadding(layout),
+    },
     container: {
       paddingHorizontal: screenPadding(layout),
       paddingBottom: FAB_SCROLL_CLEARANCE,
