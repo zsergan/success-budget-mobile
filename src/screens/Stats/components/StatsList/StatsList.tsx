@@ -66,6 +66,10 @@ interface Props {
   // A pull asks for the figures again; a tap on the tab scrolls up or, at the top, does the same.
   refresh: () => void;
   isRefreshing: boolean;
+  // Where the report starts under the fixed glass header it scrolls under.
+  contentTop: number;
+  // Above the blocks, e.g. a notice that they could not be updated.
+  header?: ReactElement;
 }
 
 const StatsList = ({
@@ -90,6 +94,8 @@ const StatsList = ({
   onOpenHistory,
   refresh,
   isRefreshing,
+  contentTop,
+  header,
 }: Props) => {
   const { colors } = useTheme().colorTheme;
   const styles = useThemedStyles(createStyles);
@@ -97,7 +103,12 @@ const StatsList = ({
   const { obstruction } = useTabBarInset();
   const selfId = useAppSelector(selectProfileId);
   const listRef = useRef<FlatList<StatsItem>>(null);
-  const screenRefresh = useScreenRefresh({ scrollRef: listRef, refresh, isBusy: isRefreshing });
+  const screenRefresh = useScreenRefresh({
+    scrollRef: listRef,
+    refresh,
+    isBusy: isRefreshing,
+    progressViewOffset: contentTop,
+  });
   const rowPress = (group: BreakdownGroup) => {
     if (group.kind === 'other') return onToggleOther;
     return () => onOpenHistory(group);
@@ -187,10 +198,12 @@ const StatsList = ({
   return (
     <FlatList
       ref={listRef}
+      testID="stats-report"
       {...screenRefresh}
       style={styles.list}
       contentContainerStyle={[
         styles.content,
+        { paddingTop: contentTop },
         obstruction > 0 && { paddingBottom: obstruction + scaleSpace(theme.spacing.xxl, layout) },
       ]}
       data={items}
@@ -206,8 +219,10 @@ const StatsList = ({
         selectedSegmentKey,
         showComparison,
       ]}
+      ListHeaderComponent={header}
       ListEmptyComponent={placeholder}
       showsVerticalScrollIndicator={false}
+      scrollIndicatorInsets={{ top: contentTop }}
     />
   );
 };

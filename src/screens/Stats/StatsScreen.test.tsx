@@ -242,6 +242,21 @@ beforeEach(() => {
 });
 
 describe('StatsScreen', () => {
+  it('keeps its title, space and period above the report it scrolls under', async () => {
+    respondSpaces = () => Promise.resolve({ data: [personal] });
+    renderStats();
+    await settle();
+    const report = within(screen.getByTestId('stats-report'));
+
+    expect(report.getByText('Housing')).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Stats' })).toBeTruthy();
+    expect(screen.getByText('Personal · USD')).toBeTruthy();
+    expect(screen.getByText('Week')).toBeTruthy();
+    expect(report.queryByRole('header', { name: 'Stats' })).toBeNull();
+    expect(report.queryByText('Week')).toBeNull();
+    expect(report.queryByLabelText(/^Period /)).toBeNull();
+  });
+
   it('switches the breakdown and opens Other without asking the server again', async () => {
     renderStats();
     await settle();
@@ -724,7 +739,10 @@ describe('StatsScreen', () => {
     expect(history).toEqual({ from_date: '2026-09-01', to_date: '2026-09-30' });
     expect(screen.getByRole('button', { name: 'Search transactions' })).toBeTruthy();
 
+    fireEvent.press(screen.getByLabelText(/\. Change period$/));
+    await settle();
     fireEvent.press(screen.getByText('Year'));
+    fireEvent.press(screen.getByText('Apply period'));
     await settle();
     const requests = feedParams();
     expect(requests.every((params) => !('category_id' in params!) && !('kind' in params!))).toBe(true);
