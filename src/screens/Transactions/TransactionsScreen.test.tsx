@@ -3,6 +3,7 @@ import { Provider } from 'react-redux';
 import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { ScrollView, SectionList, StyleSheet, VirtualizedList } from 'react-native';
+import type { ReactTestInstance } from 'react-test-renderer';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import { baseApi, spaceTags } from '@redux/api/baseApi';
@@ -19,6 +20,7 @@ import type { MainTabParamList } from '@shared/types';
 import { hexToRgba } from '@shared/utils';
 import { Fab } from '@components';
 import TransactionsScreen from './TransactionsScreen';
+import { MeasuredCell } from './components/TransactionsList/useListGeometry';
 
 const { colors } = colorThemes.light;
 
@@ -1178,6 +1180,55 @@ describe('TransactionsScreen', () => {
 
       expect(landings.at(-1)).toEqual({ id: 'tx-tea', viewPosition: 0.4 });
       restore();
+    });
+
+    it('returns on Cancel to the first row the glass header leaves in sight, below the header', async () => {
+      const sameDay = (id: string) => transactionDto({ id, date: '2026-09-20', description: id });
+      const [latte, tea] = [sameDay('tx-latte'), sameDay('tx-tea')];
+      mockedRequest.mockImplementation(({ url, params }: RequestConfig) => {
+        if (url !== FEED) return Promise.resolve({ data: null });
+        return Promise.resolve({ data: feedDto(params?.q ? [coffee] : [coffee, latte, tea]) });
+      });
+      const scrollToLocation = jest.spyOn(SectionList.prototype, 'scrollToLocation').mockImplementation(() => {});
+      renderTransactions(undefined);
+      await settle();
+      const list = screen.UNSAFE_getByType(SectionList);
+      const contentTop: number = list.props.scrollIndicatorInsets.top;
+      act(() => list.props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 375, height: 667 } } }));
+      for (const [id, y] of [
+        ['tx-latte', 300],
+        ['tx-tea', 370],
+      ] as const) {
+        const cell = screen
+          .UNSAFE_getAllByType(MeasuredCell)
+          .find(({ props }) => (props.item as { id?: string }).id === id)!;
+        fireEvent(cell.children[0] as ReactTestInstance, 'layout', {
+          nativeEvent: { layout: { x: 0, y, width: 375, height: 70 } },
+        });
+      }
+      // Latte shows only its last 20 pt below the header; React Native still counts it as viewable.
+      act(() => list.props.onScroll({ nativeEvent: { contentOffset: { x: 0, y: 300 - contentTop + 50 } } }));
+      act(() =>
+        list.props.onViewableItemsChanged({
+          viewableItems: [latte, tea].map((row) => ({ item: mapTransaction(row), isViewable: true })),
+        }),
+      );
+
+      const field = await openSearch();
+      fireEvent.changeText(field, 'coffee');
+      fireEvent(field, 'submitEditing');
+      await settle();
+      fireEvent.press(screen.getByText('Cancel'));
+      await settle();
+
+      expect(listRequests().at(-1)?.params).toMatchObject({ around_id: 'tx-tea' });
+      expect(scrollToLocation).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          viewPosition: 0,
+          viewOffset: screen.UNSAFE_getByType(SectionList).props.scrollIndicatorInsets.top,
+        }),
+      );
+      scrollToLocation.mockRestore();
     });
 
     it('brings the history back once, never again after another record is shown and fades', async () => {

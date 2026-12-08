@@ -1,11 +1,13 @@
 import { Provider } from 'react-redux';
 import { RefreshControl, SectionList, StyleSheet, View, VirtualizedList } from 'react-native';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import type { ReactTestInstance } from 'react-test-renderer';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { mapTransaction } from '@api/models';
 import { createAppStore } from '@redux/Store';
 import { transactionDto } from '@redux/state/transaction/fixtures';
 import TransactionsList from './TransactionsList';
+import { MeasuredCell } from './useListGeometry';
 
 jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/src/mock'));
 jest.mock('react-native-reanimated', () => jest.requireActual('react-native-reanimated/mock'));
@@ -22,6 +24,8 @@ const renderList = (props: {
   restoreId?: string | null;
   onRestored?: () => void;
   highlightId?: string | null;
+  onHighlightSeen?: () => void;
+  onVisibleRowsChange?: (ids: string[]) => void;
   contentTop?: number;
   refresh?: () => void;
 }) => {
@@ -45,17 +49,17 @@ const renderList = (props: {
 
 describe('TransactionsList restore', () => {
   // Where each scroll lands, read through SectionList's own index arithmetic: a row's id, or a day's header.
-  let landings: { id: string; viewPosition?: number }[];
+  let landings: { id: string; viewPosition?: number; viewOffset?: number }[];
   let scrollToIndex: jest.SpyInstance;
 
   beforeEach(() => {
     landings = [];
     scrollToIndex = jest.spyOn(VirtualizedList.prototype, 'scrollToIndex').mockImplementation(function (
       this: VirtualizedList<unknown>,
-      { index, viewPosition },
+      { index, viewPosition, viewOffset },
     ) {
       const item = this.props.getItem?.(this.props.data, index) as { id?: string } | undefined;
-      landings.push({ id: item?.id ?? 'header', viewPosition });
+      landings.push({ id: item?.id ?? 'header', viewPosition, viewOffset });
     });
   });
   afterEach(() => scrollToIndex.mockRestore());
@@ -65,7 +69,7 @@ describe('TransactionsList restore', () => {
 
     renderList({ restoreId: id, onRestored });
 
-    expect(landings).toEqual([{ id, viewPosition: 0 }]);
+    expect(landings).toEqual([{ id, viewPosition: 0, viewOffset: 0 }]);
     expect(onRestored).toHaveBeenCalledTimes(1);
   });
 
@@ -83,7 +87,7 @@ describe('TransactionsList restore', () => {
     while (node && Object.keys(node.props).join() !== 'onLayout,children') node = node.parent;
     fireEvent(node!, 'layout', { nativeEvent: { layout: { x: 0, y: 900, width: 300, height: 70 } } });
 
-    expect(landings).toEqual([{ id: 'c', viewPosition: 0 }]);
+    expect(landings).toEqual([{ id: 'c', viewPosition: 0, viewOffset: 0 }]);
     expect(onRestored).toHaveBeenCalledTimes(1);
   });
 
@@ -95,8 +99,8 @@ describe('TransactionsList restore', () => {
     rerender({ restoreId: null, highlightId: null, onRestored });
 
     expect(landings).toEqual([
-      { id: 'b', viewPosition: 0 },
-      { id: 'd', viewPosition: 0.4 },
+      { id: 'b', viewPosition: 0, viewOffset: 0 },
+      { id: 'd', viewPosition: 0.4, viewOffset: 0 },
     ]);
   });
 });
@@ -137,5 +141,159 @@ describe('TransactionsList under a glass header', () => {
     expect(clearance).toHaveLength(1);
     expect(screen.UNSAFE_getByType(RefreshControl).props.progressViewOffset).toBe(166);
     expect(list.props.scrollIndicatorInsets).toEqual({ top: 166 });
+  });
+});
+
+describe('TransactionsList rows under a glass header', () => {
+  const VIEWPORT = 667;
+  const ROW = 70;
+  const scrollTo = jest.fn();
+  let getScrollResponder: jest.SpyInstance;
+  let scrollToIndex: jest.SpyInstance;
+
+  const list = () => screen.UNSAFE_getByType(SectionList);
+  const layoutList = () =>
+    act(() => list().props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 375, height: VIEWPORT } } }));
+  // Where a row's cell sits in the list's content, as React Native reports it.
+  const layoutRow = (id: string, y: number, height = ROW) => {
+    const cell = screen
+      .UNSAFE_getAllByType(MeasuredCell)
+      .find(({ props }) => (props.item as { id?: string }).id === id)!;
+    fireEvent(cell.children[0] as ReactTestInstance, 'layout', {
+      nativeEvent: { layout: { x: 0, y, width: 375, height } },
+    });
+  };
+  const scrollList = (y: number) => act(() => list().props.onScroll({ nativeEvent: { contentOffset: { x: 0, y } } }));
+  // The rows React Native counts as viewable over the list's whole height.
+  const reportViewable = (ids: string[]) =>
+    act(() =>
+      list().props.onViewableItemsChanged({ viewableItems: ids.map((id) => ({ item: row(id), isViewable: true })) }),
+    );
+  const measure = (rows: Record<string, number>, heights: Record<string, number> = {}) => {
+    layoutList();
+    Object.entries(rows).forEach(([id, y]) => layoutRow(id, y, heights[id]));
+  };
+
+  beforeEach(() => {
+    scrollTo.mockClear();
+    getScrollResponder = jest
+      .spyOn(SectionList.prototype, 'getScrollResponder')
+      .mockImplementation(() => ({ scrollTo }) as unknown as ReturnType<SectionList['getScrollResponder']>);
+    scrollToIndex = jest.spyOn(VirtualizedList.prototype, 'scrollToIndex').mockImplementation(() => {});
+  });
+  afterEach(() => {
+    getScrollResponder.mockRestore();
+    scrollToIndex.mockRestore();
+  });
+
+  it('counts a row as on screen only where the header leaves it in sight', () => {
+    const onVisibleRowsChange = jest.fn();
+    renderList({ contentTop: 166, onVisibleRowsChange });
+    measure({ a: 200, b: 270, c: 340 });
+
+    reportViewable(['a', 'b', 'c']);
+    expect(onVisibleRowsChange).toHaveBeenLastCalledWith(['a', 'b', 'c']);
+
+    // a is all under the header, b shows 24 of its 70 pt: neither is on screen, though both are in the viewport.
+    scrollList(150);
+    expect(onVisibleRowsChange).toHaveBeenLastCalledWith(['c']);
+
+    scrollList(0);
+    expect(onVisibleRowsChange).toHaveBeenLastCalledWith(['a', 'b', 'c']);
+  });
+
+  it('takes a lit row as seen only once it comes out from under the header', () => {
+    const onHighlightSeen = jest.fn();
+    const { rerender } = renderList({ contentTop: 166 });
+    measure({ a: 200, b: 270, c: 340 });
+    scrollList(150);
+    reportViewable(['a', 'b', 'c']);
+
+    rerender({ contentTop: 166, highlightId: 'b', onHighlightSeen });
+    expect(onHighlightSeen).not.toHaveBeenCalled();
+
+    scrollList(0);
+    expect(onHighlightSeen).toHaveBeenCalled();
+  });
+
+  it('brings a restored row to the top of the space under the header', () => {
+    const onRestored = jest.fn();
+    const { rerender } = renderList({ contentTop: 166 });
+    measure({ a: 200, b: 270, c: 340 });
+
+    rerender({ contentTop: 166, restoreId: 'b', onRestored });
+
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 270 - 166, animated: true });
+    expect(onRestored).toHaveBeenCalledTimes(1);
+  });
+
+  it('lights a row up in the space under a wrapped header, clear of it', () => {
+    const { rerender } = renderList({ contentTop: 198 });
+    measure({ d: 900 }, { d: 280 });
+
+    rerender({ contentTop: 198, highlightId: 'd' });
+
+    // 40% down the 469 pt under the header, less the row: its top at 273.6 pt, below the header's 198.
+    const [[{ y }]] = scrollTo.mock.calls;
+    expect(y).toBeCloseTo(900 - 273.6);
+    expect(900 - y).toBeGreaterThanOrEqual(198);
+    expect(900 - y + 280).toBeLessThanOrEqual(VIEWPORT);
+  });
+
+  it('starts a row taller than the space under the header right below it', () => {
+    const { rerender } = renderList({ contentTop: 198 });
+    measure({ d: 900 }, { d: 500 });
+
+    rerender({ contentTop: 198, highlightId: 'd' });
+
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 900 - 198, animated: true });
+  });
+
+  it('never scrolls above the top of the list to light up a row near it', () => {
+    const { rerender } = renderList({ contentTop: 166 });
+    measure({ a: 200 });
+
+    rerender({ contentTop: 166, highlightId: 'a' });
+
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: true });
+  });
+
+  it('lands on a row measured late under the header as it is then, and stays put after', () => {
+    const onRestored = jest.fn();
+    scrollToIndex.mockImplementationOnce(function (this: VirtualizedList<unknown>) {
+      this.props.onScrollToIndexFailed?.({ index: 8, highestMeasuredFrameIndex: 0, averageItemLength: ROW });
+    });
+    const { rerender } = renderList({ contentTop: 166 });
+    layoutList();
+
+    rerender({ contentTop: 166, restoreId: 'e', onRestored });
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: ROW * 8, animated: false });
+    expect(onRestored).not.toHaveBeenCalled();
+
+    // The header grows (search error text) before the row renders.
+    rerender({ contentTop: 200, restoreId: 'e', onRestored });
+    layoutRow('e', 1000);
+    let node = screen.getByText('e').parent;
+    while (node && Object.keys(node.props).join() !== 'onLayout,children') node = node.parent;
+    fireEvent(node!, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 375, height: ROW } } });
+
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 1000 - 200, animated: true });
+    expect(onRestored).toHaveBeenCalledTimes(1);
+
+    const calls = scrollTo.mock.calls.length;
+    rerender({ contentTop: 166, restoreId: null, onRestored });
+    expect(scrollTo).toHaveBeenCalledTimes(calls);
+  });
+
+  it('keeps the plain list as it was without a header', () => {
+    const onVisibleRowsChange = jest.fn();
+    const { rerender } = renderList({ onVisibleRowsChange });
+    measure({ a: 100, b: 170 });
+    scrollList(60);
+    reportViewable(['a', 'b']);
+    expect(onVisibleRowsChange).toHaveBeenLastCalledWith(['a', 'b']);
+
+    rerender({ restoreId: 'b', onVisibleRowsChange });
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 170, animated: true });
   });
 });

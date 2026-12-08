@@ -12,6 +12,7 @@ import { formatSignedAmount, toCents } from '@shared/utils';
 import { FAB_SCROLL_CLEARANCE } from '@shared/constants';
 
 import createStyles from './style';
+import useListGeometry, { FramesProvider, MeasuredCell, VISIBLE_PERCENT } from './useListGeometry';
 
 interface Section {
   key: string;
@@ -89,22 +90,40 @@ const PageStatus = ({ edge, onRetry }: { edge?: PageEdge; onRetry?: () => void }
   ) : null;
 };
 
-const VIEWABILITY = { itemVisiblePercentThreshold: 60 };
+const VIEWABILITY = { itemVisiblePercentThreshold: VISIBLE_PERCENT };
 
 interface ScrollTarget {
   id: string;
+  // Where in the space under the header the row goes: 0 its top, 1 its bottom.
   viewPosition: number;
-  viewOffset: number;
+}
+
+interface Placement {
+  contentTop: number;
+  offsetFor: (id: string, viewPosition: number) => number | null;
 }
 
 // Whether the row is in the list to scroll to.
-const scrollToRow = (list: SectionList<TransactionModel, Section> | null, groups: Group[], target: ScrollTarget) => {
+const scrollToRow = (
+  list: SectionList<TransactionModel, Section> | null,
+  groups: Group[],
+  target: ScrollTarget,
+  { contentTop, offsetFor }: Placement,
+) => {
   const sectionIndex = groups.findIndex((group) => group.items.some(({ id }) => id === target.id));
   if (sectionIndex < 0) return false;
 
+  const offset = offsetFor(target.id, target.viewPosition);
+  if (offset !== null) {
+    list?.getScrollResponder()?.scrollTo({ y: offset, animated: true });
+    return true;
+  }
+
+  // Not measured: the list estimates the row's place, the header's height taken off its viewport.
   // SectionList counts the section's header as its item 0.
   const itemIndex = groups[sectionIndex].items.findIndex(({ id }) => id === target.id) + 1;
-  list?.scrollToLocation({ sectionIndex, itemIndex, viewPosition: target.viewPosition, viewOffset: target.viewOffset });
+  const { viewPosition } = target;
+  list?.scrollToLocation({ sectionIndex, itemIndex, viewPosition, viewOffset: contentTop * (1 - viewPosition) });
   return true;
 };
 
@@ -140,10 +159,18 @@ const TransactionsList = ({
   const scrolledToRef = useRef<string | null>(null);
   // A scroll that had to land near the row, not on it, is repeated once the row is rendered and measured.
   const awaitsExactRef = useRef(false);
-  const visibleIdsRef = useRef<string[]>([]);
   const seenRef = useRef<{ id: string | null; onSeen?: () => void; onVisibleRows?: (ids: string[]) => void }>({
     id: null,
   });
+  // Rows count as on screen only where the glass header leaves them in sight.
+  const onVisibleChange = useCallback((ids: string[]) => {
+    const { id, onSeen, onVisibleRows } = seenRef.current;
+
+    onVisibleRows?.(ids);
+    if (id && ids.includes(id)) onSeen?.();
+  }, []);
+  const geometry = useListGeometry(contentTop, onVisibleChange);
+  const { visibleIdsRef, setViewable, offsetFor } = geometry;
   const sections: Section[] = groups.map((group, index) => ({
     key: group.key,
     title: group.label,
@@ -156,11 +183,7 @@ const TransactionsList = ({
   const targetId = highlightId ?? restoreId;
   const target = useMemo<ScrollTarget | null>(
     () =>
-      highlightId
-        ? { id: highlightId, viewPosition: 0.4, viewOffset: 0 }
-        : restoreId
-          ? { id: restoreId, viewPosition: 0, viewOffset: 0 }
-          : null,
+      highlightId ? { id: highlightId, viewPosition: 0.4 } : restoreId ? { id: restoreId, viewPosition: 0 } : null,
     [highlightId, restoreId],
   );
 
@@ -180,18 +203,19 @@ const TransactionsList = ({
     }
     if (scrolledToRef.current === target.id) return;
 
-    if (scrollToRow(listRef.current, groups, target)) {
+    // The header's height is read at the moment of the scroll; a later change alone doesn't move the list again.
+    if (scrollToRow(listRef.current, groups, target, { contentTop, offsetFor })) {
       scrolledToRef.current = target.id;
       // A row not measured yet is landed on in onRowLayout; only then is the restore done.
       if (!awaitsExactRef.current && target.id === restoreId) onRestored?.();
     }
-  }, [groups, target, restoreId, onRestored]);
+  }, [groups, target, restoreId, onRestored, contentTop, offsetFor]);
 
   const onRowLayout = () => {
     if (!awaitsExactRef.current) return;
 
     awaitsExactRef.current = false;
-    if (target) scrollToRow(listRef.current, groups, target);
+    if (target) scrollToRow(listRef.current, groups, target, { contentTop, offsetFor });
     if (target?.id === restoreId) onRestored?.();
   };
 
@@ -199,93 +223,100 @@ const TransactionsList = ({
   useEffect(() => {
     seenRef.current = { id: highlightId, onSeen: onHighlightSeen, onVisibleRows: onVisibleRowsChange };
     if (highlightId && visibleIdsRef.current.includes(highlightId)) onHighlightSeen?.();
-  }, [highlightId, onHighlightSeen, onVisibleRowsChange]);
+  }, [highlightId, onHighlightSeen, onVisibleRowsChange, visibleIdsRef]);
 
   // The list refuses a new handler once mounted, so it reads the current row from a ref.
-  const onViewableItemsChanged = useCallback(({ viewableItems }: { viewableItems: ViewToken<TransactionModel>[] }) => {
-    const { id, onSeen, onVisibleRows } = seenRef.current;
-
-    visibleIdsRef.current = viewableItems.flatMap(({ item, isViewable }) => (isViewable && item ? [item.id] : []));
-    onVisibleRows?.(visibleIdsRef.current);
-    if (id && visibleIdsRef.current.includes(id)) onSeen?.();
-  }, []);
+  const onViewableItemsChanged = useCallback(
+    ({ viewableItems }: { viewableItems: ViewToken<TransactionModel>[] }) =>
+      setViewable(viewableItems.flatMap(({ item, isViewable }) => (isViewable && item ? [item.id] : []))),
+    [setViewable],
+  );
 
   return (
-    <SectionList
-      ref={listRef}
-      testID="transactions-list"
-      {...screenRefresh}
-      style={styles.body}
-      contentContainerStyle={[styles.container, { paddingBottom: obstruction + FAB_SCROLL_CLEARANCE }]}
-      sections={sections}
-      keyExtractor={(item) => item.id}
-      stickySectionHeadersEnabled={false}
-      showsVerticalScrollIndicator={false}
-      scrollIndicatorInsets={contentTop ? { top: contentTop } : undefined}
-      // Scrolling the results puts the keyboard away; a tap on a row still opens it at once.
-      keyboardDismissMode="on-drag"
-      keyboardShouldPersistTaps="handled"
-      ItemSeparatorComponent={ItemSeparator}
-      // The clearance is in the header (child 0), not the container's padding, which the position keeping below would
-      // cancel at the top: there a taller glass header pushes the rows down instead of covering them.
-      ListHeaderComponent={
-        <>
-          {contentTop > 0 && <View style={{ height: contentTop }} />}
-          {header}
-          <PageStatus edge={newer} onRetry={onRetryPage} />
-        </>
-      }
-      ListEmptyComponent={placeholder}
-      ListFooterComponent={<PageStatus edge={older} onRetry={onRetryPage} />}
-      onEndReached={sections.length > 0 ? older?.onReached : undefined}
-      onEndReachedThreshold={EDGE_THRESHOLD}
-      onStartReached={sections.length > 0 ? newer?.onReached : undefined}
-      onStartReachedThreshold={EDGE_THRESHOLD}
-      // While newer pages remain, rows added or dropped above keep the visible row in place; a dropped page lies
-      // within the default 21-screen render window, so that row stays mounted.
-      maintainVisibleContentPosition={newer?.hasMore ? { minIndexForVisible: 1 } : undefined}
-      // Natively it stays on, as switching it on reuses a stale anchor. At the newest record it holds the header
-      // (child 0), so what loads or changes height under it never moves the screen, and a new row shows up at the top.
-      renderScrollComponent={(props) => (
-        <ScrollView
-          {...props}
-          maintainVisibleContentPosition={{
-            minIndexForVisible: props.maintainVisibleContentPosition?.minIndexForVisible ?? 0,
-          }}
-        />
-      )}
-      // Rows far below are not measured yet: scroll near the row, then onto it once it renders.
-      onScrollToIndexFailed={({ averageItemLength, index }) => {
-        awaitsExactRef.current = true;
-        listRef.current?.getScrollResponder()?.scrollTo({ y: averageItemLength * index, animated: false });
-      }}
-      viewabilityConfig={VIEWABILITY}
-      onViewableItemsChanged={onViewableItemsChanged}
-      renderSectionHeader={({ section }) => (
-        <View style={[styles.groupHeader, section.isFirst ? styles.groupHeaderFirst : styles.groupHeaderSpaced]}>
-          <Text style={styles.groupLabel}>{section.title}</Text>
-
-          {section.total !== null && (
-            <Text style={[styles.groupTotal, toCents(section.total) > 0 && styles.groupTotalPositive]}>
-              {formatSignedAmount(section.total, currencyCode)}
-            </Text>
-          )}
-        </View>
-      )}
-      renderItem={({ item }) => {
-        const card = (
-          <TransactionCard
-            transaction={item}
-            currencyCode={currencyCode}
-            isHighlighted={item.id === highlightId}
-            onPress={onPressTransaction}
-            onDelete={onDeleteTransaction}
+    <FramesProvider value={geometry.reportFrame}>
+      <SectionList
+        ref={listRef}
+        testID="transactions-list"
+        {...screenRefresh}
+        onScroll={(event) => {
+          screenRefresh.onScroll(event);
+          geometry.onScroll(event);
+        }}
+        onLayout={geometry.onLayout}
+        onContentSizeChange={geometry.onContentSizeChange}
+        CellRendererComponent={MeasuredCell}
+        style={styles.body}
+        contentContainerStyle={[styles.container, { paddingBottom: obstruction + FAB_SCROLL_CLEARANCE }]}
+        sections={sections}
+        keyExtractor={(item) => item.id}
+        stickySectionHeadersEnabled={false}
+        showsVerticalScrollIndicator={false}
+        scrollIndicatorInsets={contentTop ? { top: contentTop } : undefined}
+        // Scrolling the results puts the keyboard away; a tap on a row still opens it at once.
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
+        ItemSeparatorComponent={ItemSeparator}
+        // The clearance is in the header (child 0), not the container's padding, which the position keeping below would
+        // cancel at the top: there a taller glass header pushes the rows down instead of covering them.
+        ListHeaderComponent={
+          <>
+            {contentTop > 0 && <View style={{ height: contentTop }} />}
+            {header}
+            <PageStatus edge={newer} onRetry={onRetryPage} />
+          </>
+        }
+        ListEmptyComponent={placeholder}
+        ListFooterComponent={<PageStatus edge={older} onRetry={onRetryPage} />}
+        onEndReached={sections.length > 0 ? older?.onReached : undefined}
+        onEndReachedThreshold={EDGE_THRESHOLD}
+        onStartReached={sections.length > 0 ? newer?.onReached : undefined}
+        onStartReachedThreshold={EDGE_THRESHOLD}
+        // While newer pages remain, rows added or dropped above keep the visible row in place; a dropped page lies
+        // within the default 21-screen render window, so that row stays mounted.
+        maintainVisibleContentPosition={newer?.hasMore ? { minIndexForVisible: 1 } : undefined}
+        // Natively it stays on, as switching it on reuses a stale anchor. At the newest record it holds the header
+        // (child 0), so what loads or changes height under it never moves the screen, and a new row shows up at the top.
+        renderScrollComponent={(props) => (
+          <ScrollView
+            {...props}
+            maintainVisibleContentPosition={{
+              minIndexForVisible: props.maintainVisibleContentPosition?.minIndexForVisible ?? 0,
+            }}
           />
-        );
+        )}
+        // Rows far below are not measured yet: scroll near the row, then onto it once it renders.
+        onScrollToIndexFailed={({ averageItemLength, index }) => {
+          awaitsExactRef.current = true;
+          listRef.current?.getScrollResponder()?.scrollTo({ y: averageItemLength * index, animated: false });
+        }}
+        viewabilityConfig={VIEWABILITY}
+        onViewableItemsChanged={onViewableItemsChanged}
+        renderSectionHeader={({ section }) => (
+          <View style={[styles.groupHeader, section.isFirst ? styles.groupHeaderFirst : styles.groupHeaderSpaced]}>
+            <Text style={styles.groupLabel}>{section.title}</Text>
 
-        return item.id === targetId ? <View onLayout={onRowLayout}>{card}</View> : card;
-      }}
-    />
+            {section.total !== null && (
+              <Text style={[styles.groupTotal, toCents(section.total) > 0 && styles.groupTotalPositive]}>
+                {formatSignedAmount(section.total, currencyCode)}
+              </Text>
+            )}
+          </View>
+        )}
+        renderItem={({ item }) => {
+          const card = (
+            <TransactionCard
+              transaction={item}
+              currencyCode={currencyCode}
+              isHighlighted={item.id === highlightId}
+              onPress={onPressTransaction}
+              onDelete={onDeleteTransaction}
+            />
+          );
+
+          return item.id === targetId ? <View onLayout={onRowLayout}>{card}</View> : card;
+        }}
+      />
+    </FramesProvider>
   );
 };
 
