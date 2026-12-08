@@ -1,4 +1,4 @@
-import { formatChange, formatComparisonLabel } from './comparison';
+import { describeChange, formatChange, formatComparedPeriod, formatComparisonLabel } from './comparison';
 
 describe('formatChange', () => {
   it('colors a rise by what it means for the figure', () => {
@@ -29,6 +29,80 @@ describe('formatChange', () => {
       tone: 'neutral',
       hasPercent: false,
     });
+  });
+});
+
+describe('describeChange', () => {
+  it('points one arrow the way the money moved and colours it by what that means', () => {
+    expect(describeChange({ delta: '434.00', percent: 12.0 }, 'income')).toEqual({
+      direction: 'up',
+      amount: '434.00',
+      percent: '12%',
+      tone: 'good',
+    });
+    expect(describeChange({ delta: '110.40', percent: 4.0 }, 'expense')).toEqual({
+      direction: 'up',
+      amount: '110.40',
+      percent: '4%',
+      tone: 'bad',
+    });
+    expect(describeChange({ delta: '-24.80', percent: -4.4 }, 'expense')).toEqual({
+      direction: 'down',
+      amount: '24.80',
+      percent: '4%',
+      tone: 'good',
+    });
+    expect(describeChange({ delta: '-13.70', percent: -26.2 }, 'income')).toMatchObject({
+      direction: 'down',
+      tone: 'bad',
+    });
+  });
+
+  it('says no change for equal amounts, whatever share came with them', () => {
+    expect(describeChange({ delta: '0.00', percent: 0 }, 'income')).toEqual({
+      direction: null,
+      amount: '0.00',
+      percent: null,
+      tone: 'neutral',
+    });
+    expect(describeChange({ delta: '-0.00', percent: null }, 'expense').direction).toBeNull();
+  });
+
+  it('keeps a small change and its arrow, under 1%', () => {
+    expect(describeChange({ delta: '0.40', percent: 0.3 }, 'income')).toMatchObject({
+      direction: 'up',
+      percent: '<1%',
+    });
+    expect(describeChange({ delta: '-0.40', percent: -0.6 }, 'expense')).toMatchObject({
+      direction: 'down',
+      percent: '<1%',
+    });
+  });
+
+  it('shows the money without a share for a zero base', () => {
+    expect(describeChange({ delta: '1700.00', percent: null }, 'income')).toEqual({
+      direction: 'up',
+      amount: '1700.00',
+      percent: null,
+      tone: 'good',
+    });
+  });
+
+  it('keeps every cent of a large change', () => {
+    expect(describeChange({ delta: '-98765432109876543.21', percent: -50 }, 'expense').amount).toBe(
+      '98765432109876543.21',
+    );
+  });
+});
+
+describe('formatComparedPeriod', () => {
+  it('names the compared period without a preposition', () => {
+    expect(
+      formatComparedPeriod(
+        { type: 'month', start_date: '2026-01-01' },
+        { start_date: '2025-12-01', end_date: '2025-12-31', actual_end_date: '2025-12-28' },
+      ),
+    ).toBe('1–28 Dec 2025');
   });
 });
 

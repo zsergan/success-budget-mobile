@@ -9,10 +9,10 @@ describe('formatMoney', () => {
     expect(formatMoney('486.3', 'USD')).toBe('$486.30');
   });
 
-  it('signs only when asked, with a real minus and no sign on zero', () => {
+  it('keeps a minus only when asked, never adds a plus and leaves zero unsigned', () => {
     expect(formatMoney('-510.50', 'USD')).toBe('$510.50');
     expect(formatMoney('-510.50', 'USD', { signed: true })).toBe('−$510.50');
-    expect(formatMoney('1185.60', 'USD', { signed: true })).toBe('+$1,185.60');
+    expect(formatMoney('1185.60', 'USD', { signed: true })).toBe('$1,185.60');
     expect(formatMoney('0.00', 'USD', { signed: true })).toBe('$0.00');
     expect(formatMoney('-0.00', 'USD', { signed: true })).toBe('$0.00');
   });
@@ -29,8 +29,9 @@ describe('formatMoney', () => {
 });
 
 describe('formatFlow', () => {
-  it('signs income as a gain and expense as a loss, leaving zero unsigned', () => {
-    expect(formatFlow('850.00', 'USD', 'income')).toBe('+$850.00');
+  it('gives expense its minus and leaves income and zero unsigned', () => {
+    expect(formatFlow('850.00', 'USD', 'income')).toBe('$850.00');
+    expect(formatFlow('-850.00', 'USD', 'income')).toBe('$850.00');
     expect(formatFlow('882.10', 'USD', 'expense')).toBe('−$882.10');
     expect(formatFlow('0.00', 'USD', 'expense')).toBe('$0.00');
   });

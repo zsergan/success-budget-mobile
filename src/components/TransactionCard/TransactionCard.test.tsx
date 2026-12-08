@@ -123,12 +123,12 @@ describe('TransactionCard', () => {
     fireEvent.press(screen.getByText('Food'));
 
     expect(onPress).not.toHaveBeenCalled();
-    expect(screen.queryByText('-$12.00')).toBeNull();
+    expect(screen.queryByText('−$12.00')).toBeNull();
   });
 
   it.each([
-    ['visible', false, '-$1\u00a0900.00'],
-    ['hidden', true, '-••••'],
+    ['visible', false, '−$1\u00a0900.00'],
+    ['hidden', true, '−••••'],
   ])('keeps a %s amount on one line under large text', (_name, isAmountHidden, text) => {
     renderCard({ amount: '1900.00' }, undefined, { isAmountHidden });
 
@@ -251,7 +251,8 @@ describe('TransactionCard overview layout', () => {
   });
 
   it.each([
-    ['income', { transaction_type: TransactionType.INCOME }, false, '+$12.00'],
+    ['income', { transaction_type: TransactionType.INCOME }, false, '$12.00'],
+    ['hidden income', { transaction_type: TransactionType.INCOME }, true, '$••••'],
     ['hidden expense', {}, true, '−$••••'],
     [
       'starting balance',
@@ -292,11 +293,11 @@ describe('TransactionCard overview layout', () => {
     expect(StyleSheet.flatten(boxOf('Imported').props.style)).toMatchObject({ flexWrap: 'wrap' });
   });
 
-  it('leaves a list row as it was: day in the meta line, hyphen sign', () => {
+  it('leaves a list row as it was: day in the meta line, minus sign', () => {
     renderCard({ description: null, date: deviceToday() }, undefined, { showsDay: true });
 
     expect(screen.getByText(' · Today')).toBeTruthy();
-    expect(screen.getByText('-$12.00')).toBeTruthy();
+    expect(screen.getByText('−$12.00')).toBeTruthy();
   });
 });
 

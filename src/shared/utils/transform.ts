@@ -24,6 +24,9 @@ const splitMoney = (amount: number | string) => {
 
 const withCurrency = withCurrencySymbol;
 
+// U+2212, as the designs draw it: positive money takes no sign and zero none at all.
+export const MINUS = '−';
+
 // History money: always two decimal places.
 export const formatMoneyAmount = (amount: number | string, currencyCode?: string) => {
   const money = splitMoney(amount);
@@ -32,14 +35,12 @@ export const formatMoneyAmount = (amount: number | string, currencyCode?: string
   return withCurrency(`${money.sign < 0 ? '-' : ''}${money.digits}`, currencyCode);
 };
 
-// A total that nets out either way; zero takes no sign.
+// A total that nets out either way: only a negative one is signed.
 export const formatSignedAmount = (amount: number | string, currencyCode?: string) => {
   const money = splitMoney(amount);
   if (!money) return withCurrency(String(amount), currencyCode);
 
-  const sign = money.sign > 0 ? '+' : money.sign < 0 ? '-' : '';
-
-  return withCurrency(`${sign}${money.digits}`, currencyCode);
+  return withCurrency(`${money.sign < 0 ? MINUS : ''}${money.digits}`, currencyCode);
 };
 
 export const hexToRgba = (hex: string, alpha: number) => {
@@ -55,8 +56,9 @@ export const hexToRgba = (hex: string, alpha: number) => {
 // An amount inside text that can wrap: its digit groups and symbol stay on one line under large text.
 export const keepTogether = (text: string) => text.replace(/ /g, ' ');
 
+// An expense is money out and keeps its minus; income is plain money.
 export const formatAmount = (amount: number | string, transactionType: TransactionType, currency?: string) =>
-  `${transactionType === TransactionType.EXPENSE ? '-' : '+'}${formatMoneyAmount(amount, currency)}`;
+  `${transactionType === TransactionType.EXPENSE ? MINUS : ''}${formatMoneyAmount(amount, currency)}`;
 
 export const formatDateMM = (d: Date | string) => {
   const date = new Date(d);

@@ -1780,7 +1780,7 @@ describe('TransactionFlowSheet', () => {
 
     expect(flow()).toMatchObject({ view: { name: 'details' }, check: 'failed' });
     expect(screen.getByText('This may not be the latest version')).toBeTruthy();
-    expect(screen.getByText(/-50\.00/)).toBeTruthy();
+    expect(screen.getByText(/−50\.00/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Edit' })).toBeDisabled();
 
     answerRead = () => Promise.reject(refusal(404, 'TRANSACTION_NOT_FOUND'));
@@ -1908,7 +1908,7 @@ describe('TransactionFlowSheet', () => {
         /^It will be removed from History, and January( 2026)? totals, stats and limits will update\. This can’t be undone\.$/,
       ),
     ).toBeTruthy();
-    expect(confirmation().getByText(/^-50\.00 · Zakhar · /)).toBeTruthy();
+    expect(confirmation().getByText(/^−50\.00 · Zakhar · /)).toBeTruthy();
 
     answer('Cancel');
     expect(flow()).toMatchObject({ view: { name: 'edit' }, draft: { amount: '70' } });
@@ -2018,7 +2018,7 @@ describe('TransactionFlowSheet', () => {
         /^It will be removed from History, and January( 2026)? totals, stats and limits will update\. This can’t be undone\.$/,
       ),
     ).toBeTruthy();
-    expect(confirmation().getByText(/^-2\.75 · Whole space · /)).toBeTruthy();
+    expect(confirmation().getByText(/^−2\.75 · Whole space · /)).toBeTruthy();
   });
 
   it('drops a delete confirmation whose record was found deleted meanwhile, and closes at once', async () => {
