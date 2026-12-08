@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { ScrollView, View } from 'react-native';
 import { BlurTargetView } from 'expo-blur';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { skipToken } from '@reduxjs/toolkit/query';
 
 import type { AssignmentBreakdownItem } from '@api/dto';
@@ -9,9 +8,11 @@ import type { AssignmentKey } from '@api/models';
 import {
   Banner,
   Fab,
+  GlassHeader,
   PendingWritesBanner,
   ScreenFrame,
   SpaceSwitcher,
+  useGlassHeader,
   useTabBarInset,
   useTransactionFlow,
 } from '@components';
@@ -35,7 +36,6 @@ import type { MainTabScreenProps } from '@shared/types';
 import { FAB_SCROLL_CLEARANCE } from '@shared/constants';
 import AmountsToggle from './components/AmountsToggle/AmountsToggle';
 import AssignmentSpending from './components/AssignmentSpending/AssignmentSpending';
-import HomeHeader from './components/HomeHeader/HomeHeader';
 import HomeEmpty from './components/HomeEmpty/HomeEmpty';
 import LimitsOverview from './components/LimitsOverview/LimitsOverview';
 import MonthNavigator from './components/MonthNavigator/MonthNavigator';
@@ -49,8 +49,8 @@ import createStyles from './style';
 
 interface Props extends MainTabScreenProps<ScreenNames.HOME_TAB> {}
 
-// Between the header's rows and the first block, as in Home Page and Wallets.dc.html.
-const CONTENT_GAP = 4;
+// The space and month rows, 44 pt each.
+const ESTIMATED_HEADER_ROWS = 88;
 
 const monthName = (date: Date, withYear = false) =>
   date.toLocaleString('en-US', { month: 'long', ...(withYear && { year: 'numeric' }) });
@@ -62,10 +62,9 @@ const HomeScreen = ({ navigation, route }: Props) => {
   const styles = useThemedStyles(createStyles);
   const scrollRef = useRef<ScrollView>(null);
   const dashboardRef = useRef<View>(null);
-  const { top } = useSafeAreaInsets();
   // The dashboard starts below the fixed header and scrolls under it.
-  const [headerRowsHeight, setHeaderRowsHeight] = useState(top + 90);
-  const contentTop = headerRowsHeight + CONTENT_GAP;
+  const header = useGlassHeader(ESTIMATED_HEADER_ROWS);
+  const { contentTop } = header;
   const space = useAppSelector(selectCurrentSpace);
   const isPersonal = useAppSelector(selectIsPersonalSpace);
   const currencyCode = useAppSelector(selectCurrentSpaceCurrencyCode);
@@ -175,7 +174,7 @@ const HomeScreen = ({ navigation, route }: Props) => {
               styles.content,
               { paddingTop: contentTop, paddingBottom: obstruction + FAB_SCROLL_CLEARANCE },
             ]}
-            scrollIndicatorInsets={{ top: headerRowsHeight, bottom: obstruction }}
+            scrollIndicatorInsets={{ top: header.rowsHeight, bottom: obstruction }}
             showsVerticalScrollIndicator={false}
           >
             {showsFailure && (
@@ -280,7 +279,12 @@ const HomeScreen = ({ navigation, route }: Props) => {
         </BlurTargetView>
 
         {/* Which space and month the dashboard is of stays in view while it scrolls under it. */}
-        <HomeHeader onRowsHeight={setHeaderRowsHeight} blurTarget={dashboardRef}>
+        <GlassHeader
+          testID="home-header"
+          rowsHeight={header.rowsHeight}
+          onRowsHeight={header.onRowsHeight}
+          blurTarget={dashboardRef}
+        >
           <View style={styles.headerRow}>
             <SpaceSwitcher navigation={navigation} />
             <AmountsToggle isHidden={isHidden} onToggle={toggle} />
@@ -294,7 +298,7 @@ const HomeScreen = ({ navigation, route }: Props) => {
             onNext={month.showNext}
             onBackToCurrent={month.showCurrent}
           />
-        </HomeHeader>
+        </GlassHeader>
       </ScreenFrame>
 
       <Fab onExpense={() => openCreate(TransactionType.EXPENSE)} onIncome={() => openCreate(TransactionType.INCOME)} />
