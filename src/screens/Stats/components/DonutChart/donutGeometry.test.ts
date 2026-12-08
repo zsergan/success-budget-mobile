@@ -1,9 +1,11 @@
-import { CIRCUMFERENCE, DONUT_SIZE, RADIUS, hitTestDonut, toDonutSegments } from './donutGeometry';
+import { CIRCUMFERENCE, DONUT_SIZE, RADIUS, VIEWBOX, hitTestDonut, toDonutSegments } from './donutGeometry';
 
+// A point on the shown donut, in points, `radius` given in the ring's own units.
 const at = (degrees: number, radius = RADIUS) => {
   const radians = (degrees * Math.PI) / 180;
+  const shown = (radius * DONUT_SIZE) / VIEWBOX;
 
-  return [DONUT_SIZE / 2 + radius * Math.sin(radians), DONUT_SIZE / 2 - radius * Math.cos(radians)] as const;
+  return [DONUT_SIZE / 2 + shown * Math.sin(radians), DONUT_SIZE / 2 - shown * Math.cos(radians)] as const;
 };
 
 describe('toDonutSegments', () => {
@@ -55,6 +57,12 @@ describe('hitTestDonut', () => {
 
   it('ignores the hole and the corners', () => {
     expect(hitTestDonut(DONUT_SIZE / 2, DONUT_SIZE / 2, segments)).toBeNull();
+    expect(hitTestDonut(...at(45, 20), segments)).toBeNull();
     expect(hitTestDonut(0, 0, segments)).toBeNull();
+  });
+
+  it('counts a tap just off the small ring', () => {
+    expect(hitTestDonut(...at(45, RADIUS + 20), segments)).toBe('a');
+    expect(hitTestDonut(...at(45, RADIUS - 20), segments)).toBe('a');
   });
 });

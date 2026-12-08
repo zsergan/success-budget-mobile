@@ -7,16 +7,19 @@ interface Selection {
   scope: string;
   trendKey: string | null;
   segmentKey: string | null;
-  // Other's state per breakdown type and grouping.
-  expanded: Partial<Record<`${TransactionType}:${BreakdownMode}`, boolean>>;
+  // Other's state and the full list's, per breakdown type and grouping.
+  expanded: Partial<Record<View, boolean>>;
+  full: Partial<Record<View, boolean>>;
 }
 
-const initial = (scope: string): Selection => ({ scope, trendKey: null, segmentKey: null, expanded: {} });
+type View = `${TransactionType}:${BreakdownMode}`;
+
+const initial = (scope: string): Selection => ({ scope, trendKey: null, segmentKey: null, expanded: {}, full: {} });
 
 // What the user picked on the charts and opened in the list. It belongs to one space and period:
 // a new scope starts clean, while leaving the screen and coming back keeps it. The breakdown's type
 // and grouping outlive a scope; changing either drops the segment, so a pick never carries over to a
-// same-keyed group of the other breakdown.
+// same-keyed group of the other breakdown, while each of the four views keeps its own Other and full list.
 const useStatsSelection = (scope: string) => {
   const [breakdownType, setBreakdownType] = useState(TransactionType.EXPENSE);
   const [mode, setMode] = useState<BreakdownMode>('category');
@@ -27,7 +30,7 @@ const useStatsSelection = (scope: string) => {
     current = initial(scope);
     setStored(current);
   }
-  const view = `${breakdownType}:${mode}` as const;
+  const view: View = `${breakdownType}:${mode}`;
 
   const update = (change: (selection: Selection) => Partial<Selection>) =>
     setStored((prev) => {
@@ -36,21 +39,15 @@ const useStatsSelection = (scope: string) => {
       return { ...base, ...change(base) };
     });
 
-  // Each chart flags its own touches before the screen sees them; any other touch drops that chart's pick.
-  const touchedRef = useRef({ trend: false, donut: false });
+  // The trend flags its own touches before the screen sees them; any other touch drops its pick. The donut's pick
+  // stays until it is cleared, tapped again or hidden by Show fewer, so the list can be scrolled and opened under it.
+  const touchedTrendRef = useRef(false);
 
   const handleScreenTouch = () => {
-    const touched = touchedRef.current;
-    const dropTrend = !touched.trend && current.trendKey !== null;
-    const dropSegment = !touched.donut && current.segmentKey !== null;
-    touchedRef.current = { trend: false, donut: false };
+    const isTrendTouch = touchedTrendRef.current;
+    touchedTrendRef.current = false;
 
-    if (dropTrend || dropSegment) {
-      update((selection) => ({
-        trendKey: dropTrend ? null : selection.trendKey,
-        segmentKey: dropSegment ? null : selection.segmentKey,
-      }));
-    }
+    if (!isTrendTouch && current.trendKey !== null) update(() => ({ trendKey: null }));
   };
 
   return {
@@ -59,6 +56,7 @@ const useStatsSelection = (scope: string) => {
     selectedTrendKey: current.trendKey,
     selectedSegmentKey: current.segmentKey,
     isOtherExpanded: !!current.expanded[view],
+    isFullList: !!current.full[view],
     changeBreakdownType: (type: TransactionType) => {
       if (type === breakdownType) return;
       setBreakdownType(type);
@@ -76,14 +74,25 @@ const useStatsSelection = (scope: string) => {
       update(() => ({ segmentKey: null }));
     },
     selectTrend: (key: string | null) => update(() => ({ trendKey: key })),
-    selectSegment: (key: string | null) => update(() => ({ segmentKey: key })),
+    // A pick whose row the preview hides opens the full list, so the row it highlights is there to see.
+    selectSegment: (key: string | null, isHidden = false) =>
+      update((selection) => ({
+        segmentKey: key,
+        ...(key !== null && isHidden && { full: { ...selection.full, [view]: true } }),
+      })),
     toggleOther: () =>
       update((selection) => ({ expanded: { ...selection.expanded, [view]: !selection.expanded[view] } })),
+    showFullList: () => update((selection) => ({ full: { ...selection.full, [view]: true } })),
+    // Back to the preview: Other folds and a pick whose row goes out of sight is dropped.
+    showPreview: (hiddenKeys: string[]) =>
+      update((selection) => ({
+        full: { ...selection.full, [view]: false },
+        expanded: { ...selection.expanded, [view]: false },
+        segmentKey:
+          selection.segmentKey !== null && hiddenKeys.includes(selection.segmentKey) ? null : selection.segmentKey,
+      })),
     markTrendTouch: () => {
-      touchedRef.current.trend = true;
-    },
-    markDonutTouch: () => {
-      touchedRef.current.donut = true;
+      touchedTrendRef.current = true;
     },
     handleScreenTouch,
   };

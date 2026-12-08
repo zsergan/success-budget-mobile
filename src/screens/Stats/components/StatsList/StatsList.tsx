@@ -16,6 +16,7 @@ import type { BreakdownGroup, BreakdownMode, StatsItem } from '@screens/Stats/st
 import BlockError from '../BlockError/BlockError';
 import BlockPlaceholder from '../BlockPlaceholder/BlockPlaceholder';
 import BreakdownHeader from '../BreakdownHeader/BreakdownHeader';
+import BreakdownMore from '../BreakdownMore/BreakdownMore';
 import BreakdownRow from '../BreakdownRow/BreakdownRow';
 import DonutChart from '../DonutChart/DonutChart';
 import StatsSummary from '../StatsSummary/StatsSummary';
@@ -59,8 +60,8 @@ interface Props {
   mode: BreakdownMode;
   selectedSegmentKey: string | null;
   onSelectSegment: (key: string | null) => void;
-  onDonutTouch: () => void;
   isOtherExpanded: boolean;
+  onToggleFullList: () => void;
   onBreakdownTypeChange: (type: TransactionType) => void;
   onModeChange: (mode: BreakdownMode) => void;
   onToggleOther: () => void;
@@ -89,8 +90,8 @@ const StatsList = ({
   mode,
   selectedSegmentKey,
   onSelectSegment,
-  onDonutTouch,
   isOtherExpanded,
+  onToggleFullList,
   onBreakdownTypeChange,
   onModeChange,
   onToggleOther,
@@ -169,10 +170,10 @@ const StatsList = ({
               currency={item.currency}
               type={item.type}
               mode={mode}
+              periodLabel={periodLabel}
               selfId={selfId}
               selectedKey={selectedSegmentKey}
               onSelect={onSelectSegment}
-              onTouchInside={onDonutTouch}
             />
           </View>
         );
@@ -195,6 +196,17 @@ const StatsList = ({
           </View>
         );
       }
+      case 'more':
+        return (
+          <View style={[styles.cardMiddle, styles.cardBottom]}>
+            <BreakdownMore
+              isFull={item.isFull}
+              hiddenCount={item.hiddenCount}
+              hidesOther={item.hidesOther}
+              onPress={onToggleFullList}
+            />
+          </View>
+        );
     }
   };
 

@@ -34,7 +34,7 @@ import useStatsData from '@hooks/useStatsData';
 import useStatsSelection from './hooks/useStatsSelection';
 import useUpdateFailure from './hooks/useUpdateFailure';
 import type { BreakdownGroup } from './statsItems';
-import { buildStatsItems } from './statsItems';
+import { buildStatsItems, getPreviewHiddenKeys, toGroups } from './statsItems';
 import { getStatsViewState } from './statsViewState';
 import createStyles from './style';
 
@@ -120,12 +120,20 @@ const StatsScreen = () => {
   // Neither block shows an earlier cycle's answer, so both come from the current one.
   const isSameCycle = [summary, breakdown].every((block) => !block.isUpdating && !block.updateFailed);
   const showsBlocks = !failure && (viewState === 'data' || viewState === 'pending');
+  // The groups the category preview leaves out. An expanded Other or a pick among them keeps the full list open, so
+  // neither is ever out of sight, even when a refresh grows the list past the preview.
+  const previewHidden = breakdown.data ? getPreviewHiddenKeys(toGroups(breakdown.data, mode), mode) : [];
+  const isFullList =
+    selection.isFullList ||
+    (selection.isOtherExpanded && previewHidden.includes('other')) ||
+    (selection.selectedSegmentKey !== null && previewHidden.includes(selection.selectedSegmentKey));
   const items = showsBlocks
     ? buildStatsItems({
         breakdown: breakdown.data,
         cycleSummary: isSameCycle ? summary.data : undefined,
         mode,
         isOtherExpanded: selection.isOtherExpanded,
+        isFullList,
       })
     : [];
 
@@ -205,9 +213,9 @@ const StatsScreen = () => {
               breakdownType={breakdownType}
               mode={mode}
               selectedSegmentKey={selectedSegmentKey}
-              onSelectSegment={selection.selectSegment}
-              onDonutTouch={selection.markDonutTouch}
+              onSelectSegment={(key) => selection.selectSegment(key, key !== null && previewHidden.includes(key))}
               isOtherExpanded={selection.isOtherExpanded}
+              onToggleFullList={() => (isFullList ? selection.showPreview(previewHidden) : selection.showFullList())}
               onBreakdownTypeChange={selection.changeBreakdownType}
               onModeChange={selection.changeMode}
               onToggleOther={selection.toggleOther}

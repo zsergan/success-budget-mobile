@@ -1,6 +1,6 @@
 import type { AssignmentBreakdownItem, CategoryBreakdownItem, StatisticsBreakdown, StatisticsSummary } from '@api/dto';
 import { AppColor, TransactionType } from '@shared/enums';
-import { buildStatsItems } from './statsItems';
+import { buildStatsItems, getPreviewHiddenKeys } from './statsItems';
 
 const category = (id: number): CategoryBreakdownItem => ({
   kind: 'category',
@@ -66,31 +66,51 @@ const breakdown = (sourceCount = 8, type = TransactionType.EXPENSE): StatisticsB
 
 const keys = (items: ReturnType<typeof buildStatsItems>) => items.map((item) => item.key);
 
+const build = (
+  breakdownData: StatisticsBreakdown | undefined,
+  options: Partial<Parameters<typeof buildStatsItems>[0]> = {},
+) =>
+  buildStatsItems({
+    breakdown: breakdownData,
+    cycleSummary: undefined,
+    mode: 'category',
+    isOtherExpanded: false,
+    isFullList: false,
+    ...options,
+  });
+
+// `count` main categories, and Other with two children when asked for.
+const withCategories = (count: number, hasOther: boolean): StatisticsBreakdown => {
+  const data = breakdown();
+
+  return {
+    ...data,
+    by_category: {
+      ...data.by_category,
+      primary_items: Array.from({ length: count }, (_, index) => category(index + 1)),
+      other: hasOther ? data.by_category.other : null,
+    },
+  };
+};
+
+const rowKeys = (items: ReturnType<typeof buildStatsItems>) =>
+  items.filter((item) => item.kind === 'row').map((item) => item.key.replace('expense:category:', ''));
+
 describe('buildStatsItems', () => {
-  it('lays out the blocks, then the donut and one row per group', () => {
-    expect(
-      keys(
-        buildStatsItems({ breakdown: breakdown(), cycleSummary: undefined, mode: 'category', isOtherExpanded: false }),
-      ),
-    ).toEqual([
+  it('puts the summary first, then the breakdown with its donut and rows, then the trend', () => {
+    expect(keys(build(breakdown()))).toEqual([
       'summary',
-      'trend',
       'breakdownHeader',
       'donut',
       'expense:category:category:1',
       'expense:category:category:2',
       'expense:category:other',
+      'trend',
     ]);
   });
 
   it('inserts the expanded children right after Other and closes the card on the last one', () => {
-    const items = buildStatsItems({
-      breakdown: breakdown(),
-      cycleSummary: undefined,
-      mode: 'category',
-      isOtherExpanded: true,
-    });
-    const rows = items.filter((item) => item.kind === 'row');
+    const rows = build(breakdown(), { isOtherExpanded: true }).filter((item) => item.kind === 'row');
 
     expect(rows.map((row) => [row.key, row.isChild])).toEqual([
       ['expense:category:category:1', false],
@@ -103,33 +123,84 @@ describe('buildStatsItems', () => {
     expect(rows.map((row) => row.isLast)).toEqual([false, false, false, false, true]);
   });
 
-  it('keeps the whole space and nobody as their own rows, before Other, in the assignment breakdown', () => {
-    const items = buildStatsItems({
-      breakdown: breakdown(),
-      cycleSummary: undefined,
-      mode: 'assignment',
-      isOtherExpanded: true,
-    });
+  it.each([
+    [1, false],
+    [4, false],
+    [4, true],
+    [5, false],
+  ])('shows all %i categories (Other: %s) with no Show all', (count, hasOther) => {
+    const items = build(withCategories(count, hasOther));
 
-    expect(keys(items).slice(4)).toEqual([
+    expect(rowKeys(items)).toHaveLength(count + (hasOther ? 1 : 0));
+    expect(items.find((item) => item.kind === 'more')).toBeUndefined();
+  });
+
+  it('previews four of six or more groups, counting Other as one, and closes the card on Show all', () => {
+    const six = build(withCategories(6, false));
+
+    expect(rowKeys(six)).toEqual(['category:1', 'category:2', 'category:3', 'category:4']);
+    expect(six.find((item) => item.kind === 'more')).toEqual({
+      kind: 'more',
+      key: 'more',
+      isFull: false,
+      hiddenCount: 2,
+      hidesOther: false,
+    });
+    expect(six.filter((item) => item.kind === 'row').at(-1)).toMatchObject({ isLast: false });
+    expect(keys(six).slice(-2)).toEqual(['more', 'trend']);
+
+    const seven = build(withCategories(6, true), { isOtherExpanded: true });
+    expect(seven.find((item) => item.kind === 'more')).toMatchObject({ hiddenCount: 3, hidesOther: true });
+    expect(rowKeys(seven)).not.toContain('other:category:3');
+  });
+
+  it('lists every group and Other’s open children with the full list, keeping the action to collapse it', () => {
+    const items = build(withCategories(6, true), { isFullList: true, isOtherExpanded: true });
+
+    expect(rowKeys(items)).toEqual([
+      'category:1',
+      'category:2',
+      'category:3',
+      'category:4',
+      'category:5',
+      'category:6',
+      'other',
+      'other:category:3',
+      'other:category:4',
+    ]);
+    expect(items.find((item) => item.kind === 'more')).toMatchObject({ isFull: true, hiddenCount: 3 });
+  });
+
+  it('never previews an assignment breakdown, so the whole space and nobody always show, before Other', () => {
+    const data = breakdown();
+    const many: StatisticsBreakdown = {
+      ...data,
+      by_assignment: {
+        ...data.by_assignment,
+        primary_items: [member(1), member(3), member(4), member(5), special('space'), special('unassigned')],
+      },
+    };
+    const items = build(many, { mode: 'assignment', isOtherExpanded: true });
+
+    expect(items.find((item) => item.kind === 'more')).toBeUndefined();
+    expect(keys(items).slice(3, -1)).toEqual([
       'expense:assignment:member:1',
+      'expense:assignment:member:3',
+      'expense:assignment:member:4',
+      'expense:assignment:member:5',
       'expense:assignment:space',
       'expense:assignment:unassigned',
       'expense:assignment:other',
       'expense:assignment:other:member:2',
     ]);
+    expect(getPreviewHiddenKeys(many.by_assignment.primary_items, 'assignment')).toEqual([]);
   });
 
   it('keys the rows and the donut data by the breakdown type', () => {
-    const items = buildStatsItems({
-      breakdown: breakdown(8, TransactionType.INCOME),
-      cycleSummary: undefined,
-      mode: 'category',
-      isOtherExpanded: false,
-    });
+    const items = build(breakdown(8, TransactionType.INCOME));
 
     expect(items.find((item) => item.kind === 'donut')).toMatchObject({ type: TransactionType.INCOME });
-    expect(keys(items).slice(4)).toEqual([
+    expect(keys(items).slice(3, -1)).toEqual([
       'income:category:category:1',
       'income:category:category:2',
       'income:category:other',
@@ -138,12 +209,7 @@ describe('buildStatsItems', () => {
 
   it('shows the empty message by count, with no donut, telling no data from a zero total', () => {
     const empty = (breakdownData: StatisticsBreakdown, summary?: Partial<StatisticsSummary>) =>
-      buildStatsItems({
-        breakdown: breakdownData,
-        cycleSummary: summary as StatisticsSummary | undefined,
-        mode: 'category',
-        isOtherExpanded: false,
-      }).slice(3);
+      build(breakdownData, { cycleSummary: summary as StatisticsSummary | undefined }).slice(2, -1);
 
     expect(empty(breakdown(0))).toEqual([
       {
@@ -165,11 +231,7 @@ describe('buildStatsItems', () => {
     ).toMatchObject([{ type: TransactionType.INCOME, canSwitch: false }]);
   });
 
-  it('holds the breakdown place while it has no data', () => {
-    expect(
-      keys(
-        buildStatsItems({ breakdown: undefined, cycleSummary: undefined, mode: 'category', isOtherExpanded: false }),
-      ),
-    ).toEqual(['summary', 'trend', 'breakdownHeader', 'breakdownStatus']);
+  it('holds the breakdown place while it has no data, still above the trend', () => {
+    expect(keys(build(undefined))).toEqual(['summary', 'breakdownHeader', 'breakdownStatus', 'trend']);
   });
 });

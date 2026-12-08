@@ -271,6 +271,104 @@ describe('StatsScreen', () => {
     expect(report.queryByText(/Surplus|Deficit|Balanced|Saved|^\+/)).toBeNull();
   });
 
+  it('orders the report as summary, ranked breakdown, then income and expenses over time', async () => {
+    renderStats();
+    await settle();
+
+    expect(screen.UNSAFE_getByType(FlatList).props.data.map(({ kind }: { kind: string }) => kind)).toEqual([
+      'summary',
+      'breakdownHeader',
+      'donut',
+      'row',
+      'row',
+      'row',
+      'row',
+      'more',
+      'trend',
+    ]);
+    expect(screen.getByRole('header', { name: 'Spending by category' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Income and expenses over time' })).toBeTruthy();
+  });
+
+  it('previews four category groups, shows the rest in place and folds them back with Other, asking nothing', async () => {
+    renderStats();
+    await settle();
+    mockedRequest.mockClear();
+
+    expect(screen.getByText('3 more, including Other')).toBeTruthy();
+    expect(screen.queryByText('Other')).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Show all categories, 3 more, including Other' }).props.accessibilityState,
+    ).toMatchObject({ expanded: false });
+
+    fireEvent.press(screen.getByText('Show all categories'));
+    fireEvent.press(screen.getByText('Other'));
+    expect(screen.getByText('Gifts')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Show fewer categories' }).props.accessibilityState).toMatchObject({
+      expanded: true,
+    });
+
+    fireEvent.press(screen.getByText('Show fewer'));
+    expect(screen.queryByText('Other')).toBeNull();
+    fireEvent.press(screen.getByText('Show all categories'));
+    expect(screen.getByText('Other')).toBeTruthy();
+    expect(screen.queryByText('Gifts')).toBeNull();
+    await settle();
+
+    expect(statsRequests()).toHaveLength(0);
+  });
+
+  it('lists every assignment with no preview, the whole space and nobody among them', async () => {
+    renderStats();
+    await settle();
+
+    fireEvent.press(screen.getByRole('tab', { name: 'By assignment' }));
+
+    expect(screen.getByText('Whole space')).toBeTruthy();
+    expect(screen.getByText('No member assigned')).toBeTruthy();
+    expect(screen.queryByText(/^Show all/)).toBeNull();
+  });
+
+  it('opens the full list for a donut pick the preview hides, and keeps the list open when the pick is cleared', async () => {
+    renderStats();
+    await settle();
+    const donut = () => screen.getByRole('adjustable');
+    const step = () => fireEvent(donut(), 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
+
+    step();
+    expect(donut().props.accessibilityValue.text).toMatch(/^Other, /);
+    // The donut's own label and the row it highlights.
+    expect(screen.getAllByText('Other')).toHaveLength(2);
+    expect(screen.getByText('Show fewer')).toBeTruthy();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Clear selection' }));
+    expect(donut().props.accessibilityValue.text).toMatch(/^Spent · September, /);
+    expect(screen.getByText('Show fewer')).toBeTruthy();
+
+    step();
+    fireEvent.press(screen.getByText('Show fewer'));
+    expect(donut().props.accessibilityValue.text).toMatch(/^Spent · September, /);
+    expect(screen.queryByText('Other')).toBeNull();
+  });
+
+  it('keeps each view’s full list across type switches and starts a new period on the preview', async () => {
+    renderStats();
+    await settle();
+
+    fireEvent.press(screen.getByText('Show all categories'));
+    fireEvent.press(screen.getByRole('tab', { name: 'Income' }));
+    await settle();
+    fireEvent.press(screen.getByRole('tab', { name: 'Expense' }));
+    await settle();
+    expect(screen.getByText('Show fewer')).toBeTruthy();
+
+    fireEvent.press(screen.getByText('Week'));
+    await settle();
+    fireEvent.press(screen.getByText('Month'));
+    await settle();
+    expect(screen.queryByText('Show fewer')).toBeNull();
+  });
+
   it('switches the breakdown and opens Other without asking the server again', async () => {
     renderStats();
     await settle();
@@ -281,6 +379,7 @@ describe('StatsScreen', () => {
     expect(screen.getByText('You')).toBeTruthy();
     expect(screen.getByText('Whole space')).toBeTruthy();
     fireEvent.press(screen.getByText('By category'));
+    fireEvent.press(screen.getByText('Show all categories'));
     fireEvent.press(screen.getByText('Other'));
     expect(screen.getByText('Gifts')).toBeTruthy();
     await settle();
@@ -345,11 +444,13 @@ describe('StatsScreen', () => {
 
     const donut = screen.getByRole('adjustable');
     expect(donut.props.accessibilityLabel).toBe('Income by category');
-    expect(donut.props.accessibilityValue.text).toBe('Income, $4,050.00, 2 categories');
+    expect(donut.props.accessibilityValue.text).toBe('Income · September, $4,050.00, 2 categories');
     expect(screen.getByText('Freelance')).toBeTruthy();
 
     fireEvent.press(screen.getByRole('tab', { name: 'By assignment' }));
-    expect(screen.getByRole('adjustable').props.accessibilityValue.text).toBe('Income, $4,050.00, 2 assignments');
+    expect(screen.getByRole('adjustable').props.accessibilityValue.text).toBe(
+      'Income · September, $4,050.00, 2 assignments',
+    );
     expect(screen.getByText('No member assigned')).toBeTruthy();
   });
 
@@ -402,6 +503,7 @@ describe('StatsScreen', () => {
     fireEvent.press(screen.getByText('Week'));
     await settle();
     fireEvent.press(screen.getByRole('tab', { name: 'By category' }));
+    fireEvent.press(screen.getByText('Show all categories'));
     expect(screen.getByText('Archived')).toBeTruthy();
 
     fireEvent.press(screen.getByText('Subscriptions'));
@@ -424,7 +526,9 @@ describe('StatsScreen', () => {
 
     fireEvent.press(screen.getByRole('tab', { name: 'Income' }));
     await settle();
-    expect(screen.getByRole('adjustable').props.accessibilityValue.text).toBe('Income, $1,700.00, 1 category');
+    expect(screen.getByRole('adjustable').props.accessibilityValue.text).toBe(
+      'Income · September, $1,700.00, 1 category',
+    );
 
     fixture = STATS_FIXTURES.expenseOnly;
     fireEvent.press(screen.getByText('Week'));
@@ -671,6 +775,7 @@ describe('StatsScreen', () => {
   it("opens a category row's transactions inside Stats and comes back to the same overview with one tap", async () => {
     renderStats();
     await settle();
+    fireEvent.press(screen.getByText('Show all categories'));
     fireEvent.press(screen.getByText('Other'));
     mockedRequest.mockClear();
 
@@ -716,6 +821,7 @@ describe('StatsScreen', () => {
     await settle();
     mockedRequest.mockClear();
 
+    fireEvent.press(screen.getByText('Show all categories'));
     fireEvent.press(screen.getByText('Other'));
     await settle();
 
@@ -810,7 +916,9 @@ describe('StatsScreen', () => {
     expect(screen.getByRole('tab', { name: 'By assignment' }).props.accessibilityState).toMatchObject({
       selected: true,
     });
-    expect(screen.getByRole('adjustable').props.accessibilityValue.text).toBe('Income, $4,050.00, 2 assignments');
+    expect(screen.getByRole('adjustable').props.accessibilityValue.text).toBe(
+      'Income · September, $4,050.00, 2 assignments',
+    );
     expect(statsRequests()).toHaveLength(0);
 
     fireEvent.press(screen.getByText('No member assigned'));

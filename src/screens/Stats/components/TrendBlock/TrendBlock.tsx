@@ -49,7 +49,9 @@ const TrendBlock = ({ block, selectedKey, onSelect, onTouchInside }: Props) => {
   return (
     <View style={styles.root}>
       <View style={styles.header}>
-        <Text style={styles.title}>Trend</Text>
+        <Text style={styles.title} accessibilityRole="header">
+          Income and expenses over time
+        </Text>
         {trend && <Text style={styles.step}>{TREND_STEP[trend.granularity]}</Text>}
       </View>
 

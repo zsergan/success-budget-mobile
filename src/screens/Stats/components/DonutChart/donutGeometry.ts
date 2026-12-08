@@ -1,14 +1,16 @@
 import type { Money } from '@api/dto';
 
-export const DONUT_SIZE = 150;
+// The ring is drawn in a 150-unit box and shown at 84 pt beside its total.
+export const VIEWBOX = 150;
+export const DONUT_SIZE = 84;
 export const RADIUS = 58;
 export const STROKE = 20;
 export const SELECTED_STROKE = 26;
 export const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 // The gap after each segment along the ring; never more than half of the segment it trims.
 const SEGMENT_GAP = 3;
-// Taps a little off the ring still count; the hole and the space around stay outside.
-const TOUCH_SLOP = 6;
+// Taps a little off the small ring still count, out to its box; the hole stays outside.
+const TOUCH_SLOP = 12;
 
 export interface DonutSegment {
   key: string;
@@ -39,10 +41,11 @@ export const toDonutSegments = (groups: { key: string; amount: Money }[]): Donut
   });
 };
 
-// The segment under a tap on the donut's own box, or null for the hole and the corners.
+// The segment under a tap on the donut's own box, in points, or null for the hole and the corners.
 export const hitTestDonut = (x: number, y: number, segments: DonutSegment[]): string | null => {
-  const dx = x - DONUT_SIZE / 2;
-  const dy = y - DONUT_SIZE / 2;
+  const scale = VIEWBOX / DONUT_SIZE;
+  const dx = x * scale - VIEWBOX / 2;
+  const dy = y * scale - VIEWBOX / 2;
   const distance = Math.hypot(dx, dy);
   const reach = SELECTED_STROKE / 2 + TOUCH_SLOP;
   if (distance < RADIUS - reach || distance > RADIUS + reach) return null;
