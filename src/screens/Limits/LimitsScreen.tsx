@@ -1,14 +1,17 @@
 import { useRef } from 'react';
 import type { ScrollView } from 'react-native';
 import { ActivityIndicator, TouchableOpacity, useWindowDimensions, View } from 'react-native';
+import { BlurTargetView } from 'expo-blur';
 
 import type { LimitModel } from '@api/models';
 import {
   BottomSheetModal as BottomModal,
   EmptyState,
   FrameScrollView,
+  GlassHeader,
   Icon,
   ScreenFrame,
+  useGlassHeader,
   useTabBarInset,
 } from '@components';
 import { useConfirmAction, useScreenRefresh, useSpaceRefresh, useTheme, useThemedStyles } from '@hooks';
@@ -31,6 +34,8 @@ import createStyles from './style';
 
 // The part of the screen left above the editor, which fills the rest: with no room to rise, the keyboard only shrinks it.
 const EDITOR_TOP_GAP = 0.06;
+// The title row, 44 pt.
+const ESTIMATED_HEADER_ROWS = 44;
 
 const LimitsScreen = () => {
   const { colors } = useTheme().colorTheme;
@@ -41,7 +46,14 @@ const LimitsScreen = () => {
   const limitsQuery = useGetLimitsQuery(useSpaceArg());
   const { currentData, refetch } = limitsQuery;
   const scrollRef = useRef<ScrollView>(null);
-  const screenRefresh = useScreenRefresh({ scrollRef, refresh: refetch, isBusy: limitsQuery.isFetching });
+  const bodyRef = useRef<View>(null);
+  const header = useGlassHeader(ESTIMATED_HEADER_ROWS);
+  const screenRefresh = useScreenRefresh({
+    scrollRef,
+    refresh: refetch,
+    isBusy: limitsQuery.isFetching,
+    progressViewOffset: header.contentTop,
+  });
   const { isLoading, hasError } = getLoadState(limitsQuery);
   const { total, categoryLimits, overAllocation } = currentData ?? EMPTY_LIMITS;
   const currencyCode = useAppSelector(selectCurrentSpaceCurrencyCode);
@@ -64,56 +76,73 @@ const LimitsScreen = () => {
 
       <DeleteLimitDialog deletion={limitDeletion} currencyCode={currencyCode} />
 
-      <ScreenFrame edges={['top', 'left', 'right']} blurredStatusBar>
-        <FrameScrollView ref={scrollRef} {...screenRefresh} style={styles.body} showsVerticalScrollIndicator={false}>
-          <LimitsHeader />
-
-          <View style={styles.container}>
-            {isLoading ? (
-              <View style={styles.loadingContainer}>
-                <ActivityIndicator color={colors.accent} />
-              </View>
-            ) : hasError ? (
-              <EmptyState
-                icon="limit"
-                title="Couldn't load limits"
-                description="Check your connection and try again."
-                actionLabel="Retry"
-                onActionPress={refetch}
-              />
-            ) : isFullyEmpty ? (
-              <LimitsEmptyState
-                onSetTotalLimit={() => openEditor({ scope: 'total' })}
-                onAddCategoryLimit={() => openEditor({ scope: 'category' })}
-              />
-            ) : (
-              <>
-                {total && (
-                  <TotalLimitCard
-                    total={total}
-                    currencyCode={currencyCode}
-                    onEdit={() => openEditor({ limit: total })}
-                  />
-                )}
-
-                {overAllocation && (
-                  <OverAllocationBanner
-                    overAllocation={overAllocation}
-                    currencyCode={currencyCode}
-                    onRaiseTotal={() => openEditor({ limit: total ?? undefined, scope: 'total' })}
-                  />
-                )}
-
-                <CategoryLimitsSection
-                  categoryLimits={categoryLimits}
-                  currencyCode={currencyCode}
-                  onAddLimit={() => openEditor({ scope: 'category' })}
-                  onSelectLimit={(limit) => openEditor({ limit })}
+      <ScreenFrame edges={['left', 'right']}>
+        <BlurTargetView ref={bodyRef} style={styles.body}>
+          <FrameScrollView
+            ref={scrollRef}
+            testID="limits-body"
+            {...screenRefresh}
+            style={styles.body}
+            contentContainerStyle={{ paddingTop: header.contentTop }}
+            showsVerticalScrollIndicator={false}
+          >
+            <View style={styles.container}>
+              {isLoading ? (
+                <View style={styles.loadingContainer}>
+                  <ActivityIndicator color={colors.accent} />
+                </View>
+              ) : hasError ? (
+                <EmptyState
+                  icon="limit"
+                  title="Couldn't load limits"
+                  description="Check your connection and try again."
+                  actionLabel="Retry"
+                  onActionPress={refetch}
                 />
-              </>
-            )}
-          </View>
-        </FrameScrollView>
+              ) : isFullyEmpty ? (
+                <LimitsEmptyState
+                  onSetTotalLimit={() => openEditor({ scope: 'total' })}
+                  onAddCategoryLimit={() => openEditor({ scope: 'category' })}
+                />
+              ) : (
+                <>
+                  {total && (
+                    <TotalLimitCard
+                      total={total}
+                      currencyCode={currencyCode}
+                      onEdit={() => openEditor({ limit: total })}
+                    />
+                  )}
+
+                  {overAllocation && (
+                    <OverAllocationBanner
+                      overAllocation={overAllocation}
+                      currencyCode={currencyCode}
+                      onRaiseTotal={() => openEditor({ limit: total ?? undefined, scope: 'total' })}
+                    />
+                  )}
+
+                  <CategoryLimitsSection
+                    categoryLimits={categoryLimits}
+                    currencyCode={currencyCode}
+                    onAddLimit={() => openEditor({ scope: 'category' })}
+                    onSelectLimit={(limit) => openEditor({ limit })}
+                  />
+                </>
+              )}
+            </View>
+          </FrameScrollView>
+        </BlurTargetView>
+
+        {/* The month the limits count stays in view while they scroll under it. */}
+        <GlassHeader
+          rowsHeight={header.rowsHeight}
+          onRowsHeight={header.onRowsHeight}
+          blurTarget={bodyRef}
+          rowsStyle={styles.headerRows}
+        >
+          <LimitsHeader />
+        </GlassHeader>
       </ScreenFrame>
 
       {!isFullyEmpty && (

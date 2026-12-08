@@ -48,7 +48,7 @@ const TransactionsHeader = ({
   onClear,
 }: Props) => {
   const { scheme, colorTheme } = useTheme();
-  const { colors } = colorTheme;
+  const { colors, glass } = colorTheme;
   const styles = useThemedStyles(createStyles);
   const isReduced = useReducedMotion();
   const inputRef = useRef<TextInput>(null);
@@ -80,15 +80,16 @@ const TransactionsHeader = ({
     lastQueryRef.current = query;
   }, [isSearching, query, focusField]);
 
-  const fieldBorder = error ? colors.danger : isFocused ? colors.accent : colors.hairline;
+  // A border the chip's own colour draws nothing; focus and errors ring the field.
+  const fieldBorder = error ? colors.danger : isFocused ? colors.text : glass.chip;
 
   // The search button's background grows into the field: its right edge makes room for Cancel, its left edge
   // reaches the start of the row, and the magnifier rides along at the field's start.
   const fieldStyle = useAnimatedStyle(() => ({
     left: interpolate(progress.value, [0, 1], [Math.max(rowWidth - BUTTON_SIZE, 0), 0]),
     right: interpolate(progress.value, [0, 1], [0, cancelWidth + CANCEL_GAP]),
-    backgroundColor: interpolateColor(progress.value, [0, 1], [colors.track, colors.surface]),
-    borderColor: interpolateColor(progress.value, [0, 1], [colors.track, fieldBorder]),
+    backgroundColor: glass.chip,
+    borderColor: interpolateColor(progress.value, [0, 1], [glass.chip, fieldBorder]),
   }));
   const iconStyle = useAnimatedStyle(() => ({
     left: interpolate(progress.value, [0, 1], [(BUTTON_SIZE - ICON_SIZE) / 2 - FIELD_BORDER, FIELD_ICON_LEFT]),
@@ -97,10 +98,15 @@ const TransactionsHeader = ({
   const fadeInStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
 
   return (
-    <View style={styles.header}>
+    <View>
       <View style={styles.row} onLayout={(event: LayoutChangeEvent) => setRowWidth(event.nativeEvent.layout.width)}>
-        <Animated.Text style={[styles.title, fadeOutStyle]} pointerEvents="none" {...hiddenWhen(isSearching)}>
-          Transactions
+        <Animated.Text
+          style={[styles.title, fadeOutStyle]}
+          pointerEvents="none"
+          accessibilityRole="header"
+          {...hiddenWhen(isSearching)}
+        >
+          History
         </Animated.Text>
 
         {/* Unmeasured, the button would span the whole row for a frame. */}
@@ -108,6 +114,7 @@ const TransactionsHeader = ({
           <TouchableOpacity
             style={styles.fieldPress}
             onPress={isSearching ? () => inputRef.current?.focus() : onOpen}
+            hitSlop={(44 - BUTTON_SIZE) / 2}
             activeOpacity={isSearching ? 1 : 0.7}
             accessibilityRole={isSearching ? undefined : 'button'}
             accessibilityLabel={isSearching ? undefined : 'Search transactions'}
@@ -150,11 +157,11 @@ const TransactionsHeader = ({
               <TouchableOpacity
                 style={styles.clear}
                 onPress={onClear}
-                hitSlop={10}
+                hitSlop={13}
                 accessibilityRole="button"
                 accessibilityLabel="Clear search"
               >
-                <Icon name="close" size={10} color={colors.muted} strokeWidth={2.6} />
+                <Icon name="close" size={10} color={colors.bg} strokeWidth={3} />
               </TouchableOpacity>
             )}
           </Animated.View>

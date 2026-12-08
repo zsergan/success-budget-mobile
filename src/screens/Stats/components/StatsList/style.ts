@@ -16,7 +16,6 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       flex: 1,
     },
     content: {
-      paddingTop: scaleSpace(theme.spacing.sm, layout),
       paddingHorizontal: screenPadding(layout),
       paddingBottom: scaleSpace(theme.spacing.xxl, layout),
     },

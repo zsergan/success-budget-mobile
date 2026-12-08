@@ -1,14 +1,17 @@
 import { useEffect, useRef } from 'react';
 import { View } from 'react-native';
+import { BlurTargetView } from 'expo-blur';
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { useNavigation, useRoute } from '@react-navigation/native';
 
 import {
   Banner,
   BottomSheetModal as BottomModal,
+  GlassHeader,
   RangePickerSheet,
   ScreenFrame,
   SpacesSheet,
+  useGlassHeader,
   useTransactionFlow,
 } from '@components';
 import { usePeriod, useRefreshOnReturn, useThemedStyles } from '@hooks';
@@ -34,8 +37,13 @@ import { buildStatsItems } from './statsItems';
 import { getStatsViewState } from './statsViewState';
 import createStyles from './style';
 
+// The title row, the range and the presets, 44 pt each.
+const ESTIMATED_HEADER_ROWS = 132;
+
 const StatsScreen = () => {
   const styles = useThemedStyles(createStyles);
+  const header = useGlassHeader(ESTIMATED_HEADER_ROWS);
+  const reportRef = useRef<View>(null);
   const navigation = useNavigation<StatsStackNavigationProp<ScreenNames.STATS_OVERVIEW_SCREEN>>();
   const rangePickerRef = useRef<BottomSheetModal>(null);
   const spacesSheetRef = useRef<BottomSheetModal>(null);
@@ -161,50 +169,62 @@ const StatsScreen = () => {
         <SpacesSheet spaces={space.spaces} currentSpaceId={spaceId} onSelect={selectSpace} onCreateNew={createSpace} />
       </BottomModal>
 
-      <ScreenFrame edges={['top', 'left', 'right']}>
+      <ScreenFrame edges={['left', 'right']}>
         <View style={styles.root} onTouchStart={selection.handleScreenTouch}>
-          <StatsHeader
-            period={period}
-            onPresetPress={selectCurrent}
-            onOpenPicker={() => rangePickerRef.current?.present()}
-            onReset={resetPeriod}
-          />
+          <BlurTargetView ref={reportRef} style={styles.root}>
+            <StatsList
+              contentTop={header.contentTop}
+              header={
+                updateFailure.isShown && !failure ? (
+                  <View style={styles.banner}>
+                    <Banner
+                      tone="danger"
+                      text="Couldn’t update. You’re seeing the last loaded data."
+                      actionLabel="Retry"
+                      isBusy={updateFailure.isRetrying}
+                      onAction={updateFailure.retry}
+                    />
+                  </View>
+                ) : undefined
+              }
+              items={items}
+              summary={summary}
+              trend={trend}
+              breakdown={breakdown}
+              selectedTrendKey={selection.selectedTrendKey}
+              onSelectTrend={selection.selectTrend}
+              onTrendTouch={selection.markTrendTouch}
+              showComparison={hasComparison(period)}
+              placeholder={placeholder}
+              breakdownType={breakdownType}
+              mode={mode}
+              selectedSegmentKey={selectedSegmentKey}
+              onSelectSegment={selection.selectSegment}
+              onDonutTouch={selection.markDonutTouch}
+              isOtherExpanded={selection.isOtherExpanded}
+              onBreakdownTypeChange={selection.changeBreakdownType}
+              onModeChange={selection.changeMode}
+              onToggleOther={selection.toggleOther}
+              onOpenHistory={openTransactions}
+              refresh={refresh}
+              isRefreshing={isUpdating}
+            />
+          </BlurTargetView>
 
-          {updateFailure.isShown && !failure && (
-            <View style={styles.banner}>
-              <Banner
-                tone="danger"
-                text="Couldn’t update. You’re seeing the last loaded data."
-                actionLabel="Retry"
-                isBusy={updateFailure.isRetrying}
-                onAction={updateFailure.retry}
-              />
-            </View>
-          )}
-
-          <StatsList
-            items={items}
-            summary={summary}
-            trend={trend}
-            breakdown={breakdown}
-            selectedTrendKey={selection.selectedTrendKey}
-            onSelectTrend={selection.selectTrend}
-            onTrendTouch={selection.markTrendTouch}
-            showComparison={hasComparison(period)}
-            placeholder={placeholder}
-            breakdownType={breakdownType}
-            mode={mode}
-            selectedSegmentKey={selectedSegmentKey}
-            onSelectSegment={selection.selectSegment}
-            onDonutTouch={selection.markDonutTouch}
-            isOtherExpanded={selection.isOtherExpanded}
-            onBreakdownTypeChange={selection.changeBreakdownType}
-            onModeChange={selection.changeMode}
-            onToggleOther={selection.toggleOther}
-            onOpenHistory={openTransactions}
-            refresh={refresh}
-            isRefreshing={isUpdating}
-          />
+          {/* The report scrolls under its space and period. */}
+          <GlassHeader
+            rowsHeight={header.rowsHeight}
+            onRowsHeight={header.onRowsHeight}
+            blurTarget={reportRef}
+            rowsStyle={styles.headerRows}
+          >
+            <StatsHeader
+              period={period}
+              onPresetPress={selectCurrent}
+              onOpenPicker={() => rangePickerRef.current?.present()}
+              onReset={resetPeriod}
+            />
+          </GlassHeader>
         </View>
       </ScreenFrame>
     </>

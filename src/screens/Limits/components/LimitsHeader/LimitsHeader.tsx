@@ -1,25 +1,12 @@
-import { Text, View } from 'react-native';
+import { GlassHeaderTitle } from '@components';
+import { formatMonthYear, getDaysLeftInMonth } from '@shared/utils';
 
-import { useThemedStyles } from '@hooks';
-import { formatDateMM, getDaysLeftInMonth } from '@shared/utils';
-
-import createStyles from './style';
-
+// Limits count the device's current month only, so the header names it and has no period controls.
 const LimitsHeader = () => {
-  const styles = useThemedStyles(createStyles);
+  const today = new Date();
 
   return (
-    <View style={styles.header}>
-      <Text style={styles.title}>Limits</Text>
-
-      <View style={styles.periodPill}>
-        <Text style={styles.periodMonth}>{formatDateMM(new Date())}</Text>
-
-        <View style={styles.periodDivider} />
-
-        <Text style={styles.periodDays}>{`${getDaysLeftInMonth()} days left`}</Text>
-      </View>
-    </View>
+    <GlassHeaderTitle title="Limits" context={`${formatMonthYear(today)} · ${getDaysLeftInMonth(today)} days left`} />
   );
 };
 

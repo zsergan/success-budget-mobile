@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
+import { BlurTargetView } from 'expo-blur';
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { useNavigation, useRoute } from '@react-navigation/native';
 
@@ -9,9 +10,10 @@ import {
   BottomSheetModal as BottomModal,
   ConfirmationSheet,
   Fab,
-  PeriodBar,
+  GlassHeader,
   RangePickerSheet,
   ScreenFrame,
+  useGlassHeader,
   useTransactionDelete,
   useTransactionFlow,
 } from '@components';
@@ -23,7 +25,7 @@ import { useGetTransactionAssigneesQuery } from '@redux/state/transaction/api';
 import { selectCurrentSpaceId } from '@redux/state/space/selectors';
 import { rangeSelection } from '@redux/state/transactionFlow/selection';
 import type { CalendarDate, CalendarDateRange } from '@shared/utils';
-import { monthPeriodOf, pickerRangeDates, toDateRange } from '@shared/utils';
+import { formatRangeLabel, monthPeriodOf, pickerRangeDates, toDateRange } from '@shared/utils';
 import { TransactionType } from '@shared/enums';
 import type { ScreenNames } from '@shared/enums';
 import type { MainTabNavigationProp, MainTabScreenProps, RevealTransaction } from '@shared/types';
@@ -47,6 +49,8 @@ import { MAX_SEARCH_LENGTH } from './search';
 import createStyles from './style';
 
 const HIGHLIGHT_MS = 2500;
+// The title row and one row of filters, 44 pt each.
+const ESTIMATED_HEADER_ROWS = 88;
 
 interface Anchor {
   spaceId: number;
@@ -70,10 +74,12 @@ const TransactionsScreen = () => {
   const styles = useThemedStyles(createStyles);
 
   const handleOpenPicker = () => rangePickerRef.current?.present();
+  const header = useGlassHeader(ESTIMATED_HEADER_ROWS);
+  const listAreaRef = useRef<View>(null);
 
   const spaceId = useAppSelector(selectCurrentSpaceId);
 
-  const { period, range, canReset, applyPeriod, selectCurrent, resetPeriod, openMonthOf } = usePeriod();
+  const { period, range, canReset, applyPeriod, resetPeriod, openMonthOf } = usePeriod();
   const search = useSearch();
   const q = search.submitted;
   // The type and assignment the list is narrowed to, as Home or the user set them; they belong to the space.
@@ -296,9 +302,126 @@ const TransactionsScreen = () => {
         />
       </BottomModal>
 
-      <ScreenFrame edges={['top', 'left', 'right']}>
-        {/* What the list is of stays in view while it scrolls; the search field keeps one instance through its motion. */}
-        <View style={styles.header}>
+      <ScreenFrame edges={['left', 'right']}>
+        <BlurTargetView ref={listAreaRef} style={styles.body}>
+          <TransactionsList
+            contentTop={header.contentTop}
+            refresh={() => {
+              data.refresh();
+              if (!assigneesQuery.isUninitialized) assigneesQuery.refetch();
+            }}
+            isRefreshing={data.isReloading || assigneesQuery.isFetching}
+            {...feedListProps(data)}
+            onPressTransaction={openDetails}
+            onDeleteTransaction={requestDelete}
+            highlightId={highlightId}
+            restoreId={restoreId}
+            onRestored={() => setRestoreId(null)}
+            onHighlightSeen={() => setSeenId(highlightId)}
+            onVisibleRowsChange={(ids) => {
+              visibleIdsRef.current = ids;
+            }}
+            header={
+              <>
+                <HistorySummary
+                  income={income}
+                  expense={expense}
+                  isLoading={viewState === 'loading'}
+                  search={searchStatus}
+                  currencyCode={currencyCode}
+                />
+
+                <PendingWritesBanner style={styles.banner} />
+
+                {missedReveal && (
+                  <View style={styles.banner}>
+                    <Banner
+                      tone="warn"
+                      text="This transaction is no longer here. Showing the whole period instead."
+                      actionLabel="OK"
+                      onAction={() => setDismissedMissId(missedReveal)}
+                    />
+                  </View>
+                )}
+
+                {refreshFailed && (
+                  <View style={styles.banner}>
+                    <Banner
+                      tone="danger"
+                      text="Couldn’t update the list. It shows what was loaded before."
+                      actionLabel="Retry"
+                      onAction={retry}
+                    />
+                  </View>
+                )}
+              </>
+            }
+            placeholder={
+              <>
+                {viewState === 'loading' && <TransactionsSkeleton />}
+
+                {viewState === 'trueEmpty' && (
+                  <TransactionsEmptyState
+                    variant="trueEmpty"
+                    onAddTransaction={() => openCreate(TransactionType.EXPENSE)}
+                  />
+                )}
+
+                {viewState === 'filteredEmpty' && latest && (
+                  <TransactionsEmptyState
+                    variant="filteredEmpty"
+                    latest={latest}
+                    activeRange={range}
+                    onResetRange={canReset ? resetPeriod : undefined}
+                    onJumpToLatest={() => openMonthOf(latest.date)}
+                  />
+                )}
+
+                {viewState === 'noFilterMatches' && (
+                  <TransactionsEmptyState
+                    variant="noFilterMatches"
+                    activeRange={range}
+                    onClearFilters={() => changeFilters(() => ({}))}
+                  />
+                )}
+
+                {viewState === 'noSearchMatches' && (
+                  <TransactionsEmptyState
+                    variant="noSearchMatches"
+                    query={q}
+                    activeRange={range}
+                    onClearSearch={search.clear}
+                  />
+                )}
+
+                {viewState === 'rangeError' &&
+                  (q ? (
+                    <View style={styles.banner}>
+                      <Banner
+                        tone="danger"
+                        text="Couldn’t search. Check your connection and try again."
+                        actionLabel="Try again"
+                        onAction={retry}
+                      />
+                    </View>
+                  ) : (
+                    <TransactionsEmptyState variant="rangeError" onRetry={retry} />
+                  ))}
+
+                {viewState === 'latestError' && <TransactionsEmptyState variant="latestError" onRetry={retryLatest} />}
+              </>
+            }
+          />
+        </BlurTargetView>
+
+        {/* What the list is of stays in view while it scrolls under it; the search field keeps one instance through its
+            motion. */}
+        <GlassHeader
+          rowsHeight={header.rowsHeight}
+          onRowsHeight={header.onRowsHeight}
+          blurTarget={listAreaRef}
+          rowsStyle={styles.headerRows}
+        >
           <TransactionsHeader
             isSearching={search.isSearching}
             query={search.query}
@@ -310,14 +433,10 @@ const TransactionsScreen = () => {
             onClear={search.clear}
           />
 
-          <PeriodBar
-            period={period}
-            onPresetPress={selectCurrent}
-            onOpenPicker={handleOpenPicker}
-            onReset={resetPeriod}
-          />
-
           <HistoryFilters
+            periodLabel={formatRangeLabel(range)}
+            isPeriodSet={canReset}
+            onOpenPeriod={handleOpenPicker}
             filters={filters}
             onOpenType={() => setOpenFilter('type')}
             onOpenAssignment={() => setOpenFilter('assignment')}
@@ -326,115 +445,7 @@ const TransactionsScreen = () => {
               changeFilters(({ assignment: _assignment, assignmentName: _name, ...rest }) => rest)
             }
           />
-        </View>
-
-        <TransactionsList
-          refresh={() => {
-            data.refresh();
-            if (!assigneesQuery.isUninitialized) assigneesQuery.refetch();
-          }}
-          isRefreshing={data.isReloading || assigneesQuery.isFetching}
-          {...feedListProps(data)}
-          onPressTransaction={openDetails}
-          onDeleteTransaction={requestDelete}
-          highlightId={highlightId}
-          restoreId={restoreId}
-          onRestored={() => setRestoreId(null)}
-          onHighlightSeen={() => setSeenId(highlightId)}
-          onVisibleRowsChange={(ids) => {
-            visibleIdsRef.current = ids;
-          }}
-          header={
-            <>
-              <HistorySummary
-                income={income}
-                expense={expense}
-                isLoading={viewState === 'loading'}
-                search={searchStatus}
-                currencyCode={currencyCode}
-              />
-
-              <PendingWritesBanner style={styles.banner} />
-
-              {missedReveal && (
-                <View style={styles.banner}>
-                  <Banner
-                    tone="warn"
-                    text="This transaction is no longer here. Showing the whole period instead."
-                    actionLabel="OK"
-                    onAction={() => setDismissedMissId(missedReveal)}
-                  />
-                </View>
-              )}
-
-              {refreshFailed && (
-                <View style={styles.banner}>
-                  <Banner
-                    tone="danger"
-                    text="Couldn’t update the list. It shows what was loaded before."
-                    actionLabel="Retry"
-                    onAction={retry}
-                  />
-                </View>
-              )}
-            </>
-          }
-          placeholder={
-            <>
-              {viewState === 'loading' && <TransactionsSkeleton />}
-
-              {viewState === 'trueEmpty' && (
-                <TransactionsEmptyState
-                  variant="trueEmpty"
-                  onAddTransaction={() => openCreate(TransactionType.EXPENSE)}
-                />
-              )}
-
-              {viewState === 'filteredEmpty' && latest && (
-                <TransactionsEmptyState
-                  variant="filteredEmpty"
-                  latest={latest}
-                  activeRange={range}
-                  onResetRange={canReset ? resetPeriod : undefined}
-                  onJumpToLatest={() => openMonthOf(latest.date)}
-                />
-              )}
-
-              {viewState === 'noFilterMatches' && (
-                <TransactionsEmptyState
-                  variant="noFilterMatches"
-                  activeRange={range}
-                  onClearFilters={() => changeFilters(() => ({}))}
-                />
-              )}
-
-              {viewState === 'noSearchMatches' && (
-                <TransactionsEmptyState
-                  variant="noSearchMatches"
-                  query={q}
-                  activeRange={range}
-                  onClearSearch={search.clear}
-                />
-              )}
-
-              {viewState === 'rangeError' &&
-                (q ? (
-                  <View style={styles.banner}>
-                    <Banner
-                      tone="danger"
-                      text="Couldn’t search. Check your connection and try again."
-                      actionLabel="Try again"
-                      onAction={retry}
-                    />
-                  </View>
-                ) : (
-                  <TransactionsEmptyState variant="rangeError" onRetry={retry} />
-                ))}
-
-              {viewState === 'latestError' && <TransactionsEmptyState variant="latestError" onRetry={retryLatest} />}
-            </>
-          }
-        />
+        </GlassHeader>
       </ScreenFrame>
 
       {viewState !== 'loading' && !search.isSearching && (

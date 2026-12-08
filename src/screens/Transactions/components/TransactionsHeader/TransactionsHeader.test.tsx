@@ -34,7 +34,7 @@ describe('TransactionsHeader', () => {
   it('shows the title and a search button, with the field and Cancel hidden from screen readers', () => {
     const { onOpen } = renderHeader();
 
-    expect(screen.getByText('Transactions')).toBeTruthy();
+    expect(screen.getByText('History')).toBeTruthy();
     expect(screen.queryByLabelText('Search transactions', { includeHiddenElements: false })).toBeTruthy();
     expect(screen.queryByText('Cancel', { includeHiddenElements: false })).toBeNull();
     expect(screen.queryByPlaceholderText('Search description or category')).toBeNull();
@@ -52,7 +52,7 @@ describe('TransactionsHeader', () => {
 
     expect(field.props.editable).toBe(true);
     expect(field.props.returnKeyType).toBe('search');
-    expect(screen.queryByText('Transactions', { includeHiddenElements: false })).toBeNull();
+    expect(screen.queryByText('History', { includeHiddenElements: false })).toBeNull();
     expect(screen.queryByLabelText('Clear search')).toBeNull();
 
     fireEvent.changeText(field, 'coffee');

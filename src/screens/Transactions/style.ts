@@ -5,12 +5,13 @@ import type { ColorTheme } from '@shared/theme';
 import { scaleSpace, screenPadding } from '@shared/layout';
 import theme from '@shared/theme';
 
-const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
+const createStyles = (_: ColorTheme, layout: Layout) =>
   StyleSheet.create({
-    header: {
+    body: {
+      flex: 1,
+    },
+    headerRows: {
       paddingHorizontal: screenPadding(layout),
-      paddingBottom: scaleSpace(theme.spacing.md, layout),
-      backgroundColor: colors.bg,
     },
     banner: {
       marginTop: scaleSpace(theme.spacing.md, layout),

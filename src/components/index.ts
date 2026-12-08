@@ -22,6 +22,8 @@ export { default as Fab } from './Fab/Fab';
 export * from './FloatingTabBar';
 export * from './Form';
 export { default as FormLayout } from './FormLayout/FormLayout';
+export * from './GlassHeader';
+export { default as GlassHeaderTitle } from './GlassHeaderTitle/GlassHeaderTitle';
 export { default as GlassSurface } from './GlassSurface/GlassSurface';
 export { default as GradientBackground } from './GradientBackground/GradientBackground';
 export { default as Icon } from './Icon/Icon';

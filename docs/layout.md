@@ -63,10 +63,14 @@ lineHeight, border)` gives the same box at the default size and lets it grow
   scene; `useTabBarInset()` gives its measured `obstruction` (the panel plus
   its gap to the bottom edge), which scrolling content adds to its bottom
   padding (`FrameScrollView` does it) and FABs sit 12pt above. Screens on the
-  root stack have no panel and get zero. Home's header is measured the same
-  way: the dashboard starts below its rows, scroll indicators and the
-  refresh spinner included. Text in the pinned header stops at the
-  headings' 1.6× cap so it never covers the dashboard; tab labels at 1.5×.
+  root stack have no panel and get zero. The glass header of Home, History,
+  Stats and Limits is measured the same way (`useGlassHeader`): the content
+  starts 4 pt below its rows (`contentTop`), refresh spinner and scroll
+  indicators included, so wrapped filters, an open search or larger text move
+  it by exactly the header's growth. In a list that keeps its position, the
+  clearance is a spacer in the list header rather than the container's
+  padding. Text in the pinned header stops at the headings' 1.6× cap so it
+  never covers the content; tab labels at 1.5×.
 - **Everything scrolls.** A screen's content sits in a scroll view
   (`RootLayout`, `AuthFormLayout`) so it stays reachable on an SE at AX3.
 

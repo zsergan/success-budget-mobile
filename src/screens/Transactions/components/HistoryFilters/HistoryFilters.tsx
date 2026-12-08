@@ -12,6 +12,10 @@ import type { HistoryFilters as Filters } from '@screens/Transactions/hooks/useT
 import createStyles from './style';
 
 interface Props {
+  periodLabel: string;
+  // Another period than the current month.
+  isPeriodSet: boolean;
+  onOpenPeriod: () => void;
   filters: Filters;
   onOpenType: () => void;
   onOpenAssignment: () => void;
@@ -26,59 +30,92 @@ const subjectOf = (key: NonNullable<Filters['assignment']>, name: string | undef
   return { kind: 'member', userId: Number(key.slice('member:'.length)), name: name ?? null, status: 'member' };
 };
 
-// How History is narrowed besides its period: by type and by whom a record is assigned to. A chip opens its choices;
-// a set one also takes its filter off with ✕.
-const HistoryFilters = ({ filters, onOpenType, onOpenAssignment, onClearType, onClearAssignment }: Props) => {
+interface Chip {
+  id: string;
+  label: string;
+  isSet: boolean;
+  onOpen: () => void;
+  openLabel: string;
+  // A set filter is taken off with ✕; the period is changed only in its sheet.
+  onClear?: () => void;
+  leading?: ReactNode;
+}
+
+// What History lists: its period, type and assignment, as chips on the glass header that wrap to more rows instead
+// of being cut. A chip opens its choices.
+const HistoryFilters = ({
+  periodLabel,
+  isPeriodSet,
+  onOpenPeriod,
+  filters,
+  onOpenType,
+  onOpenAssignment,
+  onClearType,
+  onClearAssignment,
+}: Props) => {
   const { colors } = useTheme().colorTheme;
   const styles = useThemedStyles(createStyles);
   const selfId = useAppSelector(selectProfileId);
   const { transactionType, assignment, assignmentName } = filters;
 
-  const chip = (label: string, isSet: boolean, onOpen: () => void, onClear: () => void, leading?: ReactNode) => (
-    <View style={[styles.chip, isSet && styles.chipSet]}>
-      <TouchableOpacity
-        style={styles.chipBody}
-        onPress={onOpen}
-        activeOpacity={0.7}
-        accessibilityRole="button"
-        accessibilityLabel={`${label}. Change filter`}
-      >
-        {leading}
-        <Text style={[styles.chipText, isSet && styles.chipTextSet]} numberOfLines={1}>
-          {label}
-        </Text>
-        {!isSet && <Icon name="chevron-down" size={12} color={colors.muted} strokeWidth={2.2} />}
-      </TouchableOpacity>
+  const chip = ({ id, label, isSet, onOpen, openLabel, onClear, leading }: Chip) => {
+    const fg = isSet ? colors.bg : colors.text;
+    const canClear = isSet && !!onClear;
 
-      {isSet && (
+    return (
+      <View key={id} style={styles.chip}>
+        <View style={[styles.fill, isSet && styles.fillSet]} pointerEvents="none" />
+
         <TouchableOpacity
-          style={styles.clear}
-          onPress={onClear}
-          hitSlop={8}
+          style={[styles.chipBody, canClear && styles.chipBodyClearable]}
+          onPress={onOpen}
+          activeOpacity={0.7}
           accessibilityRole="button"
-          accessibilityLabel={`Remove the ${label} filter`}
+          accessibilityLabel={`${label}. ${openLabel}`}
         >
-          <Icon name="close" size={11} color={colors.onSecondary} strokeWidth={2.4} />
+          {leading && <View style={styles.leading}>{leading}</View>}
+          <Text style={[styles.chipText, isSet && styles.chipTextSet]} numberOfLines={1}>
+            {label}
+          </Text>
+          {!canClear && <Icon name="chevron-down" size={12} color={fg} strokeWidth={2.2} />}
         </TouchableOpacity>
-      )}
-    </View>
-  );
+
+        {canClear && (
+          <TouchableOpacity
+            style={styles.clear}
+            onPress={onClear}
+            accessibilityRole="button"
+            accessibilityLabel={`Remove the ${label} filter`}
+          >
+            <Icon name="close" size={11} color={fg} strokeWidth={2.2} />
+          </TouchableOpacity>
+        )}
+      </View>
+    );
+  };
 
   return (
     <View style={styles.row}>
-      {chip(
-        transactionType === TransactionType.EXPENSE ? 'Expenses' : transactionType ? 'Income' : 'All types',
-        !!transactionType,
-        onOpenType,
-        onClearType,
-      )}
-      {chip(
-        assignment ? (assignmentName ?? 'Assigned') : 'All transactions',
-        !!assignment,
-        onOpenAssignment,
-        onClearAssignment,
-        assignment && <AssignmentAvatar subject={subjectOf(assignment, assignmentName)} selfId={selfId} size={18} />,
-      )}
+      {chip({ id: 'period', label: periodLabel, isSet: isPeriodSet, onOpen: onOpenPeriod, openLabel: 'Change period' })}
+      {chip({
+        id: 'type',
+        label: transactionType === TransactionType.EXPENSE ? 'Expenses' : transactionType ? 'Income' : 'All types',
+        isSet: !!transactionType,
+        onOpen: onOpenType,
+        openLabel: 'Change filter',
+        onClear: onClearType,
+      })}
+      {chip({
+        id: 'assignment',
+        label: assignment ? (assignmentName ?? 'Assigned') : 'All transactions',
+        isSet: !!assignment,
+        onOpen: onOpenAssignment,
+        openLabel: 'Change filter',
+        onClear: onClearAssignment,
+        leading: assignment && (
+          <AssignmentAvatar subject={subjectOf(assignment, assignmentName)} selfId={selfId} size={20} />
+        ),
+      })}
     </View>
   );
 };

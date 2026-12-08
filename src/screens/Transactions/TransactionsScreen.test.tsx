@@ -3,6 +3,7 @@ import { Provider } from 'react-redux';
 import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { ScrollView, SectionList, StyleSheet, VirtualizedList } from 'react-native';
+import type { ReactTestInstance } from 'react-test-renderer';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import { baseApi, spaceTags } from '@redux/api/baseApi';
@@ -19,6 +20,7 @@ import type { MainTabParamList } from '@shared/types';
 import { hexToRgba } from '@shared/utils';
 import { Fab } from '@components';
 import TransactionsScreen from './TransactionsScreen';
+import { MeasuredCell } from './components/TransactionsList/useListGeometry';
 
 const { colors } = colorThemes.light;
 
@@ -117,6 +119,14 @@ const listRequests = () =>
   mockedRequest.mock.calls.map(([config]: [RequestConfig]) => config).filter(({ url }) => url === FEED);
 
 const settle = () => act(async () => jest.advanceTimersByTimeAsync(10));
+
+// The period is picked in its sheet, opened from the period chip on the header.
+const pickPeriod = async (unit: 'Week' | 'Month' | 'Year') => {
+  fireEvent.press(screen.getByLabelText(/\. Change period$/));
+  await settle();
+  fireEvent.press(screen.getByText(unit));
+  fireEvent.press(screen.getByText('Apply period'));
+};
 
 // Where each scroll lands, read through SectionList's own index arithmetic: a row's id, or a day's header.
 const spyLandings = () => {
@@ -473,10 +483,26 @@ describe('TransactionsScreen', () => {
     expect(list.getByText('Income')).toBeTruthy();
     expect(list.getByTestId('search-status')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Search transactions' })).toBeTruthy();
-    expect(list.queryByText('Transactions')).toBeNull();
+    expect(screen.getByText('History')).toBeTruthy();
+    expect(list.queryByText('History')).toBeNull();
     expect(list.queryByRole('button', { name: 'Search transactions' })).toBeNull();
+    expect(list.queryByLabelText(/\. Change period$/)).toBeNull();
     expect(screen.getByRole('button', { name: 'All types. Change filter' })).toBeTruthy();
     expect(list.queryByRole('button', { name: 'All types. Change filter' })).toBeNull();
+  });
+
+  it('changes the period from its chip on the header and goes back to the month the same way', async () => {
+    renderTransactions(undefined);
+    await settle();
+    expect(screen.getByLabelText(/\. Change period$/)).toBeTruthy();
+
+    await pickPeriod('Year');
+    await settle();
+    expect(listRequests().at(-1)?.params).toMatchObject({ from_date: '2026-01-01' });
+
+    await pickPeriod('Month');
+    await settle();
+    expect(listRequests().at(-1)?.params).not.toMatchObject({ from_date: '2026-01-01' });
   });
 
   it('says a refresh failed while it keeps the rows it had, and retries it', async () => {
@@ -576,7 +602,7 @@ describe('TransactionsScreen', () => {
     expect(listRequests().at(-1)?.params).not.toHaveProperty('around_id');
     expect(screen.getByText('Thu, Aug 20')).toBeTruthy();
 
-    fireEvent.press(screen.getByText('Year'));
+    await pickPeriod('Year');
     await settle();
 
     expect(listRequests().at(-1)?.params).not.toHaveProperty('around_id');
@@ -759,7 +785,7 @@ describe('TransactionsScreen', () => {
 
       const field = await openSearch();
       expect(screen.UNSAFE_queryByType(Fab)).toBeNull();
-      expect(screen.getByText('Month')).toBeTruthy();
+      expect(screen.getByLabelText(/\. Change period$/)).toBeTruthy();
 
       fireEvent.changeText(field, '  coffee ');
       await act(async () => jest.advanceTimersByTimeAsync(299));
@@ -1088,7 +1114,7 @@ describe('TransactionsScreen', () => {
       fireEvent(field, 'submitEditing');
       await settle();
 
-      fireEvent.press(screen.getByText('Year'));
+      await pickPeriod('Year');
       await settle();
 
       expect(listRequests().at(-1)?.params).toMatchObject({ q: 'coffee', from_date: '2026-01-01' });
@@ -1156,6 +1182,55 @@ describe('TransactionsScreen', () => {
       restore();
     });
 
+    it('returns on Cancel to the first row the glass header leaves in sight, below the header', async () => {
+      const sameDay = (id: string) => transactionDto({ id, date: '2026-09-20', description: id });
+      const [latte, tea] = [sameDay('tx-latte'), sameDay('tx-tea')];
+      mockedRequest.mockImplementation(({ url, params }: RequestConfig) => {
+        if (url !== FEED) return Promise.resolve({ data: null });
+        return Promise.resolve({ data: feedDto(params?.q ? [coffee] : [coffee, latte, tea]) });
+      });
+      const scrollToLocation = jest.spyOn(SectionList.prototype, 'scrollToLocation').mockImplementation(() => {});
+      renderTransactions(undefined);
+      await settle();
+      const list = screen.UNSAFE_getByType(SectionList);
+      const contentTop: number = list.props.scrollIndicatorInsets.top;
+      act(() => list.props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 375, height: 667 } } }));
+      for (const [id, y] of [
+        ['tx-latte', 300],
+        ['tx-tea', 370],
+      ] as const) {
+        const cell = screen
+          .UNSAFE_getAllByType(MeasuredCell)
+          .find(({ props }) => (props.item as { id?: string }).id === id)!;
+        fireEvent(cell.children[0] as ReactTestInstance, 'layout', {
+          nativeEvent: { layout: { x: 0, y, width: 375, height: 70 } },
+        });
+      }
+      // Latte shows only its last 20 pt below the header; React Native still counts it as viewable.
+      act(() => list.props.onScroll({ nativeEvent: { contentOffset: { x: 0, y: 300 - contentTop + 50 } } }));
+      act(() =>
+        list.props.onViewableItemsChanged({
+          viewableItems: [latte, tea].map((row) => ({ item: mapTransaction(row), isViewable: true })),
+        }),
+      );
+
+      const field = await openSearch();
+      fireEvent.changeText(field, 'coffee');
+      fireEvent(field, 'submitEditing');
+      await settle();
+      fireEvent.press(screen.getByText('Cancel'));
+      await settle();
+
+      expect(listRequests().at(-1)?.params).toMatchObject({ around_id: 'tx-tea' });
+      expect(scrollToLocation).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          viewPosition: 0,
+          viewOffset: screen.UNSAFE_getByType(SectionList).props.scrollIndicatorInsets.top,
+        }),
+      );
+      scrollToLocation.mockRestore();
+    });
+
     it('brings the history back once, never again after another record is shown and fades', async () => {
       const scrollToLocation = jest.spyOn(SectionList.prototype, 'scrollToLocation').mockImplementation(() => {});
       renderTransactions(undefined);
@@ -1216,7 +1291,7 @@ describe('TransactionsScreen', () => {
       fireEvent.press(screen.getByText('Cancel'));
       await settle();
 
-      if (change === 'period') fireEvent.press(screen.getByText('Year'));
+      if (change === 'period') await pickPeriod('Year');
       if (change === 'space') act(() => void store.dispatch(activateSpace(2)));
       await settle();
       await act(async () => releaseAround());
@@ -1238,7 +1313,7 @@ describe('TransactionsScreen', () => {
       fireEvent.changeText(field, 'coffee');
       fireEvent(field, 'submitEditing');
       await settle();
-      fireEvent.press(screen.getByText('Year'));
+      await pickPeriod('Year');
       await settle();
 
       fireEvent.press(screen.getByText('Cancel'));

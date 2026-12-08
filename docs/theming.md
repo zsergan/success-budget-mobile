@@ -28,13 +28,18 @@ and is stored under `THEME_PREFERENCE_KEY`. Startup and native surfaces:
   marks use `toastOk`, `toastWarn`, `destructive` and `text`, with the sign
   in `onToastMark`.
 - The `glass` group is the translucent material of the floating tab panel and
-  Home's header: a tint (`panel`, or the `header` gradient fading to
+  the tabs' glass header: a tint (`panel`, or the `header` gradient fading to
   `headerClear`), an `outline`, chip and selected-tab fills and the panel's
   `shadow`. `GlassSurface` (`src/components/GlassSurface/`) draws it: a blur
   under the tint, opaque in `colors.bg` (or the given colour) when Reduce
   Transparency is on, live, or when blur is unavailable. On Android the blur
-  samples a `BlurTargetView` (each tab scene, Home's dashboard) and needs API
-  31; below that the material is opaque.
+  samples a `BlurTargetView` (each tab scene, and the content under each glass
+  header) and needs API 31; below that the material is opaque.
+- Home, History, Stats and Limits share one pinned header, `GlassHeader`
+  (`src/components/GlassHeader/`): the screen draws its rows, the header
+  covers the status bar and fades out 18 pt below them. Controls on it use
+  `glass.chip` fills; a selected chip is solid `colors.text` with
+  `colors.bg` text in both schemes.
 - The default `theme` export (fonts, sizes, spacing, radii) is the same in
   both schemes and stays static.
 - `ThemeProvider` resolves the preference and the device appearance into the

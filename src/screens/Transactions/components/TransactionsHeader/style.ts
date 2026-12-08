@@ -2,38 +2,39 @@ import { StyleSheet } from 'react-native';
 
 import type { Layout } from '@shared/layout';
 import type { ColorTheme } from '@shared/theme';
-import { scaleFont, scaleSpace, textRole } from '@shared/layout';
+import { capRole, scaleFont, scaleSpace, textRole } from '@shared/layout';
 import theme from '@shared/theme';
 
-// The search button is as tall as the field it grows into, so the header keeps one height in both modes.
-export const BUTTON_SIZE = 40;
+// The title row of the glass header (Transactions.dc.html, tx-rules): a 44 pt row whose 36 pt search chip grows into
+// the field of the same height. Its text stops at the headings' cap, as the pinned header must not cover the list.
+const ROW_HEIGHT = 44;
+export const BUTTON_SIZE = 36;
+const FIELD_INSET = (ROW_HEIGHT - BUTTON_SIZE) / 2;
 export const ICON_SIZE = 17;
-export const FIELD_ICON_LEFT = 12;
+export const FIELD_ICON_LEFT = 11;
 export const CANCEL_GAP = 12;
 // The field's children are placed inside its border, so the button's icon is centred against it.
 export const FIELD_BORDER = 1.5;
-const CLEAR_SIZE = 22;
+const CLEAR_SIZE = 18;
 
 const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
   StyleSheet.create({
-    header: {
-      paddingVertical: scaleSpace(theme.spacing.md, layout),
-    },
-    // Grows with the title under large text; the field, laid over it, takes the row's height in both modes.
+    // Grows with the title under large text; the field, laid over it, keeps 4 pt from its edges in both modes.
     row: {
-      minHeight: BUTTON_SIZE,
+      minHeight: ROW_HEIGHT,
       justifyContent: 'center',
     },
     title: {
-      fontFamily: theme.fonts.semiBold,
-      ...textRole('titleLg', layout),
-      letterSpacing: theme.letterSpacing.titleLg,
+      alignSelf: 'flex-start',
+      fontFamily: theme.fonts.bold,
+      ...textRole('titleMd', layout),
+      letterSpacing: -0.5,
       color: colors.text,
     },
     field: {
       position: 'absolute',
-      top: 0,
-      bottom: 0,
+      top: FIELD_INSET,
+      bottom: FIELD_INSET,
       borderRadius: 13,
       borderWidth: FIELD_BORDER,
       overflow: 'hidden',
@@ -73,7 +74,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       height: '100%',
       padding: 0,
       fontFamily: theme.fonts.semiBold,
-      fontSize: scaleFont(15, layout),
+      fontSize: capRole('titleMd', scaleFont(14, layout), layout),
       color: colors.text,
     },
     inputEmpty: {
@@ -85,7 +86,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       borderRadius: CLEAR_SIZE / 2,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: colors.track,
+      backgroundColor: colors.muted,
     },
     cancel: {
       position: 'absolute',
@@ -95,15 +96,15 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       // Plus Jakarta SemiBold under-measures a hugging label and clips its last glyph (see cde3346).
       paddingRight: 2,
       fontFamily: theme.fonts.semiBold,
-      fontSize: scaleFont(15, layout),
-      lineHeight: scaleFont(theme.lineHeights.label, layout),
+      fontSize: capRole('titleMd', scaleFont(15, layout), layout),
+      lineHeight: capRole('titleMd', scaleFont(theme.lineHeights.label, layout), layout),
       color: colors.text,
     },
     error: {
       marginTop: scaleSpace(theme.spacing.sm, layout),
       fontFamily: theme.fonts.medium,
-      fontSize: scaleFont(theme.fontSizes.caption, layout),
-      lineHeight: scaleFont(theme.lineHeights.caption, layout),
+      fontSize: capRole('titleMd', scaleFont(theme.fontSizes.caption, layout), layout),
+      lineHeight: capRole('titleMd', scaleFont(theme.lineHeights.caption, layout), layout),
       color: colors.danger,
     },
   });
