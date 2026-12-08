@@ -97,25 +97,41 @@ const RangePickerSheet = ({ period, onApply, renderRangeNote }: Props) => {
       <View style={styles.handle} />
 
       <View style={styles.header}>
-        <Text style={styles.title}>Select period</Text>
+        <Text style={styles.title} accessibilityRole="header">
+          Select period
+        </Text>
 
-        <TouchableOpacity style={styles.closeButton} onPress={() => close()} activeOpacity={0.6} hitSlop={8}>
-          <Icon name="close" size={14} color={colors.text} strokeWidth={2.1} />
+        <TouchableOpacity
+          style={styles.closeTarget}
+          onPress={() => close()}
+          activeOpacity={0.6}
+          accessibilityRole="button"
+          accessibilityLabel="Close without changing the period"
+        >
+          <View style={styles.closeButton}>
+            <Icon name="close" size={14} color={colors.text} strokeWidth={2.1} />
+          </View>
         </TouchableOpacity>
       </View>
 
-      <View style={styles.quickRow}>
+      <View style={styles.quickRow} accessibilityLabel="Period presets">
         {QUICK_PRESETS.map((preset) => {
           const active = activeQuick === preset.value;
 
           return (
             <TouchableOpacity
               key={preset.value}
-              style={[styles.quickChip, active && styles.quickChipActive]}
+              style={styles.quickTarget}
               onPress={() => handleQuickPreset(preset.value)}
               activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
             >
-              <Text style={[styles.quickText, active && styles.quickTextActive]}>{preset.label}</Text>
+              <View style={[styles.quickChip, active && styles.quickChipActive]}>
+                <Text style={[styles.quickText, active && styles.quickTextActive]} numberOfLines={1}>
+                  {preset.label}
+                </Text>
+              </View>
             </TouchableOpacity>
           );
         })}
@@ -127,6 +143,10 @@ const RangePickerSheet = ({ period, onApply, renderRangeNote }: Props) => {
             style={[styles.fromToChip, editingField === 'from' && styles.fromToChipActive]}
             onPress={() => setEditingField('from')}
             activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={`From, ${formatDateLong(draftRange.from)}`}
+            accessibilityHint="Pick the first day on the calendar."
+            accessibilityState={{ selected: editingField === 'from' }}
           >
             <Text style={styles.fromToLabel}>From</Text>
             <Text style={styles.fromToValue}>{formatDateLong(draftRange.from)}</Text>
@@ -136,6 +156,10 @@ const RangePickerSheet = ({ period, onApply, renderRangeNote }: Props) => {
             style={[styles.fromToChip, editingField === 'to' && styles.fromToChipActive]}
             onPress={() => setEditingField('to')}
             activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={`To, ${formatDateLong(draftRange.to)}`}
+            accessibilityHint="Pick the last day on the calendar."
+            accessibilityState={{ selected: editingField === 'to' }}
           >
             <Text style={styles.fromToLabel}>To</Text>
             <Text style={styles.fromToValue}>{formatDateLong(draftRange.to)}</Text>
@@ -174,6 +198,8 @@ const RangePickerSheet = ({ period, onApply, renderRangeNote }: Props) => {
         onPress={handleApply}
         disabled={isTooLong}
         activeOpacity={0.85}
+        accessibilityRole="button"
+        accessibilityState={{ disabled: isTooLong }}
       >
         <Text style={styles.applyButtonText}>Apply period</Text>
       </TouchableOpacity>
