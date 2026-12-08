@@ -5,10 +5,12 @@ import type { ColorTheme } from '@shared/theme';
 import { capRole, scaleFont } from '@shared/layout';
 import theme from '@shared/theme';
 
-// Header chips (Transactions.dc.html, tx-rules): 32 pt fills inside 44 pt targets, a set one solid text colour.
+// Header chips (Transactions.dc.html, tx-rules): 32 pt fills inside 44 pt targets, a set one solid text colour. The
+// fill is drawn behind the chip's actions, which take its whole 44 pt height: hitSlop past a 32 pt parent is lost.
 const TARGET = 44;
 const FILL = 32;
-export const CHIP_TARGET_SLOP = { top: (TARGET - FILL) / 2, bottom: (TARGET - FILL) / 2 };
+const FILL_INSET = (TARGET - FILL) / 2;
+const EDGE = 9;
 
 const createStyles = ({ colors, glass }: ColorTheme, layout: Layout) =>
   StyleSheet.create({
@@ -17,26 +19,26 @@ const createStyles = ({ colors, glass }: ColorTheme, layout: Layout) =>
       flexWrap: 'wrap',
       columnGap: 6,
     },
-    target: {
-      maxWidth: '100%',
-      minHeight: TARGET,
-      justifyContent: 'center',
-    },
     chip: {
       maxWidth: '100%',
-      minHeight: FILL,
-      borderRadius: 11,
+      minHeight: TARGET,
       flexDirection: 'row',
-      alignItems: 'center',
+    },
+    fill: {
+      ...StyleSheet.absoluteFill,
+      top: FILL_INSET,
+      bottom: FILL_INSET,
+      borderRadius: 11,
       backgroundColor: glass.chip,
     },
-    chipSet: {
+    fillSet: {
       backgroundColor: colors.text,
     },
     chipBody: {
       flexShrink: 1,
-      minHeight: FILL,
-      paddingHorizontal: 9,
+      minHeight: TARGET,
+      paddingHorizontal: EDGE,
+      paddingVertical: FILL_INSET,
       flexDirection: 'row',
       alignItems: 'center',
       columnGap: 5,
@@ -45,7 +47,7 @@ const createStyles = ({ colors, glass }: ColorTheme, layout: Layout) =>
       marginLeft: -5,
     },
     chipBodyClearable: {
-      paddingRight: 4,
+      paddingRight: 0,
     },
     // Plus Jakarta Sans under-measures its own width and clips the last glyph (see cde3346).
     chipText: {
@@ -59,10 +61,12 @@ const createStyles = ({ colors, glass }: ColorTheme, layout: Layout) =>
     chipTextSet: {
       color: colors.bg,
     },
+    // A full target of its own beside the label's, the ✕ at the chip's usual end padding.
     clear: {
-      alignSelf: 'stretch',
-      paddingLeft: 2,
-      paddingRight: 9,
+      width: TARGET,
+      minHeight: TARGET,
+      paddingRight: EDGE,
+      alignItems: 'flex-end',
       justifyContent: 'center',
     },
   });

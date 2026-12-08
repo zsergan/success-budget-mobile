@@ -9,7 +9,7 @@ import { selectProfileId } from '@redux/state/profile/selectors';
 import { TransactionType } from '@shared/enums';
 import type { HistoryFilters as Filters } from '@screens/Transactions/hooks/useTransactionsData';
 
-import createStyles, { CHIP_TARGET_SLOP } from './style';
+import createStyles from './style';
 
 interface Props {
   periodLabel: string;
@@ -63,35 +63,33 @@ const HistoryFilters = ({
     const canClear = isSet && !!onClear;
 
     return (
-      <View key={id} style={styles.target}>
-        <View style={[styles.chip, isSet && styles.chipSet]}>
-          <TouchableOpacity
-            style={[styles.chipBody, canClear && styles.chipBodyClearable]}
-            onPress={onOpen}
-            hitSlop={CHIP_TARGET_SLOP}
-            activeOpacity={0.7}
-            accessibilityRole="button"
-            accessibilityLabel={`${label}. ${openLabel}`}
-          >
-            {leading && <View style={styles.leading}>{leading}</View>}
-            <Text style={[styles.chipText, isSet && styles.chipTextSet]} numberOfLines={1}>
-              {label}
-            </Text>
-            {!canClear && <Icon name="chevron-down" size={12} color={fg} strokeWidth={2.2} />}
-          </TouchableOpacity>
+      <View key={id} style={styles.chip}>
+        <View style={[styles.fill, isSet && styles.fillSet]} pointerEvents="none" />
 
-          {canClear && (
-            <TouchableOpacity
-              style={styles.clear}
-              onPress={onClear}
-              hitSlop={CHIP_TARGET_SLOP}
-              accessibilityRole="button"
-              accessibilityLabel={`Remove the ${label} filter`}
-            >
-              <Icon name="close" size={11} color={fg} strokeWidth={2.2} />
-            </TouchableOpacity>
-          )}
-        </View>
+        <TouchableOpacity
+          style={[styles.chipBody, canClear && styles.chipBodyClearable]}
+          onPress={onOpen}
+          activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel={`${label}. ${openLabel}`}
+        >
+          {leading && <View style={styles.leading}>{leading}</View>}
+          <Text style={[styles.chipText, isSet && styles.chipTextSet]} numberOfLines={1}>
+            {label}
+          </Text>
+          {!canClear && <Icon name="chevron-down" size={12} color={fg} strokeWidth={2.2} />}
+        </TouchableOpacity>
+
+        {canClear && (
+          <TouchableOpacity
+            style={styles.clear}
+            onPress={onClear}
+            accessibilityRole="button"
+            accessibilityLabel={`Remove the ${label} filter`}
+          >
+            <Icon name="close" size={11} color={fg} strokeWidth={2.2} />
+          </TouchableOpacity>
+        )}
       </View>
     );
   };
