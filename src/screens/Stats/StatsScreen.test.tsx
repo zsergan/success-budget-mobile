@@ -200,13 +200,7 @@ const spacesRequests = () => mockedRequest.mock.calls.filter(([config]: [Request
 const settle = () => act(async () => jest.advanceTimersByTimeAsync(10));
 
 const STALE_BANNER = 'Couldn’t update. You’re seeing the last loaded data.';
-const UPDATE_TOAST = 'Couldn’t update statistics';
-const toastButton = (name: string) => within(screen.getByTestId('toast')).getByRole('button', { name });
-// The banner's Retry, apart from the toast's.
-const bannerRetry = () => {
-  const inToast = screen.queryByTestId('toast') && toastButton('Retry');
-  return screen.getAllByRole('button', { name: 'Retry' }).find((button) => button !== inToast)!;
-};
+const bannerRetry = () => screen.getByRole('button', { name: 'Retry' });
 // Lets an exit animation finish.
 const afterExit = () => act(async () => jest.advanceTimersByTimeAsync(300));
 
@@ -680,7 +674,7 @@ describe('StatsScreen', () => {
     expect(navigationRef.getCurrentRoute()?.name).toBe(ScreenNames.HOME_TAB);
   });
 
-  it('keeps the figures when a refresh fails, reports it once and offers a lasting Retry', async () => {
+  it('keeps the figures under one lasting banner at the top of the report when a refresh fails, with no toast', async () => {
     renderStats();
     await settle();
 
@@ -689,12 +683,12 @@ describe('StatsScreen', () => {
     await refreshOnReturn();
 
     expect(screen.getByText(STALE_BANNER)).toBeTruthy();
-    expect(screen.getByText(UPDATE_TOAST)).toBeTruthy();
-    expect(toastCount()).toBe(1);
+    expect(within(screen.getByTestId('stats-report')).getByText(STALE_BANNER)).toBeTruthy();
+    expect(toastCount()).toBe(0);
     expect(screen.getByText('Housing')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Close|Dismiss/ })).toBeNull();
     await act(async () => jest.advanceTimersByTimeAsync(10_000));
     expect(screen.getByText(STALE_BANNER)).toBeTruthy();
-    expect(toastCount()).toBe(1);
 
     delete fail.breakdown;
     delete fail.summary;
@@ -706,21 +700,16 @@ describe('StatsScreen', () => {
     expect(toastCount()).toBe(0);
   });
 
-  it('keeps the banner after the toast is closed, without bringing the toast back until another attempt fails', async () => {
+  it('keeps the banner and the old figures through Retry, busy, and offers Retry again after another failure', async () => {
     renderStats();
     await settle();
 
     fail.breakdown = failure(500);
     await refreshOnReturn();
-    fireEvent.press(toastButton('Close'));
-    await afterExit();
-
-    expect(toastCount()).toBe(0);
-    expect(screen.getByText(STALE_BANNER)).toBeTruthy();
 
     fireEvent.press(screen.getByText('By assignment'));
     await settle();
-    expect(toastCount()).toBe(0);
+    expect(screen.getByText(STALE_BANNER)).toBeTruthy();
 
     let failAgain!: () => void;
     fail.breakdown = () => new Promise<never>((_, reject) => (failAgain = () => void failure(500)().catch(reject)));
@@ -728,48 +717,32 @@ describe('StatsScreen', () => {
     await settle();
 
     expect(screen.getByText(STALE_BANNER)).toBeTruthy();
-    expect(bannerRetry().props.accessibilityState).toMatchObject({ busy: true });
-    expect(toastCount()).toBe(0);
+    expect(screen.getByText('Whole space')).toBeTruthy();
+    expect(bannerRetry().props.accessibilityState).toMatchObject({ busy: true, disabled: true });
 
     await act(async () => failAgain());
     await settle();
 
-    expect(bannerRetry().props.accessibilityState).toMatchObject({ busy: false });
-    expect(screen.getByText(UPDATE_TOAST)).toBeTruthy();
-  });
-
-  it('retries from the toast and takes it away once the figures are current', async () => {
-    renderStats();
-    await settle();
-
-    fail.breakdown = failure(500);
-    await refreshOnReturn();
-    mockedRequest.mockClear();
-    delete fail.breakdown;
-    fireEvent.press(toastButton('Retry'));
-    await settle();
-    await afterExit();
-
-    expect(statsRequests()).toEqual([expect.stringContaining('/breakdown')]);
+    expect(screen.getByText(STALE_BANNER)).toBeTruthy();
+    expect(bannerRetry().props.accessibilityState).toMatchObject({ busy: false, disabled: false });
     expect(toastCount()).toBe(0);
-    expect(screen.queryByText(STALE_BANNER)).toBeNull();
   });
 
-  it('takes the toast and the banner away when another period is picked', async () => {
+  it('takes the banner away when another period is picked, never over the new period', async () => {
     renderStats();
     await settle();
 
     fail.breakdown = failure(500);
     await refreshOnReturn();
-    expect(toastCount()).toBe(1);
+    expect(screen.getByText(STALE_BANNER)).toBeTruthy();
 
-    delete fail.breakdown;
     fireEvent.press(screen.getByText('Week'));
-    await settle();
-    await afterExit();
-
-    expect(toastCount()).toBe(0);
     expect(screen.queryByText(STALE_BANNER)).toBeNull();
+    await settle();
+
+    expect(screen.queryByText(STALE_BANNER)).toBeNull();
+    expect(screen.getByText('Couldn’t load the breakdown')).toBeTruthy();
+    expect(toastCount()).toBe(0);
   });
 
   it("opens a category row's transactions inside Stats and comes back to the same overview with one tap", async () => {
