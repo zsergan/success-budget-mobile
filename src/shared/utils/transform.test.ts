@@ -19,9 +19,10 @@ describe('formatMoneyAmount', () => {
 });
 
 describe('formatAmount', () => {
-  it('signs income with + and expense with -', () => {
-    expect(formatAmount('850', TransactionType.INCOME, 'USD')).toBe('+$850.00');
-    expect(formatAmount('84.2', TransactionType.EXPENSE, 'USD')).toBe('-$84.20');
+  it('leaves income unsigned and gives expense a real minus', () => {
+    expect(formatAmount('850', TransactionType.INCOME, 'USD')).toBe('$850.00');
+    expect(formatAmount('84.2', TransactionType.EXPENSE, 'USD')).toBe('−$84.20');
+    expect(formatAmount('12345678901234567.89', TransactionType.EXPENSE, 'USD')).toBe('−$12 345 678 901 234 567.89');
   });
 });
 
@@ -33,12 +34,12 @@ describe('keepTogether', () => {
 });
 
 describe('formatSignedAmount', () => {
-  it('prefixes a positive total with +', () => {
-    expect(formatSignedAmount(1200, 'USD')).toBe('+$1 200.00');
+  it('leaves a positive total unsigned', () => {
+    expect(formatSignedAmount(1200, 'USD')).toBe('$1 200.00');
   });
 
-  it('prefixes a negative total with - and drops the raw minus', () => {
-    expect(formatSignedAmount(-56.5, 'USD')).toBe('-$56.50');
+  it('gives a negative total a real minus', () => {
+    expect(formatSignedAmount(-56.5, 'USD')).toBe('−$56.50');
   });
 
   it('shows zero without a sign', () => {
@@ -46,12 +47,13 @@ describe('formatSignedAmount', () => {
   });
 
   it('signs a server total from its text without losing cents', () => {
-    expect(formatSignedAmount('12345678901234567.89', 'USD')).toBe('+$12 345 678 901 234 567.89');
-    expect(formatSignedAmount('-31.50', 'USD')).toBe('-$31.50');
+    expect(formatSignedAmount('12345678901234567.89', 'USD')).toBe('$12 345 678 901 234 567.89');
+    expect(formatSignedAmount('-31.50', 'USD')).toBe('−$31.50');
+    expect(formatSignedAmount('-0.00', 'USD')).toBe('$0.00');
     expect(formatSignedAmount('0.00', 'USD')).toBe('$0.00');
   });
 
   it('omits the currency when there is none', () => {
-    expect(formatSignedAmount(-56)).toBe('-56.00');
+    expect(formatSignedAmount(-56)).toBe('−56.00');
   });
 });

@@ -69,7 +69,7 @@ it('keeps the minus of a hidden net and masks both totals', () => {
   expect(screen.queryByText(/2[ ,]?140/)).toBeNull();
 });
 
-it('shows each total against the previous month, and no chip without one', () => {
+it('shows each total against the previous month with one arrow, and nothing without one', () => {
   const summary: StatisticsSummary = {
     ...summaryOf('3100.00', '3540.00', '-440.00', 9),
     period: { ...STATS_FIXTURES.month.summary.period, type: 'month', start_date: '2026-08-01' },
@@ -90,9 +90,11 @@ it('shows each total against the previous month, and no chip without one', () =>
   };
   const { rerender } = renderNet(summary, true);
 
-  expect(screen.getByText('0%')).toBeTruthy();
-  expect(screen.getByText('+15%')).toBeTruthy();
-  expect(screen.getAllByText('vs July')).toHaveLength(2);
+  expect(screen.getByText('No change')).toBeTruthy();
+  expect(screen.getByText('$•••• (15%)')).toBeTruthy();
+  expect(screen.getByLabelText('Expenses increased by a hidden amount, 15 percent, compared with July')).toBeTruthy();
+  expect(screen.getAllByText('Compared with July')).toHaveLength(1);
+  expect(screen.queryByText(/460/)).toBeNull();
 
   rerender(
     <MonthNet
@@ -106,6 +108,6 @@ it('shows each total against the previous month, and no chip without one', () =>
     />,
   );
 
-  expect(screen.queryByText(/%$/)).toBeNull();
-  expect(screen.queryByText(/^vs /)).toBeNull();
+  expect(screen.queryByText(/%\)$|No change/)).toBeNull();
+  expect(screen.queryByText(/^Compared with/)).toBeNull();
 });

@@ -135,4 +135,32 @@ describe('RangePickerSheet', () => {
 
     expect(screen.queryByText(/^Note from/)).toBeNull();
   });
+
+  it('names the active preset and endpoint, and closes without applying', () => {
+    const { onApply } = renderSheet(CURRENT_MONTH);
+
+    expect(screen.getByRole('header', { name: 'Select period' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Month' }).props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.getByRole('button', { name: 'Week' }).props.accessibilityState).toMatchObject({ selected: false });
+
+    fireEvent.press(screen.getByText('Custom'));
+    expect(screen.getByRole('button', { name: /^From, / }).props.accessibilityState).toMatchObject({ selected: true });
+    fireEvent.press(screen.getByRole('button', { name: /^To, / }));
+    expect(screen.getByRole('button', { name: /^To, / }).props.accessibilityState).toMatchObject({ selected: true });
+
+    fireEvent.press(screen.getByRole('button', { name: 'Close without changing the period' }));
+    expect(mockClose).toHaveBeenCalled();
+    expect(onApply).not.toHaveBeenCalled();
+  });
+
+  it('keeps a future custom range pickable and applicable', () => {
+    const { onApply } = renderSheet(customPeriod(new Date(2026, 9, 5), new Date(2026, 9, 20)));
+
+    expect(screen.getByRole('button', { name: 'Apply period' }).props.accessibilityState).toMatchObject({
+      disabled: false,
+    });
+    fireEvent.press(screen.getByText('Apply period'));
+
+    expect(onApply).toHaveBeenCalledWith(customPeriod(new Date(2026, 9, 5), new Date(2026, 9, 20)));
+  });
 });

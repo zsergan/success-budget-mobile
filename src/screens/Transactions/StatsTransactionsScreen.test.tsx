@@ -186,7 +186,8 @@ describe('StatsTransactionsScreen', () => {
     expect(screen.getByText('1–30 Sep 2026')).toBeTruthy();
     expect(screen.getByText('Tue, Sep 1')).toBeTruthy();
     expect(screen.queryByText('Mon, Aug 31')).toBeNull();
-    expect(screen.getByText('+850.00')).toBeTruthy();
+    // The day's total and the list's total, neither of them with a plus.
+    expect(screen.getAllByText('850.00')).toHaveLength(2);
     expect(screen.queryByText(/\d:\d\d/)).toBeNull();
   });
 
@@ -241,7 +242,7 @@ describe('StatsTransactionsScreen', () => {
     const store = renderScreen();
     await settle();
 
-    fireEvent.press(screen.getByText('+450.00'));
+    fireEvent.press(screen.getByText('450.00'));
     await settle();
 
     expect(store.getState().transactionFlow.flow).toMatchObject({ spaceId: 1 });
@@ -276,7 +277,7 @@ describe('StatsTransactionsScreen', () => {
       const store = renderScreen();
       await settle();
 
-      fireEvent.press(screen.getByText('+450.00'));
+      fireEvent.press(screen.getByText('450.00'));
       await settle();
       expect(store.getState().transactionFlow.flow).toMatchObject({ spaceId: 1, view: { name: 'details' } });
 
@@ -286,7 +287,7 @@ describe('StatsTransactionsScreen', () => {
       await settle();
 
       expect(navigationRef.getCurrentRoute()?.name).toBe(ScreenNames.STATS_TRANSACTIONS_SCREEN);
-      expect(screen.getByText('+450.00')).toBeTruthy();
+      expect(screen.getByText('450.00')).toBeTruthy();
       expect(screen.getByText('850.00')).toBeTruthy();
       expect(feedRequests()).toHaveLength(1);
 
@@ -314,9 +315,8 @@ describe('StatsTransactionsScreen', () => {
       });
       await settle();
 
-      expect(screen.queryByText('+450.00')).toBeNull();
-      expect(screen.getAllByText('+400.00').length).toBeGreaterThan(0);
-      expect(screen.getByText('400.00')).toBeTruthy();
+      expect(screen.queryByText('450.00')).toBeNull();
+      expect(screen.getAllByText('400.00').length).toBeGreaterThan(1);
       const [first, ...refreshes] = feedRequests().map(({ params }) => params);
       expect(refreshes.length).toBeGreaterThan(0);
       refreshes.forEach((params) =>
@@ -334,7 +334,7 @@ describe('StatsTransactionsScreen', () => {
       rows = [invoice('tx-1', '450.00', 22)];
       const store = renderScreen();
       await settle();
-      expect(screen.getByText('450.00')).toBeTruthy();
+      expect(screen.getAllByText('450.00').length).toBeGreaterThan(0);
 
       rows = [];
       await act(async () => {
@@ -344,7 +344,7 @@ describe('StatsTransactionsScreen', () => {
       });
       await settle();
 
-      expect(screen.queryByText('+450.00')).toBeNull();
+      expect(screen.queryByText('450.00')).toBeNull();
       expect(screen.getByText('No transactions here')).toBeTruthy();
       expect(screen.getByText('0.00')).toBeTruthy();
       expect(within(screen.getByTestId('applied-filter')).getByText('Freelance')).toBeTruthy();

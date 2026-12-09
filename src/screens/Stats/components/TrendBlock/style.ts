@@ -15,12 +15,17 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       marginTop: scaleSpace(22, layout),
       rowGap: scaleSpace(10, layout),
     },
+    // The long title keeps its line and the step wraps under it before either is cut.
     header: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       alignItems: 'baseline',
       justifyContent: 'space-between',
+      columnGap: scaleSpace(10, layout),
     },
     title: {
+      flexShrink: 1,
+      paddingRight: 2,
       fontFamily: theme.fonts.semiBold,
       fontSize: scaleFont(theme.fontSizes.bodyLg, layout),
       lineHeight: scaleFont(theme.lineHeights.bodyLg, layout),

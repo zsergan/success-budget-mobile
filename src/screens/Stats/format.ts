@@ -1,10 +1,10 @@
 import type { Money, StatisticsPeriod } from '@api/dto';
 import { formatDayRange, parseDateKey } from '@shared/utils/comparison';
 import { getCurrencyAffixes } from '@shared/utils/currency';
+import { MINUS } from '@shared/utils/transform';
 
 export type MoneySign = -1 | 0 | 1;
 
-const MINUS = '−';
 const MONEY_PATTERN = /^(-)?(\d+)(?:\.(\d+))?$/;
 
 const parseMoney = (amount: Money) => {
@@ -24,7 +24,8 @@ const parseMoney = (amount: Money) => {
 // Read from the string itself: "0.00" is zero and "-0.00" is not negative.
 export const getMoneySign = (amount: Money): MoneySign => parseMoney(amount)?.sign ?? 0;
 
-// Groups the digits of a money string without going through Number, so no amount loses cents.
+// Groups the digits of a money string without going through Number, so no amount loses cents. `signed` keeps a
+// negative amount's minus; positive money never takes a plus.
 export const formatMoney = (amount: Money, currency: string, { signed = false, whole = false } = {}) => {
   const parsed = parseMoney(amount);
   if (!parsed) return amount;
@@ -32,12 +33,12 @@ export const formatMoney = (amount: Money, currency: string, { signed = false, w
   const { prefix, suffix } = getCurrencyAffixes(currency);
   const units = whole && parsed.fraction[0] >= '5' ? (BigInt(parsed.whole) + BigInt(1)).toString() : parsed.whole;
   const grouped = units.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  const sign = parsed.sign < 0 && signed ? MINUS : parsed.sign > 0 && signed ? '+' : '';
+  const sign = parsed.sign < 0 && signed ? MINUS : '';
 
   return `${sign}${prefix}${grouped}${whole ? '' : `.${parsed.fraction}`}${suffix}`;
 };
 
-// Income as a gain and expense as a loss, whatever sign the amount arrives with; a zero has no sign.
+// Expense as money out with its minus and income as plain money, whatever sign the amount arrives with.
 export const formatFlow = (amount: Money, currency: string, direction: 'income' | 'expense') => {
   const unsigned = amount.trim().replace(/^-/, '');
 

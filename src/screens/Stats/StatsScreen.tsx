@@ -22,18 +22,19 @@ import { activateSpace } from '@redux/state/space/thunks';
 import { rangeSelection } from '@redux/state/transactionFlow/selection';
 import { ScreenNames, TransactionType } from '@shared/enums';
 import type { StatsStackNavigationProp, StatsStackScreenProps } from '@shared/types';
-import { formatRangeLabel, hasComparison, isCurrentMonth, monthPeriodOf, parseDateKey } from '@shared/utils';
+import { deviceCalendarDate, formatRangeLabel, isCurrentMonth, monthPeriodOf, parseDateKey } from '@shared/utils';
 import StatsEmptyState from './components/StatsEmptyState/StatsEmptyState';
 import StatsFailure from './components/StatsFailure/StatsFailure';
 import StatsHeader from './components/StatsHeader/StatsHeader';
 import StatsList from './components/StatsList/StatsList';
+import { formatPeriodWord } from './format';
 import { toHistoryFilter } from './historyFilter';
 import useSpaceStatus from './hooks/useSpaceStatus';
 import useStatsData from '@hooks/useStatsData';
 import useStatsSelection from './hooks/useStatsSelection';
 import useUpdateFailure from './hooks/useUpdateFailure';
 import type { BreakdownGroup } from './statsItems';
-import { buildStatsItems } from './statsItems';
+import { buildStatsItems, getPreviewHiddenKeys, toGroups } from './statsItems';
 import { getStatsViewState } from './statsViewState';
 import createStyles from './style';
 
@@ -119,12 +120,20 @@ const StatsScreen = () => {
   // Neither block shows an earlier cycle's answer, so both come from the current one.
   const isSameCycle = [summary, breakdown].every((block) => !block.isUpdating && !block.updateFailed);
   const showsBlocks = !failure && (viewState === 'data' || viewState === 'pending');
+  // The groups the category preview leaves out. An expanded Other or a pick among them keeps the full list open, so
+  // neither is ever out of sight, even when a refresh grows the list past the preview.
+  const previewHidden = breakdown.data ? getPreviewHiddenKeys(toGroups(breakdown.data, mode), mode) : [];
+  const isFullList =
+    selection.isFullList ||
+    (selection.isOtherExpanded && previewHidden.includes('other')) ||
+    (selection.selectedSegmentKey !== null && previewHidden.includes(selection.selectedSegmentKey));
   const items = showsBlocks
     ? buildStatsItems({
         breakdown: breakdown.data,
         cycleSummary: isSameCycle ? summary.data : undefined,
         mode,
         isOtherExpanded: selection.isOtherExpanded,
+        isFullList,
       })
     : [];
 
@@ -194,14 +203,19 @@ const StatsScreen = () => {
               selectedTrendKey={selection.selectedTrendKey}
               onSelectTrend={selection.selectTrend}
               onTrendTouch={selection.markTrendTouch}
-              showComparison={hasComparison(period)}
+              periodLabel={formatPeriodWord({
+                type: period.kind === 'custom' ? 'custom' : period.unit,
+                start_date: deviceCalendarDate(range.from),
+                end_date: deviceCalendarDate(range.to),
+              })}
+              isCustom={period.kind === 'custom'}
               placeholder={placeholder}
               breakdownType={breakdownType}
               mode={mode}
               selectedSegmentKey={selectedSegmentKey}
-              onSelectSegment={selection.selectSegment}
-              onDonutTouch={selection.markDonutTouch}
+              onSelectSegment={(key) => selection.selectSegment(key, key !== null && previewHidden.includes(key))}
               isOtherExpanded={selection.isOtherExpanded}
+              onToggleFullList={() => (isFullList ? selection.showPreview(previewHidden) : selection.showFullList())}
               onBreakdownTypeChange={selection.changeBreakdownType}
               onModeChange={selection.changeMode}
               onToggleOther={selection.toggleOther}

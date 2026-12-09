@@ -113,7 +113,7 @@ describe('useStatsSelection', () => {
     });
   });
 
-  it('drops a pick on a touch outside its chart and keeps it on a touch inside', () => {
+  it("drops the trend's pick on a touch outside it, while the donut's pick stays until it is cleared", () => {
     const { result } = setup();
 
     act(() => {
@@ -122,13 +122,68 @@ describe('useStatsSelection', () => {
     });
 
     act(() => {
-      result.current.markDonutTouch();
+      result.current.markTrendTouch();
       result.current.handleScreenTouch();
     });
-    expect(result.current.selectedSegmentKey).toBe('category:12');
-    expect(result.current.selectedTrendKey).toBeNull();
+    expect(result.current.selectedTrendKey).toBe('2026-W39');
 
     act(() => result.current.handleScreenTouch());
+    expect(result.current.selectedTrendKey).toBeNull();
+    expect(result.current.selectedSegmentKey).toBe('category:12');
+
+    act(() => result.current.selectSegment(null));
     expect(result.current.selectedSegmentKey).toBeNull();
+  });
+
+  it('keeps the full list per type and grouping, and starts each new scope on the preview', () => {
+    const { result, rerender } = setup();
+
+    act(() => result.current.showFullList());
+    expect(result.current.isFullList).toBe(true);
+
+    act(() => result.current.changeBreakdownType(TransactionType.INCOME));
+    expect(result.current.isFullList).toBe(false);
+
+    act(() => result.current.changeBreakdownType(TransactionType.EXPENSE));
+    expect(result.current.isFullList).toBe(true);
+
+    rerender({ scope: 'october' });
+    expect(result.current.isFullList).toBe(false);
+  });
+
+  it('opens the full list for a pick hidden by the preview, and leaves it open when the pick is cleared', () => {
+    const { result } = setup();
+
+    act(() => result.current.selectSegment('category:2'));
+    expect(result.current.isFullList).toBe(false);
+
+    act(() => result.current.selectSegment('other', true));
+    expect(result.current).toMatchObject({ selectedSegmentKey: 'other', isFullList: true });
+
+    act(() => result.current.selectSegment(null));
+    expect(result.current).toMatchObject({ selectedSegmentKey: null, isFullList: true });
+  });
+
+  it('goes back to the preview with Other folded, dropping only a pick the preview hides', () => {
+    const { result } = setup();
+
+    act(() => {
+      result.current.showFullList();
+      result.current.toggleOther();
+      result.current.selectSegment('category:2');
+    });
+    act(() => result.current.showPreview(['category:5', 'other']));
+    expect(result.current).toMatchObject({
+      isFullList: false,
+      isOtherExpanded: false,
+      selectedSegmentKey: 'category:2',
+    });
+
+    act(() => {
+      result.current.showFullList();
+      result.current.selectSegment('category:5');
+    });
+    act(() => result.current.showPreview(['category:5', 'other']));
+    expect(result.current).toMatchObject({ isFullList: false, selectedSegmentKey: null });
   });
 });

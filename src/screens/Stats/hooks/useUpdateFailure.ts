@@ -1,8 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
-
-import { useToast } from '@hooks';
-
-const SUBJECT = 'stats-update-failed';
+import { useState } from 'react';
 
 interface Props {
   // The failed attempt, or null while nothing failed or the screen shows a failure of its own.
@@ -11,38 +7,13 @@ interface Props {
   retryFailed: () => void;
 }
 
-// A failed refresh keeps the earlier figures. Each failed attempt gets one toast; the banner stays while the figures
-// are out of date, so closing the toast never makes them look current. Recovery or another selection takes the toast.
+// A failed refresh keeps the earlier figures under one lasting banner, with no toast for the same failure: it stays
+// through Retry, comes back to Retry when the attempt fails again and goes once the figures are current or another
+// space or period is picked.
 const useUpdateFailure = ({ attempt, isUpdating, retryFailed }: Props) => {
-  const toast = useToast();
   const [isRetrying, setRetrying] = useState(false);
-  const retryRef = useRef(retryFailed);
-
-  useEffect(() => {
-    retryRef.current = retryFailed;
-  });
 
   if (isRetrying && !isUpdating) setRetrying(false);
-
-  useEffect(() => {
-    if (attempt === null) return;
-
-    const ticket = toast.begin();
-    ticket.show({
-      tone: 'error',
-      text: 'Couldn’t update statistics',
-      subject: SUBJECT,
-      action: {
-        label: 'Retry',
-        onPress: () => {
-          setRetrying(true);
-          retryRef.current();
-        },
-      },
-    });
-
-    return () => ticket.resolve(SUBJECT);
-  }, [attempt, toast]);
 
   const retry = () => {
     setRetrying(true);

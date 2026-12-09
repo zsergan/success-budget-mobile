@@ -9,7 +9,7 @@ const CARD_RADIUS = 18;
 export const BREAKDOWN_PLACEHOLDER_HEIGHT = 260;
 
 // The donut and the rows are separate list items drawn as one card: the donut
-// item opens it, every row carries its side borders and the last row closes it.
+// item opens it, every row carries its side borders and the last row, or Show all, closes it.
 const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
   StyleSheet.create({
     list: {
@@ -21,8 +21,8 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
     },
     cardTop: {
       paddingTop: scaleSpace(theme.spacing.lg, layout),
+      paddingHorizontal: scaleSpace(14, layout),
       paddingBottom: scaleSpace(14, layout),
-      alignItems: 'center',
       borderTopLeftRadius: CARD_RADIUS,
       borderTopRightRadius: CARD_RADIUS,
       borderWidth: 1,

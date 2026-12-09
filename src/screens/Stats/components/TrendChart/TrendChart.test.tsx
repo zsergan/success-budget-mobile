@@ -52,7 +52,7 @@ describe('TrendChart', () => {
 
     fireEvent.press(screen.getByTestId('trend-group-W2'));
     expect(screen.getByText('W2 Sep 2026')).toBeTruthy();
-    expect(screen.getByText('+$850.00')).toBeTruthy();
+    expect(screen.getByText('$850.00')).toBeTruthy();
     expect(screen.getByText('−$882.10')).toBeTruthy();
 
     fireEvent.press(screen.getByTestId('trend-group-W2'));

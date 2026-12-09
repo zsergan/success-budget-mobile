@@ -33,6 +33,7 @@ const PeriodStepper = ({ period, onStep, onSelectCurrent }: Props) => {
         style={styles.navButton}
         onPress={() => onStep(-1)}
         activeOpacity={0.7}
+        hitSlop={7}
         accessibilityRole="button"
         accessibilityLabel={`Previous ${unit}`}
       >
@@ -58,6 +59,7 @@ const PeriodStepper = ({ period, onStep, onSelectCurrent }: Props) => {
         onPress={() => onStep(1)}
         disabled={isCurrent}
         activeOpacity={0.7}
+        hitSlop={7}
         accessibilityRole="button"
         accessibilityLabel={`Next ${unit}`}
         accessibilityState={{ disabled: isCurrent }}

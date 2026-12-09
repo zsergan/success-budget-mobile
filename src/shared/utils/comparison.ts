@@ -1,6 +1,4 @@
-import type { StatisticsChange, StatisticsPeriod, StatisticsPreviousPeriod } from '@api/dto';
-
-const MINUS = '−';
+import type { Money, StatisticsChange, StatisticsPeriod, StatisticsPreviousPeriod } from '@api/dto';
 
 // YYYY-MM-DD read as that calendar day on the device, not as UTC midnight.
 export const parseDateKey = (key: string) => {
@@ -24,8 +22,8 @@ export const formatDayRange = (start: Date, end: Date, withYear: boolean) => {
   return `${start.getDate()} ${monthShort(start)} – ${end.getDate()} ${monthShort(end)}${year}`;
 };
 
-// "vs July" against a whole month, "vs 2025" against a whole year, otherwise the compared days.
-export const formatComparisonLabel = (
+// "July" for a whole month, "2025" for a whole year, otherwise the compared days, as the server cut them.
+export const formatComparedPeriod = (
   period: Pick<StatisticsPeriod, 'type' | 'start_date'>,
   previous: Pick<StatisticsPreviousPeriod, 'start_date' | 'end_date' | 'actual_end_date'>,
 ) => {
@@ -35,28 +33,41 @@ export const formatComparisonLabel = (
   const periodYear = parseDateKey(period.start_date).getFullYear();
   const isOtherYear = start.getFullYear() !== periodYear || end.getFullYear() !== periodYear;
 
-  if (isWhole && period.type === 'year') return `vs ${start.getFullYear()}`;
+  if (isWhole && period.type === 'year') return `${start.getFullYear()}`;
   if (isWhole && period.type === 'month') {
-    return isOtherYear ? `vs ${monthLong(start)} ${start.getFullYear()}` : `vs ${monthLong(start)}`;
+    return isOtherYear ? `${monthLong(start)} ${start.getFullYear()}` : monthLong(start);
   }
 
-  return `vs ${formatDayRange(start, end, isOtherYear)}`;
+  return formatDayRange(start, end, isOtherYear);
 };
 
 export type ChangeTone = 'good' | 'bad' | 'neutral';
 
-// Income going up is good and expense going up is bad; a zero base has no percent at all.
-export const formatChange = (
-  change: StatisticsChange,
-  direction: 'income' | 'expense',
-): { text: string; tone: ChangeTone; hasPercent: boolean } => {
-  if (change.percent === null) return { text: 'No comparison', tone: 'neutral', hasPercent: false };
+export interface ChangeSummary {
+  // The numeric direction of the change; null when the amounts are equal.
+  direction: 'up' | 'down' | null;
+  // The change in money, unsigned and exact as the server sent it.
+  amount: Money;
+  // "12%" or "<1%"; null with no change or no base to take a share of.
+  percent: string | null;
+  // What the change means: more income is good, more expense is bad.
+  tone: ChangeTone;
+}
 
-  const rounded = Math.round(change.percent);
-  if (rounded === 0) return { text: '0%', tone: 'neutral', hasPercent: true };
+// One arrow carries the direction, so the money and the share are magnitudes. A zero base has no percent, and the
+// direction comes from the money itself, never from a rounded share.
+export const describeChange = ({ delta, percent }: StatisticsChange, kind: 'income' | 'expense'): ChangeSummary => {
+  const text = delta.trim();
+  const amount = text.replace(/^[-+]/, '');
+  if (!/[1-9]/.test(amount)) return { direction: null, amount, percent: null, tone: 'neutral' };
 
-  const isUp = rounded > 0;
-  const isGood = direction === 'income' ? isUp : !isUp;
+  const direction = text.startsWith('-') ? 'down' : 'up';
+  const share = percent === null ? null : Math.abs(percent);
 
-  return { text: `${isUp ? '+' : MINUS}${Math.abs(rounded)}%`, tone: isGood ? 'good' : 'bad', hasPercent: true };
+  return {
+    direction,
+    amount,
+    percent: share === null ? null : share < 1 ? '<1%' : `${Math.round(share)}%`,
+    tone: (kind === 'income') === (direction === 'up') ? 'good' : 'bad',
+  };
 };

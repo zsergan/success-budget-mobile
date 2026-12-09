@@ -4,7 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { CategoryBreakdownItem, OtherBreakdownItem } from '@api/dto';
 import { AppColor, TransactionType } from '@shared/enums';
 import DonutChart from './DonutChart';
-import { DONUT_SIZE, RADIUS } from './donutGeometry';
+import { DONUT_SIZE, RADIUS, VIEWBOX } from './donutGeometry';
 
 jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/src/mock'));
 jest.mock('react-native-reanimated', () => ({
@@ -52,6 +52,7 @@ const Harness = ({ type = TransactionType.EXPENSE }: { type?: TransactionType })
       currency="USD"
       type={type}
       mode="category"
+      periodLabel="September"
       selectedKey={selectedKey}
       onSelect={setSelectedKey}
     />
@@ -60,34 +61,41 @@ const Harness = ({ type = TransactionType.EXPENSE }: { type?: TransactionType })
 
 const tapAt = (degrees: number, radius = RADIUS) => {
   const radians = (degrees * Math.PI) / 180;
+  const shown = (radius * DONUT_SIZE) / VIEWBOX;
   fireEvent.press(screen.getByTestId('donut-chart'), {
     nativeEvent: {
-      locationX: DONUT_SIZE / 2 + radius * Math.sin(radians),
-      locationY: DONUT_SIZE / 2 - radius * Math.cos(radians),
+      locationX: DONUT_SIZE / 2 + shown * Math.sin(radians),
+      locationY: DONUT_SIZE / 2 - shown * Math.cos(radians),
     },
   });
 };
 
 describe('DonutChart', () => {
-  it('shows the total spent and the number of groups by default', () => {
+  it('shows the period’s total spent and the number of groups beside the ring by default', () => {
     render(<Harness />);
 
-    expect(screen.getByText('Spent')).toBeTruthy();
+    expect(screen.getByText('Spent · September')).toBeTruthy();
+    expect(screen.queryByLabelText('Clear selection')).toBeNull();
     expect(screen.getByText('$1,000.00')).toBeTruthy();
     expect(screen.getByText('4 categories')).toBeTruthy();
     expect(screen.getByRole('adjustable').props.accessibilityLabel).toBe('Expenses by category');
   });
 
-  it('shows a picked segment and clears it on a repeat tap', () => {
+  it('shows a picked segment and clears it on a repeat tap or with Clear', () => {
     render(<Harness />);
 
     tapAt(90);
     expect(screen.getByText('Category 1')).toBeTruthy();
     expect(screen.getByText('$500.00')).toBeTruthy();
-    expect(screen.getByText('50.0%')).toBeTruthy();
+    expect(screen.getByText('50.0% of spending')).toBeTruthy();
 
     tapAt(90);
-    expect(screen.getByText('Spent')).toBeTruthy();
+    expect(screen.getByText('Spent · September')).toBeTruthy();
+
+    tapAt(90);
+    fireEvent.press(screen.getByRole('button', { name: 'Clear selection' }));
+    expect(screen.getByText('Spent · September')).toBeTruthy();
+    expect(screen.queryByLabelText('Clear selection')).toBeNull();
   });
 
   it('shows Other like any group: its total and share', () => {
@@ -96,14 +104,14 @@ describe('DonutChart', () => {
     tapAt(315);
     expect(screen.getByText('Other')).toBeTruthy();
     expect(screen.getByText('$250.00')).toBeTruthy();
-    expect(screen.getByText('25.0%')).toBeTruthy();
+    expect(screen.getByText('25.0% of spending')).toBeTruthy();
   });
 
   it('names the total and the chart by the income type', () => {
     render(<Harness type={TransactionType.INCOME} />);
 
-    expect(screen.getByText('Income')).toBeTruthy();
-    expect(screen.queryByText('Spent')).toBeNull();
+    expect(screen.getByText('Income · September')).toBeTruthy();
+    expect(screen.queryByText(/Spent/)).toBeNull();
     expect(screen.getByRole('adjustable').props.accessibilityLabel).toBe('Income by category');
   });
 
@@ -112,7 +120,7 @@ describe('DonutChart', () => {
 
     tapAt(90);
     tapAt(0, 0);
-    expect(screen.getByText('Spent')).toBeTruthy();
+    expect(screen.getByText('Spent · September')).toBeTruthy();
   });
 
   it('lets a screen reader step through the segments and announces the pick', () => {
@@ -123,13 +131,15 @@ describe('DonutChart', () => {
 
     step('increment');
     expect(screen.getByRole('adjustable').props.accessibilityValue).toEqual({
-      text: 'Category 1, $500.00, 50.0%',
+      text: 'Category 1, $500.00, 50.0% of spending',
     });
 
     step('decrement');
-    expect(screen.getByRole('adjustable').props.accessibilityValue.text).toBe('Spent, $1,000.00, 4 categories');
+    expect(screen.getByRole('adjustable').props.accessibilityValue.text).toBe(
+      'Spent · September, $1,000.00, 4 categories',
+    );
 
     step('decrement');
-    expect(screen.getByRole('adjustable').props.accessibilityValue.text).toBe('Other, $250.00, 25.0%');
+    expect(screen.getByRole('adjustable').props.accessibilityValue.text).toBe('Other, $250.00, 25.0% of spending');
   });
 });

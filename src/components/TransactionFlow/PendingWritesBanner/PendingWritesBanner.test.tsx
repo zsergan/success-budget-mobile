@@ -204,7 +204,7 @@ describe('PendingWritesBanner', () => {
     const store = renderBanner([write('key-1', 'expired'), write('key-2', 'expired')]);
 
     expect(screen.getByText('A transaction wasn’t saved')).toBeTruthy();
-    expect(screen.getByText(/-12\.00/)).toBeTruthy();
+    expect(screen.getByText(/−12\.00/)).toBeTruthy();
     expect(posts()).toEqual([]);
 
     fireEvent.press(screen.getByText('Review'));

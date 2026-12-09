@@ -560,7 +560,7 @@ describe('TransactionsScreen', () => {
     renderTransactions(undefined);
     await settle();
     expect(screen.getByText('Sun, Sep 20')).toBeTruthy();
-    expect(screen.getByText(/^-31\.50/)).toBeTruthy();
+    expect(screen.getByText(/^−31\.50/)).toBeTruthy();
 
     act(() => screen.UNSAFE_getByType(SectionList).props.onEndReached());
     await settle();

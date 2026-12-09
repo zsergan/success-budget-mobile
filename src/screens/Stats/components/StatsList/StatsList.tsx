@@ -16,9 +16,10 @@ import type { BreakdownGroup, BreakdownMode, StatsItem } from '@screens/Stats/st
 import BlockError from '../BlockError/BlockError';
 import BlockPlaceholder from '../BlockPlaceholder/BlockPlaceholder';
 import BreakdownHeader from '../BreakdownHeader/BreakdownHeader';
+import BreakdownMore from '../BreakdownMore/BreakdownMore';
 import BreakdownRow from '../BreakdownRow/BreakdownRow';
 import DonutChart from '../DonutChart/DonutChart';
-import SummaryCards from '../SummaryCards/SummaryCards';
+import StatsSummary from '../StatsSummary/StatsSummary';
 import TrendBlock from '../TrendBlock/TrendBlock';
 
 import createStyles, { BREAKDOWN_PLACEHOLDER_HEIGHT } from './style';
@@ -50,15 +51,17 @@ interface Props {
   selectedTrendKey: string | null;
   onSelectTrend: (key: string | null) => void;
   onTrendTouch: () => void;
-  showComparison: boolean;
+  // "September": names the summary before its figures arrive.
+  periodLabel: string;
+  isCustom: boolean;
   // Shown in place of the blocks when the period has nothing to chart.
   placeholder: ReactElement | null;
   breakdownType: TransactionType;
   mode: BreakdownMode;
   selectedSegmentKey: string | null;
   onSelectSegment: (key: string | null) => void;
-  onDonutTouch: () => void;
   isOtherExpanded: boolean;
+  onToggleFullList: () => void;
   onBreakdownTypeChange: (type: TransactionType) => void;
   onModeChange: (mode: BreakdownMode) => void;
   onToggleOther: () => void;
@@ -80,14 +83,15 @@ const StatsList = ({
   selectedTrendKey,
   onSelectTrend,
   onTrendTouch,
-  showComparison,
+  periodLabel,
+  isCustom,
   placeholder,
   breakdownType,
   mode,
   selectedSegmentKey,
   onSelectSegment,
-  onDonutTouch,
   isOtherExpanded,
+  onToggleFullList,
   onBreakdownTypeChange,
   onModeChange,
   onToggleOther,
@@ -117,7 +121,7 @@ const StatsList = ({
   const renderItem: ListRenderItem<StatsItem> = ({ item }) => {
     switch (item.kind) {
       case 'summary':
-        return <SummaryCards block={summary} showComparison={showComparison} />;
+        return <StatsSummary block={summary} periodLabel={periodLabel} isCustom={isCustom} />;
       case 'trend':
         return (
           <TrendBlock
@@ -166,10 +170,10 @@ const StatsList = ({
               currency={item.currency}
               type={item.type}
               mode={mode}
+              periodLabel={periodLabel}
               selfId={selfId}
               selectedKey={selectedSegmentKey}
               onSelect={onSelectSegment}
-              onTouchInside={onDonutTouch}
             />
           </View>
         );
@@ -192,6 +196,17 @@ const StatsList = ({
           </View>
         );
       }
+      case 'more':
+        return (
+          <View style={[styles.cardMiddle, styles.cardBottom]}>
+            <BreakdownMore
+              isFull={item.isFull}
+              hiddenCount={item.hiddenCount}
+              hidesOther={item.hidesOther}
+              onPress={onToggleFullList}
+            />
+          </View>
+        );
     }
   };
 
@@ -217,7 +232,8 @@ const StatsList = ({
         breakdown,
         selectedTrendKey,
         selectedSegmentKey,
-        showComparison,
+        periodLabel,
+        isCustom,
       ]}
       ListHeaderComponent={header}
       ListEmptyComponent={placeholder}

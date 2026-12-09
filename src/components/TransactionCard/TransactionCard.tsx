@@ -20,6 +20,7 @@ import {
   formatRelativeDate,
   isOwnAssignment,
   keepTogether,
+  MINUS,
   withCurrencySymbol,
 } from '@shared/utils';
 import { TransactionType } from '@shared/enums';
@@ -27,7 +28,6 @@ import { TransactionType } from '@shared/enums';
 import createStyles from './style';
 
 const LARGE_FONT_SCALE = 1.3;
-const MINUS = '−';
 
 // One swiped row at a time across every list: opening another closes it.
 let openRow: SwipeableMethods | null = null;
@@ -82,14 +82,14 @@ const TransactionCard = ({
       : null;
   const metaDay = isOverview ? null : day;
   const hasMeta = !!(description || shownAssignment || metaDay);
-  const overviewSign = isSystem ? '' : isIncome ? '+' : MINUS;
+  const sign = isSystem || isIncome ? '' : MINUS;
   const amount = keepTogether(
     isOverview
       ? isAmountHidden
-        ? withCurrencySymbol(`${overviewSign}••••`, currencyCode)
-        : `${overviewSign}${formatMoneyAmount(transaction.amount, currencyCode)}`
+        ? withCurrencySymbol(`${sign}••••`, currencyCode)
+        : `${sign}${formatMoneyAmount(transaction.amount, currencyCode)}`
       : isAmountHidden
-        ? `${isSystem ? '' : isIncome ? '+' : '-'}••••`
+        ? `${sign}••••`
         : isSystem
           ? formatMoneyAmount(transaction.amount, currencyCode)
           : formatAmount(transaction.amount, transaction.transactionType, currencyCode),

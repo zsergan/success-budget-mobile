@@ -27,10 +27,19 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       justifyContent: 'space-between',
     },
     title: {
-      fontFamily: theme.fonts.semiBold,
+      flexShrink: 1,
+      paddingRight: 2,
+      fontFamily: theme.fonts.bold,
       ...textRole('titleSm', layout),
       letterSpacing: theme.letterSpacing.titleSm,
       color: colors.text,
+    },
+    closeTarget: {
+      width: 44,
+      height: 44,
+      marginRight: -6,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     closeButton: {
       width: 32,
@@ -41,13 +50,20 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       backgroundColor: colors.track,
     },
     quickRow: {
-      marginTop: scaleSpace(theme.spacing.lg, layout),
+      marginTop: scaleSpace(6, layout),
       flexDirection: 'row',
       columnGap: scaleSpace(7, layout),
     },
-    quickChip: {
+    // A 36-pt chip in a 44-pt target.
+    quickTarget: {
       flex: 1,
+      minWidth: 0,
+      minHeight: 44,
+      justifyContent: 'center',
+    },
+    quickChip: {
       minHeight: 36,
+      paddingHorizontal: 4,
       borderRadius: 12,
       alignItems: 'center',
       justifyContent: 'center',
@@ -60,7 +76,8 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       borderColor: colors.text,
     },
     quickText: {
-      fontFamily: theme.fonts.semiBold,
+      paddingRight: 2,
+      fontFamily: theme.fonts.bold,
       fontSize: scaleFont(theme.fontSizes.caption, layout),
       color: colors.muted,
     },
@@ -68,12 +85,18 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       color: colors.bg,
     },
     fromToRow: {
-      marginTop: scaleSpace(theme.spacing.lg, layout),
+      marginTop: scaleSpace(10, layout),
       flexDirection: 'row',
-      columnGap: scaleSpace(theme.spacing.sm, layout),
+      flexWrap: 'wrap',
+      columnGap: scaleSpace(10, layout),
+      rowGap: scaleSpace(10, layout),
     },
     fromToChip: {
-      flex: 1,
+      flexGrow: 1,
+      flexShrink: 1,
+      flexBasis: 130,
+      minWidth: 0,
+      minHeight: 52,
       borderRadius: 14,
       paddingVertical: scaleSpace(10, layout),
       paddingHorizontal: scaleSpace(13, layout),
@@ -92,7 +115,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       color: colors.muted,
     },
     fromToValue: {
-      fontFamily: theme.fonts.semiBold,
+      fontFamily: theme.fonts.bold,
       fontSize: scaleFont(theme.fontSizes.label, layout),
       color: colors.text,
     },
@@ -207,10 +230,10 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       color: colors.danger,
     },
     applyButton: {
-      marginTop: scaleSpace(theme.spacing.md, layout),
+      marginTop: scaleSpace(14, layout),
       marginBottom: scaleSpace(theme.spacing.xl, layout),
       minHeight: 52,
-      borderRadius: 15,
+      borderRadius: 14,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: colors.accent,
@@ -219,7 +242,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       opacity: 0.4,
     },
     applyButtonText: {
-      fontFamily: theme.fonts.semiBold,
+      fontFamily: theme.fonts.bold,
       fontSize: scaleFont(theme.fontSizes.bodyLg, layout),
       color: colors.onAccent,
     },

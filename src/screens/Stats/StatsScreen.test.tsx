@@ -200,13 +200,7 @@ const spacesRequests = () => mockedRequest.mock.calls.filter(([config]: [Request
 const settle = () => act(async () => jest.advanceTimersByTimeAsync(10));
 
 const STALE_BANNER = 'Couldn’t update. You’re seeing the last loaded data.';
-const UPDATE_TOAST = 'Couldn’t update statistics';
-const toastButton = (name: string) => within(screen.getByTestId('toast')).getByRole('button', { name });
-// The banner's Retry, apart from the toast's.
-const bannerRetry = () => {
-  const inToast = screen.queryByTestId('toast') && toastButton('Retry');
-  return screen.getAllByRole('button', { name: 'Retry' }).find((button) => button !== inToast)!;
-};
+const bannerRetry = () => screen.getByRole('button', { name: 'Retry' });
 // Lets an exit animation finish.
 const afterExit = () => act(async () => jest.advanceTimersByTimeAsync(300));
 
@@ -257,6 +251,118 @@ describe('StatsScreen', () => {
     expect(report.queryByLabelText(/^Period /)).toBeNull();
   });
 
+  it("leads with the period's net in the shared summary card, each total with one arrow and the compared dates", async () => {
+    renderStats();
+    await settle();
+    const report = within(screen.getByTestId('stats-report'));
+
+    expect(report.getByText('September net')).toBeTruthy();
+    expect(report.getByLabelText('September net, $1,185.60, income minus expenses')).toBeTruthy();
+    expect(report.getByText('Income − expenses')).toBeTruthy();
+    expect(report.getByText('$434.00 (12%)')).toBeTruthy();
+    expect(report.getByLabelText('Expenses increased by $110.40, 4 percent, compared with 1–28 Aug')).toBeTruthy();
+    expect(report.getByText('Compared with 1–28 Aug')).toBeTruthy();
+    expect(report.queryByText(/Surplus|Deficit|Balanced|Saved|^\+/)).toBeNull();
+  });
+
+  it('orders the report as summary, ranked breakdown, then income and expenses over time', async () => {
+    renderStats();
+    await settle();
+
+    expect(screen.UNSAFE_getByType(FlatList).props.data.map(({ kind }: { kind: string }) => kind)).toEqual([
+      'summary',
+      'breakdownHeader',
+      'donut',
+      'row',
+      'row',
+      'row',
+      'row',
+      'more',
+      'trend',
+    ]);
+    expect(screen.getByRole('header', { name: 'Spending by category' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Income and expenses over time' })).toBeTruthy();
+  });
+
+  it('previews four category groups, shows the rest in place and folds them back with Other, asking nothing', async () => {
+    renderStats();
+    await settle();
+    mockedRequest.mockClear();
+
+    expect(screen.getByText('3 more, including Other')).toBeTruthy();
+    expect(screen.queryByText('Other')).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Show all categories, 3 more, including Other' }).props.accessibilityState,
+    ).toMatchObject({ expanded: false });
+
+    fireEvent.press(screen.getByText('Show all categories'));
+    fireEvent.press(screen.getByText('Other'));
+    expect(screen.getByText('Gifts')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Show fewer categories' }).props.accessibilityState).toMatchObject({
+      expanded: true,
+    });
+
+    fireEvent.press(screen.getByText('Show fewer'));
+    expect(screen.queryByText('Other')).toBeNull();
+    fireEvent.press(screen.getByText('Show all categories'));
+    expect(screen.getByText('Other')).toBeTruthy();
+    expect(screen.queryByText('Gifts')).toBeNull();
+    await settle();
+
+    expect(statsRequests()).toHaveLength(0);
+  });
+
+  it('lists every assignment with no preview, the whole space and nobody among them', async () => {
+    renderStats();
+    await settle();
+
+    fireEvent.press(screen.getByRole('tab', { name: 'By assignment' }));
+
+    expect(screen.getByText('Whole space')).toBeTruthy();
+    expect(screen.getByText('No member assigned')).toBeTruthy();
+    expect(screen.queryByText(/^Show all/)).toBeNull();
+  });
+
+  it('opens the full list for a donut pick the preview hides, and keeps the list open when the pick is cleared', async () => {
+    renderStats();
+    await settle();
+    const donut = () => screen.getByRole('adjustable');
+    const step = () => fireEvent(donut(), 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
+
+    step();
+    expect(donut().props.accessibilityValue.text).toMatch(/^Other, /);
+    // The donut's own label and the row it highlights.
+    expect(screen.getAllByText('Other')).toHaveLength(2);
+    expect(screen.getByText('Show fewer')).toBeTruthy();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Clear selection' }));
+    expect(donut().props.accessibilityValue.text).toMatch(/^Spent · September, /);
+    expect(screen.getByText('Show fewer')).toBeTruthy();
+
+    step();
+    fireEvent.press(screen.getByText('Show fewer'));
+    expect(donut().props.accessibilityValue.text).toMatch(/^Spent · September, /);
+    expect(screen.queryByText('Other')).toBeNull();
+  });
+
+  it('keeps each view’s full list across type switches and starts a new period on the preview', async () => {
+    renderStats();
+    await settle();
+
+    fireEvent.press(screen.getByText('Show all categories'));
+    fireEvent.press(screen.getByRole('tab', { name: 'Income' }));
+    await settle();
+    fireEvent.press(screen.getByRole('tab', { name: 'Expense' }));
+    await settle();
+    expect(screen.getByText('Show fewer')).toBeTruthy();
+
+    fireEvent.press(screen.getByText('Week'));
+    await settle();
+    fireEvent.press(screen.getByText('Month'));
+    await settle();
+    expect(screen.queryByText('Show fewer')).toBeNull();
+  });
+
   it('switches the breakdown and opens Other without asking the server again', async () => {
     renderStats();
     await settle();
@@ -267,6 +373,7 @@ describe('StatsScreen', () => {
     expect(screen.getByText('You')).toBeTruthy();
     expect(screen.getByText('Whole space')).toBeTruthy();
     fireEvent.press(screen.getByText('By category'));
+    fireEvent.press(screen.getByText('Show all categories'));
     fireEvent.press(screen.getByText('Other'));
     expect(screen.getByText('Gifts')).toBeTruthy();
     await settle();
@@ -331,11 +438,13 @@ describe('StatsScreen', () => {
 
     const donut = screen.getByRole('adjustable');
     expect(donut.props.accessibilityLabel).toBe('Income by category');
-    expect(donut.props.accessibilityValue.text).toBe('Income, $4,050.00, 2 categories');
+    expect(donut.props.accessibilityValue.text).toBe('Income · September, $4,050.00, 2 categories');
     expect(screen.getByText('Freelance')).toBeTruthy();
 
     fireEvent.press(screen.getByRole('tab', { name: 'By assignment' }));
-    expect(screen.getByRole('adjustable').props.accessibilityValue.text).toBe('Income, $4,050.00, 2 assignments');
+    expect(screen.getByRole('adjustable').props.accessibilityValue.text).toBe(
+      'Income · September, $4,050.00, 2 assignments',
+    );
     expect(screen.getByText('No member assigned')).toBeTruthy();
   });
 
@@ -388,6 +497,7 @@ describe('StatsScreen', () => {
     fireEvent.press(screen.getByText('Week'));
     await settle();
     fireEvent.press(screen.getByRole('tab', { name: 'By category' }));
+    fireEvent.press(screen.getByText('Show all categories'));
     expect(screen.getByText('Archived')).toBeTruthy();
 
     fireEvent.press(screen.getByText('Subscriptions'));
@@ -410,7 +520,9 @@ describe('StatsScreen', () => {
 
     fireEvent.press(screen.getByRole('tab', { name: 'Income' }));
     await settle();
-    expect(screen.getByRole('adjustable').props.accessibilityValue.text).toBe('Income, $1,700.00, 1 category');
+    expect(screen.getByRole('adjustable').props.accessibilityValue.text).toBe(
+      'Income · September, $1,700.00, 1 category',
+    );
 
     fixture = STATS_FIXTURES.expenseOnly;
     fireEvent.press(screen.getByText('Week'));
@@ -562,7 +674,7 @@ describe('StatsScreen', () => {
     expect(navigationRef.getCurrentRoute()?.name).toBe(ScreenNames.HOME_TAB);
   });
 
-  it('keeps the figures when a refresh fails, reports it once and offers a lasting Retry', async () => {
+  it('keeps the figures under one lasting banner at the top of the report when a refresh fails, with no toast', async () => {
     renderStats();
     await settle();
 
@@ -571,12 +683,12 @@ describe('StatsScreen', () => {
     await refreshOnReturn();
 
     expect(screen.getByText(STALE_BANNER)).toBeTruthy();
-    expect(screen.getByText(UPDATE_TOAST)).toBeTruthy();
-    expect(toastCount()).toBe(1);
+    expect(within(screen.getByTestId('stats-report')).getByText(STALE_BANNER)).toBeTruthy();
+    expect(toastCount()).toBe(0);
     expect(screen.getByText('Housing')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Close|Dismiss/ })).toBeNull();
     await act(async () => jest.advanceTimersByTimeAsync(10_000));
     expect(screen.getByText(STALE_BANNER)).toBeTruthy();
-    expect(toastCount()).toBe(1);
 
     delete fail.breakdown;
     delete fail.summary;
@@ -588,21 +700,16 @@ describe('StatsScreen', () => {
     expect(toastCount()).toBe(0);
   });
 
-  it('keeps the banner after the toast is closed, without bringing the toast back until another attempt fails', async () => {
+  it('keeps the banner and the old figures through Retry, busy, and offers Retry again after another failure', async () => {
     renderStats();
     await settle();
 
     fail.breakdown = failure(500);
     await refreshOnReturn();
-    fireEvent.press(toastButton('Close'));
-    await afterExit();
-
-    expect(toastCount()).toBe(0);
-    expect(screen.getByText(STALE_BANNER)).toBeTruthy();
 
     fireEvent.press(screen.getByText('By assignment'));
     await settle();
-    expect(toastCount()).toBe(0);
+    expect(screen.getByText(STALE_BANNER)).toBeTruthy();
 
     let failAgain!: () => void;
     fail.breakdown = () => new Promise<never>((_, reject) => (failAgain = () => void failure(500)().catch(reject)));
@@ -610,53 +717,38 @@ describe('StatsScreen', () => {
     await settle();
 
     expect(screen.getByText(STALE_BANNER)).toBeTruthy();
-    expect(bannerRetry().props.accessibilityState).toMatchObject({ busy: true });
-    expect(toastCount()).toBe(0);
+    expect(screen.getByText('Whole space')).toBeTruthy();
+    expect(bannerRetry().props.accessibilityState).toMatchObject({ busy: true, disabled: true });
 
     await act(async () => failAgain());
     await settle();
 
-    expect(bannerRetry().props.accessibilityState).toMatchObject({ busy: false });
-    expect(screen.getByText(UPDATE_TOAST)).toBeTruthy();
-  });
-
-  it('retries from the toast and takes it away once the figures are current', async () => {
-    renderStats();
-    await settle();
-
-    fail.breakdown = failure(500);
-    await refreshOnReturn();
-    mockedRequest.mockClear();
-    delete fail.breakdown;
-    fireEvent.press(toastButton('Retry'));
-    await settle();
-    await afterExit();
-
-    expect(statsRequests()).toEqual([expect.stringContaining('/breakdown')]);
+    expect(screen.getByText(STALE_BANNER)).toBeTruthy();
+    expect(bannerRetry().props.accessibilityState).toMatchObject({ busy: false, disabled: false });
     expect(toastCount()).toBe(0);
-    expect(screen.queryByText(STALE_BANNER)).toBeNull();
   });
 
-  it('takes the toast and the banner away when another period is picked', async () => {
+  it('takes the banner away when another period is picked, never over the new period', async () => {
     renderStats();
     await settle();
 
     fail.breakdown = failure(500);
     await refreshOnReturn();
-    expect(toastCount()).toBe(1);
+    expect(screen.getByText(STALE_BANNER)).toBeTruthy();
 
-    delete fail.breakdown;
     fireEvent.press(screen.getByText('Week'));
-    await settle();
-    await afterExit();
-
-    expect(toastCount()).toBe(0);
     expect(screen.queryByText(STALE_BANNER)).toBeNull();
+    await settle();
+
+    expect(screen.queryByText(STALE_BANNER)).toBeNull();
+    expect(screen.getByText('Couldn’t load the breakdown')).toBeTruthy();
+    expect(toastCount()).toBe(0);
   });
 
   it("opens a category row's transactions inside Stats and comes back to the same overview with one tap", async () => {
     renderStats();
     await settle();
+    fireEvent.press(screen.getByText('Show all categories'));
     fireEvent.press(screen.getByText('Other'));
     mockedRequest.mockClear();
 
@@ -702,6 +794,7 @@ describe('StatsScreen', () => {
     await settle();
     mockedRequest.mockClear();
 
+    fireEvent.press(screen.getByText('Show all categories'));
     fireEvent.press(screen.getByText('Other'));
     await settle();
 
@@ -796,7 +889,9 @@ describe('StatsScreen', () => {
     expect(screen.getByRole('tab', { name: 'By assignment' }).props.accessibilityState).toMatchObject({
       selected: true,
     });
-    expect(screen.getByRole('adjustable').props.accessibilityValue.text).toBe('Income, $4,050.00, 2 assignments');
+    expect(screen.getByRole('adjustable').props.accessibilityValue.text).toBe(
+      'Income · September, $4,050.00, 2 assignments',
+    );
     expect(statsRequests()).toHaveLength(0);
 
     fireEvent.press(screen.getByText('No member assigned'));
@@ -989,8 +1084,9 @@ describe('StatsScreen', () => {
 
       expect(screen.getByText('1–31 Aug 2026')).toBeTruthy();
       expect(screen.queryByText('Reset')).toBeNull();
-      expect(screen.getAllByText(/vs Jul/).length).toBeGreaterThan(0);
-      expect(screen.queryByText('No comparison')).toBeNull();
+      expect(screen.getByText('August net')).toBeTruthy();
+      expect(screen.getByText(/^Compared with Jul/)).toBeTruthy();
+      expect(screen.queryByText(/^No comparison/)).toBeNull();
     });
   });
 });

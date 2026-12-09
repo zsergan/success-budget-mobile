@@ -21,7 +21,9 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
     },
     modes: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       columnGap: scaleSpace(7, layout),
+      rowGap: scaleSpace(7, layout),
     },
     chip: {
       minHeight: 32,

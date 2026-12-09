@@ -2,7 +2,7 @@ import { Text, TouchableOpacity, View } from 'react-native';
 
 import { useThemedStyles } from '@hooks';
 import type { BreakdownMode } from '@screens/Stats/statsItems';
-import type { TransactionType } from '@shared/enums';
+import { TransactionType } from '@shared/enums';
 import BreakdownTypeToggle from '../BreakdownTypeToggle/BreakdownTypeToggle';
 
 import createStyles from './style';
@@ -24,7 +24,9 @@ const BreakdownHeader = ({ type, mode, onTypeChange, onModeChange }: Props) => {
 
   return (
     <View style={styles.root}>
-      <Text style={styles.title}>Breakdown</Text>
+      <Text style={styles.title} accessibilityRole="header">
+        {`${type === TransactionType.INCOME ? 'Income' : 'Spending'} by ${mode}`}
+      </Text>
 
       <BreakdownTypeToggle value={type} onChange={onTypeChange} />
 

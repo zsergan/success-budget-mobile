@@ -7,56 +7,75 @@ import theme from '@shared/theme';
 
 import { DONUT_SIZE } from './donutGeometry';
 
+// The supplementary ring beside its total; under large text it moves above the total so the figures keep the width.
 const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
   StyleSheet.create({
     root: {
+      flexDirection: 'row',
+      flexWrap: layout.isLargeText ? 'wrap' : 'nowrap',
+      alignItems: 'center',
+      columnGap: scaleSpace(14, layout),
+      rowGap: scaleSpace(10, layout),
+    },
+    ring: {
       width: DONUT_SIZE,
       height: DONUT_SIZE,
-      alignSelf: 'center',
     },
-    svg: {
-      ...StyleSheet.absoluteFill,
-    },
-    center: {
+    icon: {
       ...StyleSheet.absoluteFill,
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 2,
-      paddingHorizontal: scaleSpace(30, layout),
     },
-    centerHead: {
-      maxWidth: 96,
-      flexDirection: 'row',
-      alignItems: 'center',
-      columnGap: scaleSpace(4, layout),
-    },
-    centerLabel: {
+    total: {
+      flexGrow: 1,
       flexShrink: 1,
-      // Plus Jakarta Sans under-measures its own width and clips the last glyph (see cde3346).
+      flexBasis: layout.isLargeText ? '100%' : 0,
+      minWidth: 0,
+      rowGap: 2,
+    },
+    label: {
       paddingRight: 2,
       fontFamily: theme.fonts.semiBold,
-      fontSize: scaleFont(10, layout),
-      lineHeight: scaleFont(13, layout),
-      letterSpacing: 0.6,
-      textTransform: 'uppercase',
+      fontSize: scaleFont(theme.fontSizes.micro, layout),
+      lineHeight: scaleFont(theme.lineHeights.micro, layout),
       color: colors.muted,
     },
-    centerAmount: {
-      alignSelf: 'stretch',
-      textAlign: 'center',
-      fontFamily: theme.fonts.semiBold,
-      fontSize: scaleFont(19, layout),
-      lineHeight: scaleFont(24, layout),
+    amount: {
+      paddingRight: 2,
+      fontFamily: theme.fonts.bold,
+      fontSize: scaleFont(21, layout),
+      lineHeight: scaleFont(26, layout),
       letterSpacing: -0.5,
       color: colors.text,
       fontVariant: ['tabular-nums'],
     },
-    centerSub: {
+    sub: {
+      paddingRight: 2,
       fontFamily: theme.fonts.semiBold,
-      fontSize: scaleFont(10, layout),
-      lineHeight: scaleFont(13, layout),
+      fontSize: scaleFont(theme.fontSizes.micro, layout),
+      lineHeight: scaleFont(theme.lineHeights.micro, layout),
       color: colors.muted,
       fontVariant: ['tabular-nums'],
+    },
+    // A 30-pt fill in a 44-pt target.
+    clear: {
+      minHeight: 44,
+      justifyContent: 'center',
+    },
+    clearFill: {
+      minHeight: 30,
+      paddingHorizontal: scaleSpace(10, layout),
+      borderRadius: 10,
+      flexDirection: 'row',
+      alignItems: 'center',
+      columnGap: 5,
+      backgroundColor: colors.track,
+    },
+    clearText: {
+      paddingRight: 2,
+      fontFamily: theme.fonts.bold,
+      fontSize: scaleFont(theme.fontSizes.caption, layout),
+      color: colors.text,
     },
   });
 
