@@ -41,6 +41,7 @@ export { default as RefreshBanner } from './RefreshBanner/RefreshBanner';
 export { default as RootLayout } from './RootLayout/RootLayout';
 export { default as ShimmerBlock } from './ShimmerBlock/ShimmerBlock';
 export * from './ScreenFrame';
+export { default as SectionError } from './SectionError/SectionError';
 export { default as SpaceSwitcher } from './SpaceSwitcher/SpaceSwitcher';
 export { default as SpacesSheet } from './SpaceSwitcher/SpacesSheet';
 export * from './SummaryCard';

@@ -968,7 +968,7 @@ describe('TransactionsScreen', () => {
       expect(screen.getByTestId('search-status')).toBe(statusRow);
     });
 
-    it('keeps the text and says the totals are unknown when a search fails, and Try again asks again', async () => {
+    it('keeps the text and says the totals are unknown when a search fails, and Retry asks again', async () => {
       let fail = true;
       mockedRequest.mockImplementation(({ url, params }: RequestConfig) => {
         if (url !== FEED) return Promise.resolve({ data: null });
@@ -983,13 +983,13 @@ describe('TransactionsScreen', () => {
       fireEvent(field, 'submitEditing');
       await settle();
 
-      expect(screen.getByText('Couldn’t search. Check your connection and try again.')).toBeTruthy();
+      expect(screen.getByText('Couldn’t search. Check your connection — your query is kept.')).toBeTruthy();
       expect(screen.getByText('Search results')).toBeTruthy();
       expect(screen.getAllByText('—')).toHaveLength(3);
       expect(screen.getByPlaceholderText('Search description or category').props.value).toBe('coffee');
 
       fail = false;
-      fireEvent.press(screen.getByText('Try again'));
+      fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
       await settle();
 
       expect(listRequests().filter(({ params }) => params?.q === 'coffee')).toHaveLength(2);
@@ -1087,7 +1087,7 @@ describe('TransactionsScreen', () => {
         expect(searches()).toEqual(['coffee']);
         expect(screen.getByText(LIMIT_ERROR)).toBeTruthy();
         expect(screen.getByText('Coffee')).toBeTruthy();
-        expect(screen.queryByText('Couldn’t search. Check your connection and try again.')).toBeNull();
+        expect(screen.queryByText('Couldn’t search. Check your connection — your query is kept.')).toBeNull();
 
         fireEvent.press(screen.getByText('Cancel'));
         await settle();

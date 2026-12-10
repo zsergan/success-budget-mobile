@@ -4,6 +4,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import type { GetLimitsResponse, LimitView, Space } from '@api/dto';
+import { SectionError } from '@components';
 import { withSheetHost } from '@components/ConfirmationSheet/testing';
 import { withToasts } from '@components/Toast/testing';
 import { createAppStore } from '@redux/Store';
@@ -137,7 +138,8 @@ describe('LimitsScreen header', () => {
     await settle();
 
     expect(screen.getByRole('header', { name: 'Limits' })).toBeTruthy();
-    expect(body().getByText("Couldn't load limits")).toBeTruthy();
+    expect(body().getByText('Couldn’t load your limits. Nothing in your space changed.')).toBeTruthy();
+    expect(body().UNSAFE_getByType(SectionError)).toBeTruthy();
 
     fail = false;
     fireEvent.press(body().getByText('Retry'));

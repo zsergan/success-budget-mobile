@@ -75,7 +75,7 @@ const CategoryGrid = ({
           ))}
         </View>
       ) : load === 'failed' ? (
-        <SectionLoad load={load} name="categories" icon="grid" onRetry={onRetry} />
+        <SectionLoad load={load} name="categories" onRetry={onRetry} />
       ) : tiles.length === 0 ? (
         <View style={styles.empty}>
           <Text style={styles.emptyTitle}>No {typeWord} categories yet</Text>

@@ -108,21 +108,6 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       lineHeight: scaleFont(theme.lineHeights.caption, layout),
       color: colors.muted,
     },
-    loadError: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      columnGap: scaleSpace(theme.spacing.md, layout),
-    },
-    loadErrorText: {
-      ...sectionNote(colors),
-    },
-    retryText: {
-      paddingRight: 2,
-      fontFamily: theme.fonts.bold,
-      fontSize: scaleFont(theme.fontSizes.bodySm, layout),
-      color: colors.text,
-      textDecorationLine: 'underline',
-    },
     spelled: {
       fontFamily: theme.fonts.semiBold,
       fontSize: scaleFont(theme.fontSizes.caption, layout),

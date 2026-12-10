@@ -6,13 +6,13 @@ import { BlurTargetView } from 'expo-blur';
 import type { LimitModel } from '@api/models';
 import {
   BottomSheetModal as BottomModal,
-  EmptyState,
   FrameScrollView,
   GlassHeader,
   Icon,
   ScreenFrame,
   useGlassHeader,
   useTabBarInset,
+  SectionError,
 } from '@components';
 import { useConfirmAction, useScreenRefresh, useSpaceRefresh, useTheme, useThemedStyles } from '@hooks';
 import { getLoadState } from '@redux/api/loadState';
@@ -92,13 +92,7 @@ const LimitsScreen = () => {
                   <ActivityIndicator color={colors.accent} />
                 </View>
               ) : hasError ? (
-                <EmptyState
-                  icon="limit"
-                  title="Couldn't load limits"
-                  description="Check your connection and try again."
-                  actionLabel="Retry"
-                  onActionPress={refetch}
-                />
+                <SectionError text="Couldn’t load your limits. Nothing in your space changed." onRetry={refetch} />
               ) : isFullyEmpty ? (
                 <LimitsEmptyState
                   onSetTotalLimit={() => openEditor({ scope: 'total' })}

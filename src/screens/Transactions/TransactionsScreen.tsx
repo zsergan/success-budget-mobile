@@ -8,6 +8,7 @@ import {
   Banner,
   PendingWritesBanner,
   RefreshBanner,
+  SectionError,
   BottomSheetModal as BottomModal,
   ConfirmationSheet,
   Fab,
@@ -394,11 +395,9 @@ const TransactionsScreen = () => {
                 {viewState === 'rangeError' &&
                   (q ? (
                     <View style={styles.banner}>
-                      <Banner
-                        tone="danger"
-                        text="Couldn’t search. Check your connection and try again."
-                        actionLabel="Try again"
-                        onAction={retry}
+                      <SectionError
+                        text="Couldn’t search. Check your connection — your query is kept."
+                        onRetry={retry}
                       />
                     </View>
                   ) : (

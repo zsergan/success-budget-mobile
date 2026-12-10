@@ -18,6 +18,8 @@ interface Props {
   actionLabel?: string;
   // Drawn before the action's label; left out, the label stands alone.
   actionIcon?: IconType;
+  // What a screen reader says for the action when its label alone would be ambiguous.
+  actionAccessibilityLabel?: string;
   isBusy?: boolean;
   onAction?: () => void;
   // 'card' is the bordered block that leads a form, with its action under the text.
@@ -111,6 +113,7 @@ const Banner = (props: Props) => {
     text,
     actionLabel,
     actionIcon,
+    actionAccessibilityLabel,
     isBusy = false,
     onAction,
     variant = 'inline',
@@ -148,7 +151,7 @@ const Banner = (props: Props) => {
           activeOpacity={0.7}
           accessibilityRole="button"
           // The spinner replaces the label, so the label names the action meanwhile.
-          accessibilityLabel={actionLabel}
+          accessibilityLabel={actionAccessibilityLabel ?? actionLabel}
           accessibilityState={{ disabled: isBusy, busy: isBusy }}
         >
           {isBusy ? (

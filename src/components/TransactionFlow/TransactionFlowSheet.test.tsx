@@ -2412,7 +2412,7 @@ describe('TransactionFlowSheet', () => {
     expect(screen.getByLabelText('Loading categories')).toBeTruthy();
     await settle();
 
-    expect(screen.getByText('Categories didn’t load')).toBeTruthy();
+    expect(screen.getByText('Categories didn’t load. Your entries are kept.')).toBeTruthy();
     expect(screen.queryByText('No expense categories yet')).toBeNull();
 
     fireEvent.changeText(screen.getByLabelText('Amount'), '12');
@@ -2440,7 +2440,7 @@ describe('TransactionFlowSheet', () => {
     await settle();
     fireEvent.changeText(screen.getByLabelText('Amount'), '70');
 
-    expect(screen.getByText('Categories didn’t load')).toBeTruthy();
+    expect(screen.getByText('Categories didn’t load. Your entries are kept.')).toBeTruthy();
     expect(screen.getByText('Save changes')).toBeEnabled();
   });
 
@@ -2460,7 +2460,7 @@ describe('TransactionFlowSheet', () => {
     expect(screen.getByText('Save changes')).toBeDisabled();
 
     fireEvent.changeText(screen.getByLabelText('Description'), 'Lunch with Sam');
-    expect(screen.getByText('Categories didn’t load')).toBeTruthy();
+    expect(screen.getByText('Categories didn’t load. Your entries are kept.')).toBeTruthy();
     fireEvent.press(screen.getByText('Save changes'));
 
     stored = transactionDto({ amount: '50.00', version: 3, description: 'Lunch with Sam' });
