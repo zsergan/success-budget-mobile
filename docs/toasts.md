@@ -50,8 +50,12 @@ no queue: a message either shows now or is dropped.
 
 ## Where a problem shows
 
-- A field's error under the field; an error of an open sheet or a form
-  screen inside it, where its Retry is (`submitError`). A form whose sheet
+- A field's error under the field. A known failure of an open sheet or a
+  form screen is a danger `Banner` above its actions, with no Retry of its
+  own: the action that sent it (Save, Delete transaction, Undo, Sign In…)
+  sends it again (`submitError`). An unconfirmed outcome or a conflict
+  keeps its own action (Check status, Load latest). Account and auth cards
+  keep a title and an explanation. A form whose sheet
   started closing before its answer reports the failure as a toast on the
   screen it was sent from, once the sheets have closed
   (`useFormSubmitHandler`, reading the sheet's `useSheetPresentation`); a
@@ -59,8 +63,12 @@ no queue: a message either shows now or is dropped.
 - A failure of work started from a screen with no place of its own for
   it (a transaction delete outside its sheet, a restore)
   is an error toast.
-- A problem that outlives the toast is a banner: stale figures, writes
-  whose outcome is unknown (`PendingWritesBanner`).
+- A part of a screen that failed to load while the rest stays usable is a
+  `SectionError`, with its own Retry (members or categories in the form,
+  a Stats block, search, the first load of Limits).
+- A problem that outlives the toast is a banner: stale data
+  (`RefreshBanner`), writes whose outcome is unknown
+  (`PendingWritesBanner`).
 - What nothing on screen owns (a rate-limited read, a theme that could not
   be saved) goes through `beginToast()`.
 

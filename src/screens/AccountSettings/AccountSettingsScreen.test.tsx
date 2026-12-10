@@ -188,7 +188,7 @@ it('asks before throwing an edit away, and keeps it on Keep editing', async () =
 
   fireEvent.press(screen.getByRole('button', { name: 'Close' }));
   await settle();
-  fireEvent.press(screen.getByRole('button', { name: 'Discard' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Discard changes' }));
   await settle();
 
   expect(mockedRequest).not.toHaveBeenCalledWith(expect.objectContaining({ method: 'PATCH' }));

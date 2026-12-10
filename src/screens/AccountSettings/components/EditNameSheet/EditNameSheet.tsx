@@ -164,7 +164,7 @@ const EditNameSheet = ({ isVisible, savedName, onClose }: Props) => {
                 title: 'Discard changes?',
                 description: 'Your new name won’t be saved. The saved name stays as it was.',
                 primaryAction: {
-                  label: 'Discard',
+                  label: 'Discard changes',
                   tone: 'danger',
                   onPress: () => {
                     setAskingDiscard(false);
