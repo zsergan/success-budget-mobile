@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
+import type { View as ViewType } from 'react-native';
 import { Text, View } from 'react-native';
 
 import TinyButton from '@components/Buttons/TinyButton/TinyButton';
@@ -23,11 +24,22 @@ export interface PushedHeaderProps {
 interface Props extends PushedHeaderProps {
   rowsHeight: number;
   onRowsHeight: (height: number) => void;
+  // Android: the screen's content, which the header blurs.
+  blurTarget?: RefObject<ViewType | null>;
 }
 
 // The header of a screen pushed over a tab (Foundation → Pushed screen header): Back and an inline title, pinned over
 // the status bar with the tab headers' material while the content scrolls under it. ScreenFrame draws it.
-const PushedHeader = ({ title, onBack, backLabel = 'Back', trailing, sideInset, rowsHeight, onRowsHeight }: Props) => {
+const PushedHeader = ({
+  title,
+  onBack,
+  backLabel = 'Back',
+  trailing,
+  sideInset,
+  rowsHeight,
+  onRowsHeight,
+  blurTarget,
+}: Props) => {
   const styles = useThemedStyles(createStyles);
   const layout = useLayout();
 
@@ -36,6 +48,7 @@ const PushedHeader = ({ title, onBack, backLabel = 'Back', trailing, sideInset, 
       testID="pushed-header"
       rowsHeight={rowsHeight}
       onRowsHeight={onRowsHeight}
+      blurTarget={blurTarget}
       rowsStyle={[styles.rows, { paddingHorizontal: sideInset ?? screenPadding(layout) }]}
     >
       <View style={styles.row}>

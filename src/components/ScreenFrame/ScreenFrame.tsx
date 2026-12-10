@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
-import { createContext, useContext } from 'react';
-import type { StyleProp, ViewStyle } from 'react-native';
+import { createContext, useContext, useRef } from 'react';
+import type { StyleProp, View, ViewStyle } from 'react-native';
+import { Platform } from 'react-native';
+import { BlurTargetView } from 'expo-blur';
 import type { Edge } from 'react-native-safe-area-context';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -35,6 +37,8 @@ const ScreenFrame = ({ children, style, edges = ALL_EDGES, blurredStatusBar, hea
   const pushed = useGlassHeader(ESTIMATED_ROWS);
   const isTopCovered = !!header || blurredStatusBar;
   const topInset = header ? pushed.rowsHeight : blurredStatusBar ? top : 0;
+  const contentRef = useRef<View>(null);
+  const content = <ScreenTopInsetContext.Provider value={topInset}>{children}</ScreenTopInsetContext.Provider>;
 
   return (
     <SafeAreaView
@@ -42,10 +46,22 @@ const ScreenFrame = ({ children, style, edges = ALL_EDGES, blurredStatusBar, hea
       style={[styles.root, style]}
       edges={isTopCovered ? edges.filter((edge) => edge !== 'top') : edges}
     >
-      <ScreenTopInsetContext.Provider value={topInset}>{children}</ScreenTopInsetContext.Provider>
+      {header && Platform.OS === 'android' ? (
+        // Android blurs only what is inside a target; the header must stay outside it.
+        <BlurTargetView ref={contentRef} testID="screen-content" style={styles.content}>
+          {content}
+        </BlurTargetView>
+      ) : (
+        content
+      )}
 
       {header ? (
-        <PushedHeader {...header} rowsHeight={pushed.rowsHeight} onRowsHeight={pushed.onRowsHeight} />
+        <PushedHeader
+          {...header}
+          rowsHeight={pushed.rowsHeight}
+          onRowsHeight={pushed.onRowsHeight}
+          blurTarget={contentRef}
+        />
       ) : (
         blurredStatusBar && <StatusBarBlur />
       )}

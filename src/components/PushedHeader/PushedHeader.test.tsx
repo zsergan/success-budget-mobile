@@ -1,6 +1,7 @@
-import { StyleSheet, Text } from 'react-native';
+import { AccessibilityInfo, Platform, StyleSheet, Text } from 'react-native';
+import { BlurView } from 'expo-blur';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import FrameScrollView from '@components/ScreenFrame/FrameScrollView';
 import ScreenFrame from '@components/ScreenFrame/ScreenFrame';
@@ -110,4 +111,61 @@ it('draws the tab headers’ material (GlassSurface, opaque under Reduce Transpa
   renderHeader({ title: 'Members', onBack: jest.fn() });
 
   expect(screen.getByTestId('pushed-header-glass')).toBeTruthy();
+});
+
+describe('on Android, which blurs only a target view', () => {
+  const onAndroid = (version: number) => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    jest.spyOn(Platform, 'Version', 'get').mockReturnValue(version);
+  };
+
+  const withReduceTransparency = (isEnabled: boolean) => {
+    jest.spyOn(AccessibilityInfo, 'isReduceTransparencyEnabled').mockResolvedValue(isEnabled);
+    jest.spyOn(AccessibilityInfo, 'addEventListener').mockReturnValue({ remove: jest.fn() } as never);
+  };
+
+  const renderSettled = async () => {
+    renderHeader({ title: 'Members', onBack: jest.fn() });
+    await act(async () => {});
+  };
+
+  const isBlurred = () => screen.queryByTestId('pushed-header-glass-blur') !== null;
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it('blurs the screen’s content, which it is not part of, as the tab headers do', async () => {
+    onAndroid(35);
+    withReduceTransparency(false);
+    await renderSettled();
+
+    const target = screen.getByTestId('screen-content');
+    expect(within(target).getByText('Content')).toBeTruthy();
+    expect(within(target).queryByTestId('pushed-header')).toBeNull();
+    expect(isBlurred()).toBe(true);
+    expect(screen.UNSAFE_getByType(BlurView).props.blurTarget.current.props.testID).toBe('screen-content');
+  });
+
+  it('turns opaque under Reduce Transparency', async () => {
+    onAndroid(35);
+    withReduceTransparency(true);
+    await renderSettled();
+
+    expect(isBlurred()).toBe(false);
+  });
+
+  it('stays opaque below Android 12, where the blur would not blur', async () => {
+    onAndroid(30);
+    withReduceTransparency(false);
+    await renderSettled();
+
+    expect(isBlurred()).toBe(false);
+  });
+
+  it('adds no target view on iOS, which blurs whatever is behind it', async () => {
+    withReduceTransparency(false);
+    await renderSettled();
+
+    expect(screen.queryByTestId('screen-content')).toBeNull();
+    expect(isBlurred()).toBe(true);
+  });
 });
