@@ -1,6 +1,8 @@
 import { StyleSheet } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
+import { FieldRevealProvider } from '@components/RootLayout/FieldReveal';
+
 import AmountField from './AmountField';
 import { amountFontSize, amountInputHeight } from './style';
 
@@ -132,5 +134,17 @@ describe('AmountField', () => {
       accessibilityElementsHidden: true,
       importantForAccessibility: 'no-hide-descendants',
     });
+  });
+
+  it('asks the editor to keep its block in view while it has the focus', () => {
+    const reveal = { show: jest.fn(), release: jest.fn(), refresh: jest.fn() };
+    render(<FieldRevealProvider value={reveal}>{field({})}</FieldRevealProvider>);
+    expect(reveal.show).not.toHaveBeenCalled();
+
+    fireEvent(screen.getByLabelText('Amount'), 'focus');
+    expect(reveal.show).toHaveBeenCalledTimes(1);
+
+    fireEvent(screen.getByLabelText('Amount'), 'blur');
+    expect(reveal.release).toHaveBeenCalledWith(reveal.show.mock.calls[0][0]);
   });
 });
