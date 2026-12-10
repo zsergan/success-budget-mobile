@@ -32,7 +32,7 @@ const AccountSettingsScreen = ({ navigation }: Props) => {
 
   return (
     <>
-      <FormLayout title="Account settings" onBackButtonPress={navigation.goBack} action={null}>
+      <FormLayout title="Account settings" isPushed onBackButtonPress={navigation.goBack} action={null}>
         <View style={styles.body}>
           <ListGroup label="Profile details">
             <ListRow

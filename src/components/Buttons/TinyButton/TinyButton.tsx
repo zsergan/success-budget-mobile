@@ -1,4 +1,4 @@
-import type { GestureResponderEvent, StyleProp, ViewStyle } from 'react-native';
+import type { GestureResponderEvent, Insets, StyleProp, ViewStyle } from 'react-native';
 import { TouchableOpacity, Text, View } from 'react-native';
 
 import type { IconType } from '@shared/types';
@@ -37,6 +37,8 @@ export interface TinyButtonProps {
   selected?: boolean;
   disabled?: boolean;
   accessibilityLabel?: string;
+  // Brings a small button to a 44-pt target without spacing it out; a link has its own.
+  hitSlop?: Insets;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -55,6 +57,7 @@ const TinyButton = ({
   disabled,
   selected,
   accessibilityLabel,
+  hitSlop,
   style,
 }: TinyButtonProps) => {
   const { colors } = useTheme().colorTheme;
@@ -66,7 +69,7 @@ const TinyButton = ({
       onPress={onPress}
       onLongPress={onLongPress}
       activeOpacity={0.5}
-      hitSlop={variant === 'link' ? LINK_HIT_SLOP : undefined}
+      hitSlop={hitSlop ?? (variant === 'link' ? LINK_HIT_SLOP : undefined)}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
     >

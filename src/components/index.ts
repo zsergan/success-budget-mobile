@@ -34,6 +34,8 @@ export type { ListRowProps } from './ListGroup/ListRow';
 export { default as MenuItem } from './MenuItem/MenuItem';
 export { default as BottomSheetModal } from './Modals/BottomSheetModal/BottomSheetModal';
 export * from './Period';
+export { default as PushedHeader } from './PushedHeader/PushedHeader';
+export type { PushedHeaderProps } from './PushedHeader/PushedHeader';
 export { default as ProgressBar } from './ProgressBar/ProgressBar';
 export { default as RootLayout } from './RootLayout/RootLayout';
 export { default as ShimmerBlock } from './ShimmerBlock/ShimmerBlock';

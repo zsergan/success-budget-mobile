@@ -64,9 +64,9 @@ const FieldBlock = ({ field, isFocused, testID }: FieldProps) => {
   return <NativeView testID={testID} onLayout={onLayout} />;
 };
 
-const Screen = ({ scroll, fields }: { scroll: Scroll; fields: FieldProps[] }) => {
+const Screen = ({ scroll, fields, header }: { scroll: Scroll; fields: FieldProps[]; header?: number }) => {
   const scrollRef = useRef(scroll as unknown as ScrollView);
-  const reveal = useFieldRevealScroll(scrollRef);
+  const reveal = useFieldRevealScroll(scrollRef, header);
 
   return (
     <ScrollView testID="scroll" onScroll={reveal.onScroll} onLayout={reveal.onLayout}>
@@ -300,4 +300,105 @@ it('never pulls the view back while the user scrolls', () => {
 
   expect(frames).toHaveLength(0);
   expect(scroll.scrollTo).not.toHaveBeenCalled();
+});
+
+describe('under a pinned header the content scrolls under', () => {
+  const HEADER = 113;
+
+  it('brings a field hidden behind the header out below it, with room above it', () => {
+    const scroll = makeScroll({ top: 0, height: 400 });
+    const field = makeField({ top: 60, height: 44 });
+    render(<Screen scroll={scroll} header={HEADER} fields={[{ field, isFocused: false }]} />);
+    scrolledBy(200);
+
+    screen.rerender(<Screen scroll={scroll} header={HEADER} fields={[{ field, isFocused: true }]} />);
+    settle();
+
+    expect(scroll.scrollTo).toHaveBeenCalledWith({ y: 200 - (HEADER + 16 - 60) });
+  });
+
+  it('reveals a field whose top is just under the header', () => {
+    const scroll = makeScroll({ top: 0, height: 400 });
+    const field = makeField({ top: 120, height: 44 });
+    render(<Screen scroll={scroll} header={HEADER} fields={[{ field, isFocused: false }]} />);
+    scrolledBy(200);
+
+    screen.rerender(<Screen scroll={scroll} header={HEADER} fields={[{ field, isFocused: true }]} />);
+    settle();
+
+    expect(scroll.scrollTo).toHaveBeenCalledWith({ y: 200 - (HEADER + 16 - 120) });
+  });
+
+  it('leaves a field already below the header where it is', () => {
+    const scroll = makeScroll({ top: 0, height: 400 });
+    const field = makeField({ top: HEADER + 16, height: 44 });
+
+    render(<Screen scroll={scroll} header={HEADER} fields={[{ field, isFocused: true }]} />);
+    settle();
+
+    expect(scroll.scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('still reveals a field below the keyboard by its lower edge', () => {
+    const scroll = makeScroll({ top: 0, height: 700 });
+    const field = makeField({ top: 500, height: 80 });
+    render(<Screen scroll={scroll} header={HEADER} fields={[{ field, isFocused: true }]} />);
+    settle();
+
+    scroll.viewport.height = 400;
+    keyboardDidShow();
+    settle();
+
+    expect(scroll.scrollTo).toHaveBeenCalledTimes(1);
+    expect(scroll.scrollTo).toHaveBeenCalledWith({ y: 500 + 80 + 16 - 400 });
+  });
+
+  it('reveals an earlier field below the header when a failed check moves the focus back to it', () => {
+    const scroll = makeScroll({ top: 0, height: 400 });
+    const upper = makeField({ top: 30, height: 80 });
+    const lower = makeField({ top: 300, height: 80 });
+    const layout = (upperFocused: boolean) => (
+      <Screen
+        scroll={scroll}
+        header={HEADER}
+        fields={[
+          { field: upper, isFocused: upperFocused },
+          { field: lower, isFocused: !upperFocused },
+        ]}
+      />
+    );
+    render(layout(false));
+    settle();
+    scrolledBy(250);
+
+    screen.rerender(layout(true));
+    settle();
+
+    expect(scroll.scrollTo).toHaveBeenCalledTimes(1);
+    expect(scroll.scrollTo).toHaveBeenCalledWith({ y: 250 - (HEADER + 16 - 30) });
+  });
+
+  it('checks the focused field again when the header grows over it', () => {
+    const scroll = makeScroll({ top: 0, height: 400 });
+    const field = makeField({ top: 140, height: 44 });
+    render(<Screen scroll={scroll} header={HEADER} fields={[{ field, isFocused: true }]} />);
+    settle();
+    scrolledBy(200);
+    expect(scroll.scrollTo).not.toHaveBeenCalled();
+
+    screen.rerender(<Screen scroll={scroll} header={160} fields={[{ field, isFocused: true }]} />);
+    settle();
+
+    expect(scroll.scrollTo).toHaveBeenCalledWith({ y: 200 - (160 + 16 - 140) });
+  });
+
+  it('does not measure for a header change while no field is focused', () => {
+    const scroll = makeScroll({ top: 0, height: 400 });
+    const field = makeField({ top: 60, height: 44 });
+    render(<Screen scroll={scroll} header={HEADER} fields={[{ field, isFocused: false }]} />);
+
+    screen.rerender(<Screen scroll={scroll} header={160} fields={[{ field, isFocused: false }]} />);
+
+    expect(frames).toHaveLength(0);
+  });
 });

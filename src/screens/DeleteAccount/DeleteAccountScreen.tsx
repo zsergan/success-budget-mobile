@@ -167,6 +167,7 @@ const DeleteAccountScreen = ({ navigation }: Props) => {
     <>
       <FormLayout
         title="Delete account"
+        isPushed
         description={isKeyboardUp ? undefined : 'Choose when, then confirm with your password.'}
         onBackButtonPress={() => navigation.goBack()}
         action={

@@ -105,6 +105,7 @@ const ChangePasswordScreen = ({ navigation }: Props) => {
     <>
       <FormLayout
         title="Change password"
+        isPushed
         description={isCompact ? undefined : 'Enter your current password, then choose a new one.'}
         onBackButtonPress={isLocked ? undefined : navigation.goBack}
         action={action}

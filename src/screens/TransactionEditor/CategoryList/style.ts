@@ -2,41 +2,18 @@ import { StyleSheet } from 'react-native';
 
 import type { Layout } from '@shared/layout';
 import type { ColorTheme } from '@shared/theme';
-import { scaleFont, scaleSpace, screenPadding, textRole } from '@shared/layout';
+import { cappedSize, scaleFont, scaleSpace, screenPadding } from '@shared/layout';
 import theme from '@shared/theme';
 
 const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
   StyleSheet.create({
-    header: {
-      paddingHorizontal: screenPadding(layout),
-      paddingTop: scaleSpace(theme.spacing.sm, layout),
-      paddingBottom: scaleSpace(10, layout),
-      flexDirection: 'row',
-      alignItems: 'center',
-      columnGap: scaleSpace(theme.spacing.md, layout),
-    },
-    headerButton: {
-      width: 34,
-      height: 34,
-      borderRadius: 12,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: colors.track,
-    },
-    headerTitle: {
-      flex: 1,
-      minWidth: 0,
-      fontFamily: theme.fonts.bold,
-      ...textRole('titleSm', layout),
-      letterSpacing: theme.letterSpacing.titleSm,
-      color: colors.text,
-    },
-    // Plus Jakarta Sans under-measures its own width and clips the last glyph (see cde3346).
+    // The pushed header's trailing count keeps its size, as only the title grows; the padding stops Plus Jakarta Sans
+    // clipping its last glyph (see cde3346).
     count: {
       paddingRight: 2,
       fontFamily: theme.fonts.semiBold,
-      fontSize: scaleFont(theme.fontSizes.bodySm, layout),
-      lineHeight: scaleFont(theme.lineHeights.bodySm, layout),
+      fontSize: cappedSize(scaleFont(theme.fontSizes.bodySm, layout), 1, layout),
+      lineHeight: cappedSize(scaleFont(theme.lineHeights.bodySm, layout), 1, layout),
       color: colors.muted,
     },
     body: {

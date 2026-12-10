@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePreventRemove } from '@react-navigation/native';
-import { ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 
 import Icon from '@components/Icon/Icon';
+import FrameScrollView from '@components/ScreenFrame/FrameScrollView';
 import ScreenFrame from '@components/ScreenFrame/ScreenFrame';
 import CategoryTile, { useCategoryColumns } from '@screens/TransactionEditor/components/CategoryTile/CategoryTile';
 import SectionLoad, { listLoad } from '@screens/TransactionEditor/components/SectionLoad/SectionLoad';
@@ -81,27 +82,15 @@ const TransactionCategoriesScreen = ({ navigation, route }: Props) => {
   };
 
   return (
-    <ScreenFrame>
-      <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.headerButton}
-          onPress={() => navigation.isFocused() && navigation.goBack()}
-          activeOpacity={0.6}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel="Back to the form"
-        >
-          <Icon name="back" size={16} color={colors.text} strokeWidth={2} />
-        </TouchableOpacity>
-
-        <Text style={styles.headerTitle} numberOfLines={1} accessibilityRole="header">
-          {isIncome ? 'Income categories' : 'Expense categories'}
-        </Text>
-
-        {load === 'ready' && <Text style={styles.count}>{categories.length}</Text>}
-      </View>
-
-      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+    <ScreenFrame
+      header={{
+        title: isIncome ? 'Income categories' : 'Expense categories',
+        onBack: () => navigation.isFocused() && navigation.goBack(),
+        backLabel: 'Back to the form',
+        trailing: load === 'ready' && <Text style={styles.count}>{categories.length}</Text>,
+      }}
+    >
+      <FrameScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         {load !== 'ready' && (
           <SectionLoad load={load} name="categories" icon="grid" onRetry={categoriesQuery.refetch} />
         )}
@@ -149,7 +138,7 @@ const TransactionCategoriesScreen = ({ navigation, route }: Props) => {
         {load === 'ready' && (
           <Text style={styles.note}>Only {typeWord} categories are shown. Archived ones stay hidden here.</Text>
         )}
-      </ScrollView>
+      </FrameScrollView>
 
       <CategoryCreationSheet creation={category} />
     </ScreenFrame>

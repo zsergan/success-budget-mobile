@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 
-import { EmptyState, RootLayout, SectionTitle } from '@components';
+import { EmptyState, RootLayout } from '@components';
 import { useTheme, useThemedStyles } from '@hooks';
 import { useAppSelector } from '@redux/hooks';
 import { selectSpaces } from '@redux/state/space/selectors';
@@ -79,8 +79,7 @@ const MembersScreen = ({ navigation }: Props) => {
 
   if (!currentSpace) {
     return isInitialLoading ? (
-      <RootLayout style={styles.root}>
-        <SectionTitle title="Members" onBackButtonPress={() => navigation.goBack()} />
+      <RootLayout style={styles.root} header={{ title: 'Members', onBack: () => navigation.goBack() }}>
         <View style={styles.centered}>
           <ActivityIndicator color={colors.accent} />
         </View>
@@ -106,15 +105,11 @@ const MembersScreen = ({ navigation }: Props) => {
     <RootLayout
       contentContainerStyle={styles.scrollContent}
       scrollable
-      blurredStatusBar
+      header={{ title: 'Members', onBack: () => navigation.goBack() }}
       refresh={retry}
       isRefreshing={isRefreshing}
     >
-      <SectionTitle
-        title="Members"
-        subtitle={`${currentSpace.name} · ${currencySymbol(currentSpace.currency.code)}`}
-        onBackButtonPress={() => navigation.goBack()}
-      />
+      <Text style={styles.space}>{`${currentSpace.name} · ${currencySymbol(currentSpace.currency.code)}`}</Text>
 
       <View style={styles.content}>
         {error && !isInitialLoading && memberRows.length === 0 ? (

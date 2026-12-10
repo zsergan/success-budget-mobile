@@ -34,6 +34,7 @@ import BottomModal from '@components/Modals/BottomSheetModal/BottomSheetModal';
 import { useBackPress, useSheetPresence } from '@hooks';
 import { TransactionCategoriesScreen, TransactionEditorScreen } from '@screens/TransactionEditor';
 import type { RootStackParamList } from '@shared/types';
+import { useFieldRevealScroll } from '@components/RootLayout/FieldReveal';
 import TransactionFlowSheet from './TransactionFlowSheet';
 import useTransactionFlow from './useTransactionFlow';
 
@@ -148,6 +149,10 @@ jest.mock('@gorhom/bottom-sheet', () => {
 });
 
 const mockToasts = createToastRecorder();
+jest.mock('@components/RootLayout/FieldReveal', () => {
+  const actual = jest.requireActual('@components/RootLayout/FieldReveal');
+  return { ...actual, useFieldRevealScroll: jest.fn(actual.useFieldRevealScroll) };
+});
 jest.mock('@hooks/useToast', () => () => mockToasts.toast);
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'key-1' }));
 
@@ -481,6 +486,19 @@ describe('TransactionFlowSheet', () => {
     expect(mockSheet.presents).toBe(0);
     expect(screen.getAllByText('New transaction')).toHaveLength(1);
     expect(screen.getByText('Save expense')).toBeTruthy();
+  });
+
+  it('keeps a focused field clear of the pinned header, as tall as it was measured', async () => {
+    const { open } = renderFlow();
+
+    open();
+    await settle();
+    jest.mocked(useFieldRevealScroll).mockClear();
+    fireEvent(screen.getByTestId('pushed-header-rows'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 131 } },
+    });
+
+    expect(jest.mocked(useFieldRevealScroll)).toHaveBeenLastCalledWith(expect.anything(), 131);
   });
 
   it('opens again after it was closed by its button or by a swipe', async () => {

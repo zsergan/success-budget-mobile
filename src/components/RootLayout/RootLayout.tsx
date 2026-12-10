@@ -4,8 +4,9 @@ import type { ScrollView, StyleProp, ViewStyle } from 'react-native';
 import { View, KeyboardAvoidingView, TouchableWithoutFeedback, Keyboard, Platform } from 'react-native';
 import type { Edge } from 'react-native-safe-area-context';
 
+import type { PushedHeaderProps } from '@components/PushedHeader/PushedHeader';
 import FrameScrollView from '@components/ScreenFrame/FrameScrollView';
-import ScreenFrame from '@components/ScreenFrame/ScreenFrame';
+import ScreenFrame, { useScreenTopInset } from '@components/ScreenFrame/ScreenFrame';
 import { FieldRevealProvider, useFieldRevealScroll } from './FieldReveal';
 
 import useScreenRefresh from '@hooks/useScreenRefresh';
@@ -21,6 +22,8 @@ interface Props {
   edges?: Edge[];
   // Scrollable only: content scrolls under a blurred status bar instead of clipping at the top inset.
   blurredStatusBar?: boolean;
+  // A screen pushed over a tab: its pinned header, which the content starts below and scrolls under.
+  header?: PushedHeaderProps;
   // Below the content, outside its scroll: it stays right above the keyboard however long the content is.
   footer?: ReactNode;
   // Scrollable only: what a pull, or a tap on the tab with the screen at its top, asks for again.
@@ -28,13 +31,28 @@ interface Props {
   isRefreshing?: boolean;
 }
 
-type ContainerProps = Pick<Props, 'children' | 'style' | 'contentContainerStyle' | 'refresh' | 'isRefreshing'>;
+type ContainerProps = Pick<Props, 'children' | 'style' | 'contentContainerStyle' | 'refresh' | 'isRefreshing'> & {
+  hasHeader: boolean;
+};
 
-const ScrollViewContainer = ({ children, style, contentContainerStyle, refresh, isRefreshing }: ContainerProps) => {
+const ScrollViewContainer = ({
+  children,
+  style,
+  contentContainerStyle,
+  refresh,
+  isRefreshing,
+  hasHeader,
+}: ContainerProps) => {
   const styles = useThemedStyles(createStyles);
+  const topInset = useScreenTopInset();
   const scrollRef = useRef<ScrollView>(null);
-  const fieldReveal = useFieldRevealScroll(scrollRef);
-  const { onScroll: trackScroll, ...screenRefresh } = useScreenRefresh({ scrollRef, refresh, isBusy: isRefreshing });
+  const fieldReveal = useFieldRevealScroll(scrollRef, topInset);
+  const { onScroll: trackScroll, ...screenRefresh } = useScreenRefresh({
+    scrollRef,
+    refresh,
+    isBusy: isRefreshing,
+    progressViewOffset: hasHeader ? topInset : undefined,
+  });
 
   return (
     <FrameScrollView
@@ -58,10 +76,11 @@ const ScrollViewContainer = ({ children, style, contentContainerStyle, refresh, 
 
 const ViewContainer = ({ children, style }: ContainerProps) => {
   const styles = useThemedStyles(createStyles);
+  const topInset = useScreenTopInset();
 
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-      <View style={[styles.container, style]}>{children}</View>
+      <View style={[styles.container, style, topInset > 0 && { marginTop: topInset }]}>{children}</View>
     </TouchableWithoutFeedback>
   );
 };
@@ -73,6 +92,7 @@ const RootLayout = ({
   contentContainerStyle,
   edges,
   blurredStatusBar,
+  header,
   footer,
   refresh,
   isRefreshing,
@@ -81,13 +101,14 @@ const RootLayout = ({
   const Container = scrollable ? ScrollViewContainer : ViewContainer;
 
   return (
-    <ScreenFrame edges={edges} blurredStatusBar={blurredStatusBar && scrollable}>
+    <ScreenFrame edges={edges} blurredStatusBar={blurredStatusBar && scrollable} header={header}>
       <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Container
           style={style}
           contentContainerStyle={contentContainerStyle}
           refresh={refresh}
           isRefreshing={isRefreshing}
+          hasHeader={!!header}
         >
           {children}
         </Container>

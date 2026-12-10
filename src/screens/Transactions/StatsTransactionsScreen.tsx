@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { CommonActions } from '@react-navigation/native';
@@ -7,9 +8,11 @@ import {
   ConfirmationSheet,
   PendingWritesBanner,
   ScreenFrame,
+  useScreenTopInset,
   useTransactionDelete,
   useTransactionFlow,
 } from '@components';
+import { CONTENT_GAP } from '@components/GlassHeader/style';
 import { useConfirmation, useSpaceRefresh, useThemedStyles } from '@hooks';
 import { useAppSelector } from '@redux/hooks';
 import { selectCurrentSpaceId } from '@redux/state/space/selectors';
@@ -18,15 +21,17 @@ import type { ScreenNames } from '@shared/enums';
 import type { HistoryFilter, StatsStackScreenProps } from '@shared/types';
 import AppliedFilter from './components/AppliedFilter/AppliedFilter';
 import TransactionsSkeleton from './components/Skeleton/TransactionsSkeleton';
-import StatsTransactionsHeader, {
-  StatsTransactionsTitle,
-} from './components/StatsTransactionsHeader/StatsTransactionsHeader';
 import TransactionsEmptyState from './components/TransactionsEmptyState/TransactionsEmptyState';
 import TransactionsList from './components/TransactionsList/TransactionsList';
 import { feedListProps } from './feedListProps';
 import useTransactionsData from './hooks/useTransactionsData';
 
 import createStyles from './style';
+
+// Under ScreenFrame, so it starts below the pinned header as last measured and scrolls under it.
+const ClearedList = (props: ComponentProps<typeof TransactionsList>) => (
+  <TransactionsList {...props} contentTop={useScreenTopInset() + CONTENT_GAP} />
+);
 
 interface Props {
   // The Stats row this list stands for; fixed for as long as the screen is open.
@@ -59,10 +64,11 @@ const StatsTransactions = ({ filter, onBack }: Props) => {
 
   return (
     <>
-      <ScreenFrame edges={['top', 'left', 'right']}>
-        <StatsTransactionsHeader onBack={onBack} />
-
-        <TransactionsList
+      <ScreenFrame
+        edges={['top', 'left', 'right']}
+        header={{ title: 'Transactions', onBack, backLabel: 'Back to Stats' }}
+      >
+        <ClearedList
           refresh={data.refresh}
           isRefreshing={data.isReloading}
           {...feedListProps(data)}
@@ -73,8 +79,6 @@ const StatsTransactions = ({ filter, onBack }: Props) => {
           }}
           header={
             <>
-              <StatsTransactionsTitle />
-
               <AppliedFilter
                 filter={filter}
                 total={filter.transactionType === TransactionType.INCOME ? income : expense}

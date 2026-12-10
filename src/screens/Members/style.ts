@@ -16,6 +16,13 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       flexGrow: 1,
       rowGap: scaleSpace(theme.spacing.xl, layout),
     },
+    // The space the roster is of, under the pushed header's title.
+    space: {
+      fontFamily: theme.fonts.medium,
+      fontSize: scaleFont(theme.fontSizes.bodySm, layout),
+      lineHeight: scaleFont(theme.lineHeights.bodySm, layout),
+      color: colors.muted,
+    },
     content: {
       flexGrow: 1,
       rowGap: scaleSpace(theme.spacing.xxl, layout),

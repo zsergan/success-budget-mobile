@@ -1,3 +1,4 @@
+import { useRevealWhileFocused } from '@components/RootLayout/FieldReveal';
 import useAmountInput from '@hooks/useAmountInput';
 import useTheme from '@hooks/useTheme';
 import useThemedStyles from '@hooks/useThemedStyles';
@@ -35,9 +36,11 @@ const AmountField = ({
   const { scheme, colorTheme } = useTheme();
   const { colors } = colorTheme;
   const styles = useThemedStyles(createStyles);
+  const blockRef = useRef<View>(null);
   const inputRef = useRef<TextInput>(null);
   const [isFocused, setFocused] = useState(false);
   const { fontScale } = useWindowDimensions();
+  const reveal = useRevealWhileFocused(blockRef, isFocused);
 
   // Focused once, on the open of a new transaction; never on Edit or on the way back from a picker.
   useEffect(() => {
@@ -50,7 +53,7 @@ const AmountField = ({
   const lineColor = error ? colors.danger : isFocused ? typeColor : colors.hairline;
 
   return (
-    <View style={styles.root}>
+    <View ref={blockRef} style={styles.root} onLayout={reveal.onLayout}>
       <Text style={styles.label}>Amount</Text>
 
       <View style={[styles.row, { borderBottomColor: lineColor }, (isFocused || !!error) && styles.rowActive]}>

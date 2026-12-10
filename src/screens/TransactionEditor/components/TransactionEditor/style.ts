@@ -2,45 +2,13 @@ import { StyleSheet } from 'react-native';
 
 import type { Layout } from '@shared/layout';
 import type { ColorTheme } from '@shared/theme';
-import { scaleFont, scaleSpace, screenPadding, textRole } from '@shared/layout';
+import { scaleFont, scaleSpace, screenPadding } from '@shared/layout';
 import theme from '@shared/theme';
 
 const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
   StyleSheet.create({
     root: {
       flex: 1,
-    },
-    header: {
-      paddingHorizontal: screenPadding(layout),
-      paddingTop: scaleSpace(theme.spacing.sm, layout),
-      paddingBottom: scaleSpace(10, layout),
-      flexDirection: 'row',
-      alignItems: 'center',
-      columnGap: scaleSpace(theme.spacing.md, layout),
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: 'transparent',
-    },
-    headerScrolled: {
-      borderBottomColor: colors.hairline,
-    },
-    headerButton: {
-      width: 34,
-      height: 34,
-      borderRadius: 12,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: colors.track,
-    },
-    headerButtonLocked: {
-      opacity: 0.35,
-    },
-    headerTitle: {
-      flex: 1,
-      minWidth: 0,
-      fontFamily: theme.fonts.bold,
-      ...textRole('titleSm', layout),
-      letterSpacing: theme.letterSpacing.titleSm,
-      color: colors.text,
     },
     fields: {
       flex: 1,

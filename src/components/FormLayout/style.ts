@@ -8,10 +8,12 @@ import theme from '@shared/theme';
 // Above the screen's bottom edge, as in the design's frame; it clears the home indicator's area on its own.
 export const bottomGap = ({ isShort }: Pick<Layout, 'isShort'>) => (isShort ? theme.spacing.xxl : 38);
 
+export const SIDE_INSET = 26;
+
 const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
   StyleSheet.create({
     scroll: {
-      paddingHorizontal: inset(26, layout),
+      paddingHorizontal: inset(SIDE_INSET, layout),
     },
     content: {
       flexGrow: 1,
@@ -23,6 +25,10 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
     header: {
       marginTop: scaleSpace(26, layout),
       rowGap: scaleSpace(9, layout),
+    },
+    // Under the pushed header the description is the first thing on the screen.
+    headerPushed: {
+      marginTop: 0,
     },
     illustration: {
       width: 64,
@@ -58,7 +64,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
     footerPinned: {
       paddingTop: scaleSpace(12, layout),
       paddingBottom: scaleSpace(12, layout),
-      paddingHorizontal: inset(26, layout),
+      paddingHorizontal: inset(SIDE_INSET, layout),
       backgroundColor: colors.bg,
     },
     prompt: {

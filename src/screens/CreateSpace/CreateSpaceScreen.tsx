@@ -1,7 +1,7 @@
 import { Text, TouchableOpacity, View } from 'react-native';
 import { Controller } from 'react-hook-form';
 
-import { Banner, Button, Icon, Input, RootLayout, SectionTitle, TextLink } from '@components';
+import { Banner, Button, Icon, Input, RootLayout, TextLink } from '@components';
 import CurrencyField from '@components/Form/CurrencyField/CurrencyField';
 import { useCurrencyOptions, useTheme, useThemedStyles } from '@hooks';
 import type { IconType, RootStackScreenProps } from '@shared/types';
@@ -31,10 +31,8 @@ const CreateSpaceScreen = ({ navigation }: Props) => {
   const isGroup = selectedType === SpaceType.GROUP;
 
   return (
-    <RootLayout style={styles.root}>
+    <RootLayout style={styles.root} header={{ title: 'Create a space', onBack: () => navigation.goBack() }}>
       <View style={styles.sectionsContainer}>
-        <SectionTitle title="Create a space" onBackButtonPress={() => navigation.goBack()} />
-
         <View style={styles.section}>
           <Text style={styles.label}>Space type</Text>
 

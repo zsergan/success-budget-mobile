@@ -3,7 +3,7 @@ import type { TextInput } from 'react-native';
 import { Text, View } from 'react-native';
 import { Controller } from 'react-hook-form';
 
-import { Banner, Button, RootLayout, SectionTitle, TextLink } from '@components';
+import { Banner, Button, RootLayout, TextLink } from '@components';
 import CodeInput from '@components/CodeInput/CodeInput';
 import { readClipboardCode, toCode } from '@components/CodeInput/code';
 import { useThemedStyles } from '@hooks';
@@ -98,10 +98,8 @@ const AcceptInviteScreen = ({ navigation }: Props) => {
   const isLinkEnded = problem?.kind === 'unavailable' || problem?.kind === 'alreadyMember';
 
   return (
-    <RootLayout style={styles.root}>
+    <RootLayout style={styles.root} header={{ title: 'Join a space', onBack: leave }}>
       <View style={styles.sectionsContainer}>
-        <SectionTitle title="Join a space" onBackButtonPress={leave} />
-
         {isLinkShown ? (
           <>
             <Text style={styles.description}>

@@ -128,14 +128,26 @@ const TransactionEditorScreen = ({ navigation, route }: Props) => {
     if (settleDateDismiss() && getOwnFlow()?.view.name === 'date') dispatch(panelClosed());
   };
 
+  const isEdit = !!shown?.saved;
+
   return (
-    <ScreenFrame edges={EDGES}>
+    <ScreenFrame
+      edges={EDGES}
+      header={
+        shown?.draft
+          ? {
+              title: isEdit ? 'Edit transaction' : 'New transaction',
+              onBack: shown.isSaving ? undefined : back,
+              backLabel: isEdit ? 'Back to details' : 'Back',
+            }
+          : undefined
+      }
+    >
       <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {shown?.draft && (
           <TransactionEditor
             flow={{ ...shown, draft: shown.draft }}
             onSave={save}
-            onBack={back}
             onOpenCategories={openCategories}
             onOpenDate={openDate}
             onCreateCategory={category.open}

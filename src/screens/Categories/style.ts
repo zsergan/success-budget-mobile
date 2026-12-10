@@ -2,40 +2,13 @@ import { StyleSheet } from 'react-native';
 
 import type { Layout } from '@shared/layout';
 import type { ColorTheme } from '@shared/theme';
-import { scaleFont, scaleSpace, screenPadding, textRole } from '@shared/layout';
+import { cappedSize, scaleFont, scaleSpace, screenPadding } from '@shared/layout';
 import theme from '@shared/theme';
 
 const createStyles = ({ colors, elevation }: ColorTheme, layout: Layout) =>
   StyleSheet.create({
     root: {
       flex: 1,
-    },
-    header: {
-      paddingTop: scaleSpace(theme.spacing.md, layout),
-      paddingHorizontal: screenPadding(layout),
-      paddingBottom: scaleSpace(theme.spacing.sm, layout),
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-    },
-    headerLeft: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      columnGap: scaleSpace(theme.spacing.sm, layout) + 2,
-    },
-    backButton: {
-      width: 34,
-      height: 34,
-      borderRadius: 12,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: colors.track,
-    },
-    title: {
-      fontFamily: theme.fonts.semiBold,
-      ...textRole('titleMd', layout),
-      letterSpacing: theme.letterSpacing.titleMd,
-      color: colors.text,
     },
     sortChip: {
       minHeight: 32,
@@ -49,15 +22,17 @@ const createStyles = ({ colors, elevation }: ColorTheme, layout: Layout) =>
     sortChipActive: {
       backgroundColor: colors.accent,
     },
+    // The pushed header's trailing item keeps its size; only the title grows with the text size.
     sortChipText: {
       fontFamily: theme.fonts.semiBold,
-      fontSize: scaleFont(theme.fontSizes.micro, layout),
+      fontSize: cappedSize(scaleFont(theme.fontSizes.micro, layout), 1, layout),
       color: colors.text,
     },
     sortChipTextActive: {
       color: colors.onAccent,
     },
     searchRow: {
+      marginTop: scaleSpace(theme.spacing.sm, layout),
       marginHorizontal: scaleSpace(theme.spacing.xl, layout),
       marginBottom: scaleSpace(theme.spacing.sm, layout),
       minHeight: 44,
