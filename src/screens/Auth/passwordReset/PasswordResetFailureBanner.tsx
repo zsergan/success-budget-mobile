@@ -7,8 +7,6 @@ interface Props {
   failure: PasswordResetFailure;
   // What the screen keeps for another try.
   kept: 'email' | 'code' | 'password';
-  isRetrying?: boolean;
-  onRetry?: () => void;
 }
 
 const KEPT_TEXT = {
@@ -67,33 +65,26 @@ const CodeUnusableBanner = ({ reason }: { reason?: 'expired' | 'attempts' }) => 
 };
 
 // The code screen shows a wrong code on the field itself; every other recovery failure leads the form.
-const PasswordResetFailureBanner = ({ failure, kept, isRetrying, onRetry }: Props) => {
+// A request that certainly failed has no Retry of its own: the screen's button sends it again.
+const PasswordResetFailureBanner = ({ failure, kept }: Props) => {
   switch (failure.kind) {
     case 'connection':
       return (
         <Banner
           variant="card"
-          tone="warn"
+          tone="danger"
           icon="offline"
           title="Couldn’t reach the server"
           text={`${KEPT_TEXT[kept]} Check your connection and try again.`}
-          actionLabel={onRetry && 'Retry'}
-          actionIcon="refresh"
-          isBusy={isRetrying}
-          onAction={onRetry}
         />
       );
     case 'server':
       return (
         <Banner
           variant="card"
-          tone="warn"
+          tone="danger"
           title="Recovery is temporarily unavailable"
           text={`The problem is on our side. ${KEPT_TEXT[kept]} Try again in a few minutes.`}
-          actionLabel={onRetry && 'Try again'}
-          actionIcon="refresh"
-          isBusy={isRetrying}
-          onAction={onRetry}
         />
       );
     case 'rateLimited':

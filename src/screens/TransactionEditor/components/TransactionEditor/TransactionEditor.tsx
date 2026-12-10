@@ -276,8 +276,6 @@ const TransactionEditor = ({
             tone="danger"
             title="Not saved"
             text="It couldn’t be stored on this device first, so nothing was sent."
-            actionLabel="Try again"
-            onAction={onSave}
           />
         ) : flow.notice === 'saveBlocked' ? (
           <Banner
@@ -390,7 +388,12 @@ const TransactionEditor = ({
             />
 
             {isEdit && (
-              <DeleteButton isOutlined isDeleting={isDeleting} disabled={isSaving || hasConflict} onPress={onDelete} />
+              <DeleteButton
+                isOutlined
+                isDeleting={isDeleting}
+                disabled={isSaving || hasConflict}
+                onPress={flow.notice === 'deleteFailed' ? onRetryDelete : onDelete}
+              />
             )}
           </FieldRevealProvider>
 

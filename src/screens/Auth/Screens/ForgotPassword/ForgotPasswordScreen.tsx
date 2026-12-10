@@ -51,7 +51,7 @@ const ForgotPasswordScreen = ({ navigation, route }: Props) => {
     >
       {failure && (
         <View style={styles.failure}>
-          <PasswordResetFailureBanner failure={failure} kept="email" isRetrying={isSubmitting} onRetry={onSubmit} />
+          <PasswordResetFailureBanner failure={failure} kept="email" />
         </View>
       )}
 

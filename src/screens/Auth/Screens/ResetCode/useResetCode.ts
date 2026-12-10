@@ -175,7 +175,6 @@ const useResetCode = ({ navigation, route }: UseResetCodeProps) => {
     resend,
     isJustSent,
     failure: failure?.failure ?? null,
-    retry: failure?.action === 'resend' ? resend : verify,
   };
 };
 

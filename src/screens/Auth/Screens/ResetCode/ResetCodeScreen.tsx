@@ -47,7 +47,6 @@ const ResetCodeScreen = ({ navigation, route }: Props) => {
     resend,
     isJustSent,
     failure,
-    retry,
   } = useResetCode({ navigation, route });
   const { isKeyboardUp, isCompact } = useKeyboardLayout();
 
@@ -125,12 +124,7 @@ const ResetCodeScreen = ({ navigation, route }: Props) => {
     >
       {shownFailure && (
         <View style={styles.failure}>
-          <PasswordResetFailureBanner
-            failure={shownFailure}
-            kept="code"
-            isRetrying={isVerifying || isResending}
-            onRetry={retry}
-          />
+          <PasswordResetFailureBanner failure={shownFailure} kept="code" />
         </View>
       )}
 

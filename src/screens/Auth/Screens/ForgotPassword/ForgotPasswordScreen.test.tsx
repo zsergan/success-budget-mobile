@@ -106,7 +106,7 @@ it('locks the form while sending and sends once however often Send code is press
   expect(header('Check your email')).toBeTruthy();
 });
 
-it('keeps the address after a lost request, and Retry sends the same one', async () => {
+it('keeps the address after a lost request, and Send code sends the same one', async () => {
   answer({ request: [lost, REQUESTED] });
 
   await openForgotPassword();
@@ -114,8 +114,9 @@ it('keeps the address after a lost request, and Retry sends the same one', async
 
   expect(screen.getByText('Couldn’t reach the server')).toBeTruthy();
   expect(screen.getByLabelText('Account email').props.value).toBe('anna@kovalenko.co');
+  expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
 
-  await press('Retry');
+  await press('Send code');
 
   expect(sentTo('request')).toEqual([{ email: 'anna@kovalenko.co' }, { email: 'anna@kovalenko.co' }]);
   expect(header('Check your email')).toBeTruthy();

@@ -5,8 +5,6 @@ import type { SignInFailure } from '@screens/Auth/Screens/SignIn/signInFailure';
 
 interface Props {
   failure: SignInFailure;
-  isRetrying: boolean;
-  onRetry: () => void;
 }
 
 const secondsUntil = (time: number, now: number) => Math.max(0, Math.ceil((time - now) / 1000));
@@ -40,7 +38,8 @@ const RateLimitedBanner = ({ retryAt }: { retryAt?: number }) => {
   );
 };
 
-const SignInFailureBanner = ({ failure, isRetrying, onRetry }: Props) => {
+// A request that certainly failed has no Retry of its own: Sign In sends it again.
+const SignInFailureBanner = ({ failure }: Props) => {
   switch (failure.kind) {
     case 'credentials':
       return (
@@ -55,27 +54,19 @@ const SignInFailureBanner = ({ failure, isRetrying, onRetry }: Props) => {
       return (
         <Banner
           variant="card"
-          tone="warn"
+          tone="danger"
           icon="offline"
           title="Couldn’t reach the server"
           text="The server didn’t answer, so nothing was checked. Everything you typed is kept; check your connection."
-          actionLabel="Retry"
-          actionIcon="refresh"
-          isBusy={isRetrying}
-          onAction={onRetry}
         />
       );
     case 'server':
       return (
         <Banner
           variant="card"
-          tone="warn"
+          tone="danger"
           title="Something went wrong on our side"
           text="The server couldn’t sign you in just now. Everything you typed is kept; try again in a moment."
-          actionLabel="Retry"
-          actionIcon="refresh"
-          isBusy={isRetrying}
-          onAction={onRetry}
         />
       );
     case 'rateLimited':

@@ -292,14 +292,13 @@ describe('a code the server refuses', () => {
 
 describe('a request that fails', () => {
   it.each([
-    ['the network', { code: 'ERR_NETWORK', message: 'Network Error' }, 'Couldn’t reach the server', 'Retry'],
+    ['the network', { code: 'ERR_NETWORK', message: 'Network Error' }, 'Couldn’t reach the server'],
     [
       'the service',
       rejection(503, 'SERVICE_UNAVAILABLE', 'Service Unavailable'),
       'Verification is temporarily unavailable',
-      'Try again',
     ],
-  ])('keeps the code after a failure of %s and sends it again on retry', async (_name, answer, title, retry) => {
+  ])('keeps the code after a failure of %s and sends it again from Verify email', async (_name, answer, title) => {
     mockedVerifyEmail.mockRejectedValueOnce(answer).mockReturnValue(new Promise(() => {}));
     await renderVerifyEmail();
 
@@ -309,7 +308,9 @@ describe('a request that fails', () => {
     expect(codeField().props.value).toBe('042917');
     expect(isDisabled('Verify email')).toBe(false);
 
-    await press(retry);
+    expect(screen.queryByRole('button', { name: /^(Retry|Try again)$/ })).toBeNull();
+
+    await press('Verify email');
 
     expect(mockedVerifyEmail).toHaveBeenCalledTimes(2);
     expect(mockedVerifyEmail).toHaveBeenLastCalledWith({ email: 'anna@kovalenko.co', code: '042917' });

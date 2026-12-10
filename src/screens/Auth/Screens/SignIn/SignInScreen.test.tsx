@@ -1,4 +1,5 @@
 import { Provider } from 'react-redux';
+import { StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
@@ -6,6 +7,7 @@ import { login } from '@api/auth.api';
 import { toastCount, withToasts } from '@components/Toast/testing';
 import { createAppStore } from '@redux/Store';
 import { ScreenNames } from '@shared/enums';
+import { colorThemes } from '@shared/theme';
 import type { RootStackParamList, RootStackScreenProps } from '@shared/types';
 import SignInScreen from './SignInScreen';
 
@@ -185,7 +187,7 @@ describe('a failed sign-in', () => {
     expect(screen.getByText('Couldn’t reach the server')).toBeTruthy();
   });
 
-  it('keeps what was typed when the server is unreachable, and Retry sends the form as it is now', async () => {
+  it('keeps what was typed when the server is unreachable, and Sign In sends the form as it is now', async () => {
     rejectWithoutAnswer();
     renderSignIn();
 
@@ -195,9 +197,14 @@ describe('a failed sign-in', () => {
     expect(screen.queryByText('No account matches this email and password.')).toBeNull();
     expect(screen.getByLabelText('Email').props.value).toBe('anna@kovalenko.co');
 
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+    expect(
+      StyleSheet.flatten(screen.UNSAFE_getByProps({ accessibilityRole: 'alert' }).props.style).backgroundColor,
+    ).toBe(colorThemes.light.colors.dangerSoft);
+
     mockedLogin.mockClear();
     await act(async () => fireEvent.changeText(screen.getByLabelText('Email'), 'anna@kovalenko.com'));
-    await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Retry' })));
+    await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Sign In' })));
 
     expect(mockedLogin).toHaveBeenCalledWith({ email: 'anna@kovalenko.com', password: 'secret1' });
     expect(toastCount()).toBe(0);

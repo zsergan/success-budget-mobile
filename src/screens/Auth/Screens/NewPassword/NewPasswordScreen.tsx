@@ -77,12 +77,7 @@ const NewPasswordScreen = ({ navigation }: Props) => {
               onAction={onSubmit}
             />
           ) : (
-            <PasswordResetFailureBanner
-              failure={failure}
-              kept="password"
-              isRetrying={isSubmitting}
-              onRetry={onSubmit}
-            />
+            <PasswordResetFailureBanner failure={failure} kept="password" />
           )}
         </View>
       )}

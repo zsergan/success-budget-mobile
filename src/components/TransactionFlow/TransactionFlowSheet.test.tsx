@@ -1139,6 +1139,31 @@ describe('TransactionFlowSheet', () => {
     ]);
   });
 
+  it('says a refused undo above the actions, and runs it again from Undo', async () => {
+    const { open, flow } = renderFlow();
+
+    open();
+    await settle();
+    fillExpense();
+    fireEvent.press(screen.getByText('Save expense'));
+    await act(async () => answerWrite({ data: createTransactionResponseDto() }));
+
+    fireEvent.press(screen.getByText('Undo'));
+    await act(async () => failWrite(refusal(400, 'TRANSACTION_IS_SYSTEM')));
+    await settle();
+
+    expect(screen.getByText('Couldn’t undo. The transaction is still saved.')).toBeTruthy();
+    expect(screen.queryByText('Try again')).toBeNull();
+    expect(flow()?.view.name).toBe('created');
+
+    fireEvent.press(screen.getByText('Undo'));
+    await act(async () => answerWrite({ data: true }));
+    await settle();
+
+    expect(mockedRequest.mock.calls.filter(([{ method }]) => method === 'DELETE')).toHaveLength(2);
+    expect(flow()).toBeNull();
+  });
+
   it('offers the latest version when the created record changed before Undo', async () => {
     const { open, flow } = renderFlow();
 
@@ -1997,6 +2022,58 @@ describe('TransactionFlowSheet', () => {
     expect(new Set(deleteKeys).size).toBe(1);
     expect(flow()).toBeNull();
     expect(mockToasts.shown).toHaveLength(1);
+  });
+
+  it('says a refused delete above the actions, and runs it again from Delete transaction without asking', async () => {
+    const { openDetails, flow } = renderFlow();
+
+    openDetails();
+    await settle();
+    pressFlowDelete();
+    answer('Delete transaction');
+    await act(async () => failWrite(refusal(400, 'TRANSACTION_IS_SYSTEM')));
+    await settle();
+
+    expect(flow()).toMatchObject({ view: { name: 'details' }, isSaving: false, notice: 'deleteFailed' });
+    expect(screen.getByText('Couldn’t delete. The transaction is still saved.')).toBeTruthy();
+    expect(screen.queryByText('Try again')).toBeNull();
+    expect(screen.queryByText('Retry')).toBeNull();
+    expect(mockToasts.shown).toEqual([]);
+
+    pressFlowDelete();
+    expect(screen.queryByText('Delete transaction?')).toBeNull();
+    await act(async () => answerWrite({ data: true }));
+    await settle();
+
+    expect(mockedRequest.mock.calls.filter(([{ method }]) => method === 'DELETE')).toHaveLength(2);
+    expect(flow()).toBeNull();
+  });
+
+  it('says a refused delete in the editor above its actions, and runs it again from Delete transaction', async () => {
+    const { openDetails, flow } = renderFlow();
+
+    openDetails();
+    await settle();
+    fireEvent.press(screen.getByText('Edit'));
+    await settle();
+    expect(screen.getByText('Edit transaction')).toBeTruthy();
+
+    pressFlowDelete();
+    answer('Delete transaction');
+    await act(async () => failWrite(refusal(400, 'TRANSACTION_IS_SYSTEM')));
+    await settle();
+
+    expect(flow()).toMatchObject({ view: { name: 'edit' }, notice: 'deleteFailed' });
+    expect(screen.getByText('Couldn’t delete. The transaction is still saved.')).toBeTruthy();
+    expect(screen.queryByText('Try again')).toBeNull();
+
+    pressFlowDelete();
+    expect(asked()).toEqual([]);
+    await act(async () => answerWrite({ data: true }));
+    await settle();
+
+    expect(mockedRequest.mock.calls.filter(([{ method }]) => method === 'DELETE')).toHaveLength(2);
+    expect(flow()).toBeNull();
   });
 
   it('asks to load the latest version when a delete finds the record changed', async () => {

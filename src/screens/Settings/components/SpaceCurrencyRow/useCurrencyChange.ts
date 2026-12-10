@@ -95,7 +95,7 @@ const useCurrencyChange = (space: Space) => {
       text: `Couldn’t change the currency. The server declined the change, so the space still uses ${space.currency.code}.`,
     },
     notSent: {
-      tone: 'warn',
+      tone: 'danger',
       text: 'Couldn’t reach the server. The request couldn’t be sent. Check your connection and try again.',
     },
     unknown: {

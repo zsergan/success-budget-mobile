@@ -34,5 +34,7 @@ export const deleteFailureText = (notice: 'deleteFailed' | 'deleteUncertain', ac
     : `Couldn’t ${verb}. The transaction is still saved.`;
 };
 
+// A known failure has no action of its own: the button that started the delete or undo runs it again. An unconfirmed
+// one is checked, never repeated blindly.
 export const deleteFailureAction = (notice: 'deleteFailed' | 'deleteUncertain') =>
-  notice === 'deleteUncertain' ? 'Check status' : 'Try again';
+  notice === 'deleteUncertain' ? 'Check status' : undefined;
