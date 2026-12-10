@@ -1,8 +1,9 @@
 import { useMemo, useRef, useState } from 'react';
-import { Keyboard, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Keyboard, ScrollView, Text, View } from 'react-native';
 
 import Icon from '@components/Icon/Icon';
 import { FieldRevealProvider, useFieldRevealScroll } from '@components/RootLayout/FieldReveal';
+import { useScreenTopInset } from '@components/ScreenFrame/ScreenFrame';
 import useKeyboardHeight from '@hooks/useKeyboardHeight';
 import useTheme from '@hooks/useTheme';
 import useThemedStyles from '@hooks/useThemedStyles';
@@ -44,7 +45,6 @@ import createStyles from './style';
 interface Props {
   flow: TransactionFlow & { draft: TransactionDraft };
   onSave: () => void;
-  onBack: () => void;
   onOpenCategories: () => void;
   onOpenDate: () => void;
   onCreateCategory: () => void;
@@ -55,7 +55,6 @@ interface Props {
 const TransactionEditor = ({
   flow,
   onSave,
-  onBack,
   onOpenCategories,
   onOpenDate,
   onCreateCategory,
@@ -70,7 +69,7 @@ const TransactionEditor = ({
   const [isAmountFocused, setAmountFocused] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
   const fieldReveal = useFieldRevealScroll(scrollRef);
-  const [isScrolled, setScrolled] = useState(false);
+  const topInset = useScreenTopInset();
   const [isLoadingLatest, setLoadingLatest] = useState(false);
   const [hasLatestFailed, setLatestFailed] = useState(false);
   // The category a type change cleared, named until another is picked in the same draft.
@@ -313,36 +312,15 @@ const TransactionEditor = ({
 
   return (
     <View style={styles.root}>
-      <View style={[styles.header, isScrolled && styles.headerScrolled]}>
-        <TouchableOpacity
-          style={[styles.headerButton, isSaving && styles.headerButtonLocked]}
-          onPress={onBack}
-          disabled={isSaving}
-          activeOpacity={0.6}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={isEdit ? 'Back to details' : 'Back'}
-        >
-          <Icon name="back" size={16} color={colors.text} strokeWidth={2} />
-        </TouchableOpacity>
-
-        <Text style={styles.headerTitle} numberOfLines={1} accessibilityRole="header">
-          {isEdit ? 'Edit transaction' : 'New transaction'}
-        </Text>
-      </View>
-
       <View style={[styles.fields, isSaving && styles.fieldsLocked]} pointerEvents={isSaving ? 'none' : 'auto'}>
         <ScrollView
           ref={scrollRef}
           style={styles.body}
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[styles.content, { paddingTop: topInset + styles.content.paddingTop }]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           scrollEventThrottle={16}
-          onScroll={(event) => {
-            fieldReveal.onScroll(event);
-            setScrolled(event.nativeEvent.contentOffset.y > 0);
-          }}
+          onScroll={fieldReveal.onScroll}
           onLayout={fieldReveal.onLayout}
         >
           <FieldRevealProvider value={fieldReveal.value}>

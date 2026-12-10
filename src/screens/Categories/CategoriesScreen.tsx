@@ -1,9 +1,15 @@
 import { useRef } from 'react';
 import { ActivityIndicator, FlatList, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import DraggableFlatList from 'react-native-draggable-flatlist';
 
-import { BottomSheetModal as BottomModal, CategoryEditorSheet, EmptyState, Icon } from '@components';
+import {
+  BottomSheetModal as BottomModal,
+  CategoryEditorSheet,
+  EmptyState,
+  Icon,
+  ScreenFrame,
+  useScreenTopInset,
+} from '@components';
 import { useConfirmAction, useScreenRefresh, useSpaceRefresh, useTheme, useThemedStyles } from '@hooks';
 import type { CategoryModel } from '@api/models';
 import type { RootStackScreenProps } from '@shared/types';
@@ -22,6 +28,9 @@ interface Props extends RootStackScreenProps<ScreenNames.CATEGORIES_SCREEN> {}
 
 const ARCHIVE_FOOTNOTE =
   'Restoring puts a category back into the picker. It does not re-join limits automatically — add it to a limit again if you want it counted.';
+
+// The fixed controls start below the pinned header, which ScreenFrame draws over them.
+const HeaderClearance = () => <View style={{ height: useScreenTopInset() }} />;
 
 const CategoriesScreen = ({ navigation }: Props) => {
   const { scheme, colorTheme } = useTheme();
@@ -74,6 +83,25 @@ const CategoriesScreen = ({ navigation }: Props) => {
     ] as const
   ).map((option) => ({ ...option, value: option.value as CategorySegment }));
 
+  const sortChip = segment !== 'archived' && (
+    <TouchableOpacity
+      style={[styles.sortChip, isManual && styles.sortChipActive]}
+      onPress={toggleSortMode}
+      activeOpacity={0.7}
+    >
+      <Icon
+        name={isManual ? 'list' : 'chart'}
+        size={13}
+        color={isManual ? colors.onAccent : colors.text}
+        strokeWidth={2.1}
+      />
+
+      <Text style={[styles.sortChipText, isManual && styles.sortChipTextActive]}>
+        {isManual ? 'Manual order' : 'Most used'}
+      </Text>
+    </TouchableOpacity>
+  );
+
   return (
     <>
       <BottomModal ref={editorRef} fitContent>
@@ -87,35 +115,11 @@ const CategoriesScreen = ({ navigation }: Props) => {
 
       <DeleteCategoryDialog deletion={categoryDeletion} />
 
-      <SafeAreaView style={styles.root}>
-        <View style={styles.header}>
-          <View style={styles.headerLeft}>
-            <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()} activeOpacity={0.7}>
-              <Icon name="back" size={16} color={colors.text} strokeWidth={2} />
-            </TouchableOpacity>
-
-            <Text style={styles.title}>Categories</Text>
-          </View>
-
-          {segment !== 'archived' && (
-            <TouchableOpacity
-              style={[styles.sortChip, isManual && styles.sortChipActive]}
-              onPress={toggleSortMode}
-              activeOpacity={0.7}
-            >
-              <Icon
-                name={isManual ? 'list' : 'chart'}
-                size={13}
-                color={isManual ? colors.onAccent : colors.text}
-                strokeWidth={2.1}
-              />
-
-              <Text style={[styles.sortChipText, isManual && styles.sortChipTextActive]}>
-                {isManual ? 'Manual order' : 'Most used'}
-              </Text>
-            </TouchableOpacity>
-          )}
-        </View>
+      <ScreenFrame
+        style={styles.root}
+        header={{ title: 'Categories', onBack: () => navigation.goBack(), trailing: sortChip }}
+      >
+        <HeaderClearance />
 
         <View style={[styles.searchRow, isSearching && styles.searchRowActive]}>
           <Icon name="search" size={16} color={isSearching ? colors.text : colors.muted} strokeWidth={2} />
@@ -195,7 +199,7 @@ const CategoriesScreen = ({ navigation }: Props) => {
             }
           />
         )}
-      </SafeAreaView>
+      </ScreenFrame>
 
       {segment !== 'archived' && (
         <View style={styles.fabRoot}>
