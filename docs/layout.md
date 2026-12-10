@@ -71,6 +71,19 @@ lineHeight, border)` gives the same box at the default size and lets it grow
   clearance is a spacer in the list header rather than the container's
   padding. Text in the pinned header stops at the headings' 1.6× cap so it
   never covers the content; tab labels at 1.5×.
+- **A pushed screen has one header.** Every signed-in screen pushed over a
+  tab (Account settings, Change password, Delete account, Members, Create a
+  space, Join a space, New/Edit transaction, the category list, Categories)
+  passes `header` to `ScreenFrame` or `RootLayout` (`isPushed` to
+  `FormLayout`): `PushedHeader` draws Back (a 34 pt tile with a 44 × 44
+  target) and a title-sm title, pinned over the status bar with the glass
+  header's material, and at most one trailing item. Its measured height is
+  `useScreenTopInset()`, so `FrameScrollView` starts the content below it and
+  scrolls it under it; other content reads the inset itself. With larger
+  text only the title grows (1.6× cap) and wraps to two lines; Back and the
+  trailing item keep their size, and the keyboard never moves the header.
+  Signed-out forms keep `FormLayout`'s large title, full-screen states their
+  own layout and sheets their own title.
 - **Everything scrolls.** A screen's content sits in a scroll view
   (`RootLayout`, `AuthFormLayout`) so it stays reachable on an SE at AX3.
 
