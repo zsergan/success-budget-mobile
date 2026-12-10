@@ -4,16 +4,16 @@ import { View } from 'react-native';
 import { CommonActions } from '@react-navigation/native';
 
 import {
-  Banner,
   ConfirmationSheet,
   PendingWritesBanner,
+  RefreshBanner,
   ScreenFrame,
   useScreenTopInset,
   useTransactionDelete,
   useTransactionFlow,
 } from '@components';
 import { CONTENT_GAP } from '@components/GlassHeader/style';
-import { useConfirmation, useSpaceRefresh, useThemedStyles } from '@hooks';
+import { useConfirmation, useRefreshFailure, useSpaceRefresh, useThemedStyles } from '@hooks';
 import { useAppSelector } from '@redux/hooks';
 import { selectCurrentSpaceId } from '@redux/state/space/selectors';
 import { TransactionType } from '@shared/enums';
@@ -61,6 +61,7 @@ const StatsTransactions = ({ filter, onBack }: Props) => {
 
   const data = useTransactionsData({ filter, getVisibleIds });
   const { viewState, income, expense, currencyCode, refreshFailed, retry } = data;
+  const refreshFailure = useRefreshFailure({ failed: refreshFailed, isUpdating: data.isReloading, retry });
 
   return (
     <>
@@ -87,14 +88,9 @@ const StatsTransactions = ({ filter, onBack }: Props) => {
 
               <PendingWritesBanner style={styles.banner} />
 
-              {refreshFailed && (
+              {refreshFailure.isShown && (
                 <View style={styles.banner}>
-                  <Banner
-                    tone="danger"
-                    text="Couldn’t update the list. It shows what was loaded before."
-                    actionLabel="Retry"
-                    onAction={retry}
-                  />
+                  <RefreshBanner isRetrying={refreshFailure.isRetrying} onRetry={refreshFailure.retry} />
                 </View>
               )}
             </>

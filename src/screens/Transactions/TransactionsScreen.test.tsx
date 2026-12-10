@@ -18,7 +18,8 @@ import { ScreenNames, TransactionType } from '@shared/enums';
 import { colorThemes } from '@shared/theme';
 import type { MainTabParamList } from '@shared/types';
 import { hexToRgba } from '@shared/utils';
-import { Fab } from '@components';
+import { Fab, RefreshBanner } from '@components';
+import { REFRESH_FAILED_TEXT } from '@components/RefreshBanner/RefreshBanner';
 import TransactionsScreen from './TransactionsScreen';
 import { MeasuredCell } from './components/TransactionsList/useListGeometry';
 
@@ -505,7 +506,7 @@ describe('TransactionsScreen', () => {
     expect(listRequests().at(-1)?.params).not.toMatchObject({ from_date: '2026-01-01' });
   });
 
-  it('says a refresh failed while it keeps the rows it had, and retries it', async () => {
+  it('says a refresh failed in the neutral banner while it keeps the rows it had, and keeps it busy through Retry', async () => {
     let failList = false;
     mockedRequest.mockImplementation(({ url }: RequestConfig) => {
       if (url !== FEED) return Promise.resolve({ data: null });
@@ -524,12 +525,14 @@ describe('TransactionsScreen', () => {
     });
     await settle();
     expect(screen.getByText('Taxi')).toBeTruthy();
-    expect(screen.getByText('Couldn’t update the list. It shows what was loaded before.')).toBeTruthy();
+    expect(screen.getByText(REFRESH_FAILED_TEXT)).toBeTruthy();
+    expect(screen.UNSAFE_getByType(RefreshBanner)).toBeTruthy();
 
     failList = false;
-    fireEvent.press(screen.getByText('Retry'));
+    fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
+    expect(screen.getByRole('button', { name: 'Retry' }).props.accessibilityState).toMatchObject({ busy: true });
     await settle();
-    expect(screen.queryByText('Couldn’t update the list. It shows what was loaded before.')).toBeNull();
+    expect(screen.queryByText(REFRESH_FAILED_TEXT)).toBeNull();
   });
 
   it('shows each day with the server total and loads older rows at the end of the list', async () => {

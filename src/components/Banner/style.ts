@@ -9,42 +9,55 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
   StyleSheet.create({
     root: {
       flexDirection: 'row',
+      alignItems: 'flex-start',
+      columnGap: scaleSpace(10, layout),
+      borderRadius: 16,
+      paddingVertical: scaleSpace(theme.spacing.md, layout),
+      paddingHorizontal: scaleSpace(14, layout),
+    },
+    // The action's 44-pt target reaches the edges, so the text keeps its own padding.
+    rootWithAction: {
       alignItems: 'center',
-      columnGap: scaleSpace(theme.spacing.sm, layout),
-      borderRadius: theme.radius.md,
-      paddingVertical: scaleSpace(theme.spacing.sm, layout) + 2,
-      paddingHorizontal: scaleSpace(theme.spacing.md, layout),
+      paddingVertical: scaleSpace(6, layout),
+      paddingRight: scaleSpace(6, layout),
+    },
+    iconTop: {
+      marginTop: (scaleFont(theme.lineHeights.bodySm, layout) - 16) / 2,
     },
     textColumn: {
       flex: 1,
       rowGap: 2,
     },
+    textColumnWithAction: {
+      paddingVertical: scaleSpace(6, layout),
+    },
     title: {
-      fontFamily: theme.fonts.semiBold,
+      fontFamily: theme.fonts.bold,
       fontSize: scaleFont(theme.fontSizes.bodySm, layout),
       lineHeight: scaleFont(theme.lineHeights.bodySm, layout),
       color: colors.text,
     },
     text: {
-      fontFamily: theme.fonts.medium,
-      fontSize: scaleFont(theme.fontSizes.caption, layout),
-      lineHeight: scaleFont(theme.lineHeights.caption, layout),
+      fontFamily: theme.fonts.semiBold,
+      fontSize: scaleFont(theme.fontSizes.bodySm, layout),
+      lineHeight: scaleFont(theme.lineHeights.bodySm, layout),
       color: colors.text,
     },
     action: {
       minWidth: 44,
+      minHeight: 44,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
       columnGap: scaleSpace(4, layout),
+      paddingHorizontal: scaleSpace(theme.spacing.sm, layout),
     },
-    // SemiBold under-measures its width in a content-sized label (see cde3346).
+    // Bold under-measures its width in a content-sized label (see cde3346).
     actionText: {
       paddingRight: 2,
-      fontFamily: theme.fonts.semiBold,
+      fontFamily: theme.fonts.bold,
       fontSize: scaleFont(theme.fontSizes.bodySm, layout),
-      color: colors.text,
-      textDecorationLine: 'underline',
+      lineHeight: scaleFont(theme.lineHeights.bodySm, layout),
     },
     card: {
       flexDirection: 'row',

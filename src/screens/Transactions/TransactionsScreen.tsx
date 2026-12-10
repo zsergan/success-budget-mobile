@@ -7,6 +7,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import {
   Banner,
   PendingWritesBanner,
+  RefreshBanner,
   BottomSheetModal as BottomModal,
   ConfirmationSheet,
   Fab,
@@ -17,7 +18,7 @@ import {
   useTransactionDelete,
   useTransactionFlow,
 } from '@components';
-import { usePeriod, useConfirmation, useSpaceRefresh, useThemedStyles } from '@hooks';
+import { usePeriod, useConfirmation, useRefreshFailure, useSpaceRefresh, useThemedStyles } from '@hooks';
 import type { AssignmentKey } from '@api/models';
 import { useAppSelector, useSpaceArg } from '@redux/hooks';
 import { selectProfileId } from '@redux/state/profile/selectors';
@@ -183,6 +184,7 @@ const TransactionsScreen = () => {
     missedAroundId,
     isMemberFilterRefused,
   } = data;
+  const refreshFailure = useRefreshFailure({ failed: refreshFailed, isUpdating: data.isReloading, retry });
 
   // Someone the space no longer knows: the filter goes, and its choices are read again.
   if (isMemberFilterRefused && filters.assignment) {
@@ -344,14 +346,9 @@ const TransactionsScreen = () => {
                   </View>
                 )}
 
-                {refreshFailed && (
+                {refreshFailure.isShown && (
                   <View style={styles.banner}>
-                    <Banner
-                      tone="danger"
-                      text="Couldn’t update the list. It shows what was loaded before."
-                      actionLabel="Retry"
-                      onAction={retry}
-                    />
+                    <RefreshBanner isRetrying={refreshFailure.isRetrying} onRetry={refreshFailure.retry} />
                   </View>
                 )}
               </>

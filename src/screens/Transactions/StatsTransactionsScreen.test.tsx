@@ -6,7 +6,9 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 
-import { Fab } from '@components';
+import { Fab, RefreshBanner } from '@components';
+import { REFRESH_FAILED_TEXT } from '@components/RefreshBanner/RefreshBanner';
+import { baseApi, spaceTags } from '@redux/api/baseApi';
 import { createAppStore } from '@redux/Store';
 import { withProfile } from '@redux/state/profile/fixtures';
 import { activateSpace } from '@redux/state/space/thunks';
@@ -236,6 +238,27 @@ describe('StatsTransactionsScreen', () => {
     const [first, second] = feedRequests().map(({ params }) => params);
     expect(second).toEqual(first);
     expect(screen.getAllByText('Freelance')).toHaveLength(3);
+  });
+
+  it('says a refresh failed in the neutral banner while it keeps the rows, and retries it', async () => {
+    const store = renderScreen();
+    await settle();
+    expect(screen.getAllByText('Freelance').length).toBeGreaterThan(0);
+
+    mockedRequest.mockImplementationOnce(() =>
+      Promise.reject({ response: { status: 500, data: { statusCode: 500, message: 'boom' } } }),
+    );
+    act(() => {
+      store.dispatch(baseApi.util.invalidateTags(spaceTags(1, 'Transactions')));
+    });
+    await settle();
+    expect(screen.getAllByText('Freelance').length).toBeGreaterThan(0);
+    expect(screen.getByText(REFRESH_FAILED_TEXT)).toBeTruthy();
+    expect(screen.UNSAFE_getByType(RefreshBanner)).toBeTruthy();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
+    await settle();
+    expect(screen.queryByText(REFRESH_FAILED_TEXT)).toBeNull();
   });
 
   it('opens the details of a listed transaction', async () => {

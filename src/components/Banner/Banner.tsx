@@ -5,7 +5,6 @@ import useTheme from '@hooks/useTheme';
 import useThemedStyles from '@hooks/useThemedStyles';
 import type { ThemeColors } from '@shared/theme';
 import type { IconType } from '@shared/types';
-import { hexToRgba } from '@shared/utils';
 
 import createStyles from './style';
 
@@ -39,8 +38,15 @@ const cardTone = (tone: Tone, colors: ThemeColors) =>
     neutral: { background: colors.track, border: colors.hairline, accent: colors.text, text: colors.muted },
   })[tone];
 
-const inlineColor = (tone: Tone, colors: ThemeColors) =>
-  ({ warn: colors.warn, danger: colors.danger, success: colors.ok, neutral: colors.text })[tone];
+// The inline block of Overlays and Feedback → 4: a tinted surface, the sign in the tone's text colour, the message in the
+// body text colour and a text action.
+const inlineTone = (tone: Tone, colors: ThemeColors) =>
+  ({
+    danger: { background: colors.dangerSoft, accent: colors.dangerText },
+    warn: { background: colors.warnSoft, accent: colors.warnText },
+    success: { background: colors.okSoft, accent: colors.okText },
+    neutral: { background: colors.track, accent: colors.text },
+  })[tone];
 
 const DEFAULT_ICONS: Record<Tone, IconType> = { warn: 'alert', danger: 'alert', success: 'check', neutral: 'info' };
 
@@ -68,7 +74,7 @@ const CardBanner = ({
       </View>
 
       <View style={styles.cardTextColumn}>
-        {title && <Text style={[styles.cardTitle, { color: palette.accent }]}>{title}</Text>}
+        {title && <Text style={[styles.cardTitle, { color: palette.text }]}>{title}</Text>}
         <Text style={[styles.cardText, { color: palette.text }]}>{text}</Text>
 
         {actionLabel && onAction && (
@@ -117,35 +123,40 @@ const Banner = (props: Props) => {
     return <CardBanner {...props} />;
   }
 
-  const color = inlineColor(tone, colors);
+  const palette = inlineTone(tone, colors);
+  const hasAction = !!actionLabel && !!onAction;
 
   return (
-    <View style={[styles.root, { backgroundColor: hexToRgba(color, 0.12) }]} accessibilityRole="alert">
-      <Icon name={icon} size={16} color={color} strokeWidth={2} />
+    <View
+      style={[styles.root, hasAction && styles.rootWithAction, { backgroundColor: palette.background }]}
+      accessibilityRole="alert"
+    >
+      <View style={!hasAction && styles.iconTop}>
+        <Icon name={icon} size={16} color={palette.accent} strokeWidth={2.1} />
+      </View>
 
-      <View style={styles.textColumn}>
+      <View style={[styles.textColumn, hasAction && styles.textColumnWithAction]}>
         {title && <Text style={styles.title}>{title}</Text>}
         <Text style={styles.text}>{text}</Text>
       </View>
 
-      {actionLabel && onAction && (
+      {hasAction && (
         <TouchableOpacity
           style={styles.action}
           onPress={onAction}
           disabled={isBusy}
           activeOpacity={0.7}
-          hitSlop={8}
           accessibilityRole="button"
           // The spinner replaces the label, so the label names the action meanwhile.
           accessibilityLabel={actionLabel}
           accessibilityState={{ disabled: isBusy, busy: isBusy }}
         >
           {isBusy ? (
-            <ActivityIndicator size="small" color={colors.text} />
+            <ActivityIndicator size="small" color={palette.accent} />
           ) : (
             <>
-              {actionIcon && <Icon name={actionIcon} size={14} color={colors.text} strokeWidth={2.1} />}
-              <Text style={styles.actionText}>{actionLabel}</Text>
+              {actionIcon && <Icon name={actionIcon} size={14} color={palette.accent} strokeWidth={2.1} />}
+              <Text style={[styles.actionText, { color: palette.accent }]}>{actionLabel}</Text>
             </>
           )}
         </TouchableOpacity>

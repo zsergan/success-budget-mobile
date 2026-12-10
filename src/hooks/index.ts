@@ -14,6 +14,7 @@ export { default as useLayout } from './useLayout';
 export { default as usePendingWrites } from './usePendingWrites';
 export { default as usePendingWritesSync } from './usePendingWritesSync';
 export { default as usePeriod } from './usePeriod';
+export { default as useRefreshFailure } from './useRefreshFailure';
 export { default as useRefreshOnReturn } from './useRefreshOnReturn';
 export { default as useScreenRefresh } from './useScreenRefresh';
 export { default as useSecondsUntil } from './useSecondsUntil';

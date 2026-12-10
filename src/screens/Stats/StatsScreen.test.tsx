@@ -7,6 +7,8 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react-n
 
 import { withSheetHost } from '@components/ConfirmationSheet/testing';
 import { useToastControl } from '@components/Toast/ToastProvider';
+import { RefreshBanner } from '@components';
+import { REFRESH_FAILED_TEXT } from '@components/RefreshBanner/RefreshBanner';
 import { toastCount, withToasts } from '@components/Toast/testing';
 import focusedRoutePath from '@navigation/focusedRoutePath';
 import StatsNavigator from '@navigation/StatsNavigator';
@@ -199,7 +201,7 @@ const spacesRequests = () => mockedRequest.mock.calls.filter(([config]: [Request
 
 const settle = () => act(async () => jest.advanceTimersByTimeAsync(10));
 
-const STALE_BANNER = 'Couldn’t update. You’re seeing the last loaded data.';
+const STALE_BANNER = REFRESH_FAILED_TEXT;
 const bannerRetry = () => screen.getByRole('button', { name: 'Retry' });
 // Lets an exit animation finish.
 const afterExit = () => act(async () => jest.advanceTimersByTimeAsync(300));
@@ -684,6 +686,7 @@ describe('StatsScreen', () => {
 
     expect(screen.getByText(STALE_BANNER)).toBeTruthy();
     expect(within(screen.getByTestId('stats-report')).getByText(STALE_BANNER)).toBeTruthy();
+    expect(screen.UNSAFE_getByType(RefreshBanner)).toBeTruthy();
     expect(toastCount()).toBe(0);
     expect(screen.getByText('Housing')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Close|Dismiss/ })).toBeNull();

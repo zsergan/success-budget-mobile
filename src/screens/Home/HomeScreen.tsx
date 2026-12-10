@@ -10,13 +10,21 @@ import {
   Fab,
   GlassHeader,
   PendingWritesBanner,
+  RefreshBanner,
   ScreenFrame,
   SpaceSwitcher,
   useGlassHeader,
   useTabBarInset,
   useTransactionFlow,
 } from '@components';
-import { useBalanceVisibility, useRefreshOnReturn, useScreenRefresh, useSpaceRefresh, useThemedStyles } from '@hooks';
+import {
+  useBalanceVisibility,
+  useRefreshFailure,
+  useRefreshOnReturn,
+  useScreenRefresh,
+  useSpaceRefresh,
+  useThemedStyles,
+} from '@hooks';
 import useStatsData from '@hooks/useStatsData';
 import { getLoadState } from '@redux/api/loadState';
 import { useAppSelector, useRecentArg, useSpaceArg } from '@redux/hooks';
@@ -107,7 +115,6 @@ const HomeScreen = ({ navigation, route }: Props) => {
   const isEmptyMonth = !!summary && summary.has_any_transactions && summary.transactions_count === 0;
   // What is shown stays, flagged, when a refresh of any block could not bring it up to date.
   const refreshFailed = stats.updateFailed || activity.hasRefreshError || limitsRefreshFailed || spacesRefreshFailed;
-  const showsFailure = refreshFailed || stats.isUnreconciled;
   const anchor = fromDate;
   const currentName = monthName(new Date());
   const previewMonth = monthName(range.from, range.from.getFullYear() !== new Date().getFullYear());
@@ -128,6 +135,8 @@ const HomeScreen = ({ navigation, route }: Props) => {
     if (limitsRefreshFailed) limitsQuery.refetch();
     if (spacesRefreshFailed) spacesQuery.refetch();
   };
+  const isUpdating = stats.isUpdating || recentQuery.isFetching || limitsQuery.isFetching || spacesQuery.isFetching;
+  const refreshFailure = useRefreshFailure({ failed: refreshFailed, isUpdating, retry });
 
   const screenRefresh = useScreenRefresh({
     scrollRef,
@@ -137,7 +146,7 @@ const HomeScreen = ({ navigation, route }: Props) => {
       if (!limitsQuery.isUninitialized) limitsQuery.refetch();
       if (!spacesQuery.isUninitialized) spacesQuery.refetch();
     },
-    isBusy: stats.isUpdating || recentQuery.isFetching || limitsQuery.isFetching || spacesQuery.isFetching,
+    isBusy: isUpdating,
     progressViewOffset: contentTop,
   });
 
@@ -177,19 +186,21 @@ const HomeScreen = ({ navigation, route }: Props) => {
             scrollIndicatorInsets={{ top: header.rowsHeight, bottom: obstruction }}
             showsVerticalScrollIndicator={false}
           >
-            {showsFailure && (
+            {refreshFailure.isShown ? (
               <View style={styles.banner}>
-                <Banner
-                  tone="danger"
-                  text={
-                    refreshFailed
-                      ? 'Couldn’t update. Showing what was loaded before.'
-                      : 'The figures changed while they loaded and may not add up.'
-                  }
-                  actionLabel="Retry"
-                  onAction={retry}
-                />
+                <RefreshBanner isRetrying={refreshFailure.isRetrying} onRetry={refreshFailure.retry} />
               </View>
+            ) : (
+              stats.isUnreconciled && (
+                <View style={styles.banner}>
+                  <Banner
+                    tone="danger"
+                    text="The figures changed while they loaded and may not add up."
+                    actionLabel="Retry"
+                    onAction={retry}
+                  />
+                </View>
+              )
             )}
 
             <PendingWritesBanner style={styles.banner} />

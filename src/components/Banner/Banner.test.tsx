@@ -64,7 +64,7 @@ describe.each(['inline', 'card'] as const)('a %s banner', (variant) => {
   it('draws a success in the theme’s green', () => {
     render(<Banner variant={variant} tone="success" text="Saved." />);
 
-    expect(screen.UNSAFE_getByType(Icon).props.color).toBe(variant === 'card' ? colors.okText : colors.ok);
+    expect(screen.UNSAFE_getByType(Icon).props.color).toBe(colors.okText);
   });
 });
 
@@ -76,4 +76,28 @@ it('tints a success card with the theme’s green surface and border', () => {
     borderColor: colors.okBorder,
   });
   expect(StyleSheet.flatten(screen.getByText('Email confirmed').props.style).color).toBe(colors.okText);
+});
+
+it.each([
+  ['danger', colors.dangerSoft, colors.dangerText],
+  ['warn', colors.warnSoft, colors.warnText],
+  ['neutral', colors.track, colors.text],
+] as const)(
+  'tints an inline %s banner and draws its sign and action in the tone’s text colour',
+  (tone, surface, accent) => {
+    render(<Banner tone={tone} text="Couldn’t load." actionLabel="Retry" onAction={jest.fn()} />);
+
+    expect(StyleSheet.flatten(screen.UNSAFE_getByProps({ accessibilityRole: 'alert' }).props.style)).toMatchObject({
+      backgroundColor: surface,
+    });
+    expect(screen.UNSAFE_getByType(Icon).props.color).toBe(accent);
+    expect(StyleSheet.flatten(screen.getByText('Retry').props.style).color).toBe(accent);
+    expect(StyleSheet.flatten(screen.getByText('Couldn’t load.').props.style).color).toBe(colors.text);
+  },
+);
+
+it('writes a danger card’s title in the danger text colour, which passes contrast on its surface', () => {
+  render(<Banner variant="card" tone="danger" title="Couldn’t save your name" text="Check your connection." />);
+
+  expect(StyleSheet.flatten(screen.getByText('Couldn’t save your name').props.style).color).toBe(colors.dangerText);
 });

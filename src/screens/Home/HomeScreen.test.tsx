@@ -8,7 +8,9 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react-n
 
 import type { GetLimitsResponse, LimitView, Space } from '@api/dto';
 import { withSheetHost } from '@components/ConfirmationSheet/testing';
-import { withToasts } from '@components/Toast/testing';
+import { RefreshBanner } from '@components';
+import { REFRESH_FAILED_TEXT } from '@components/RefreshBanner/RefreshBanner';
+import { toastCount, withToasts } from '@components/Toast/testing';
 import { logoutMe } from '@redux/state/auth/thunks';
 import { REFRESH_COOLDOWN_MS } from '@hooks/useScreenRefresh';
 import { createAppStore } from '@redux/Store';
@@ -496,7 +498,6 @@ describe('HomeScreen', () => {
     const EUR = { id: 2, code: 'EUR', name: 'Euro' };
     const pull = () => act(() => screen.getByTestId('home-dashboard').props.refreshControl.props.onRefresh());
     const spinner = () => screen.getByTestId('home-dashboard').props.refreshControl.props.refreshing;
-    const BANNER = 'Couldn’t update. Showing what was loaded before.';
 
     let answerSpaces: () => Promise<{ data: unknown }>;
     const failSpaces = () =>
@@ -591,16 +592,19 @@ describe('HomeScreen', () => {
       await settle();
       expect(currency()).toBe('USD');
       expect(screen.getByText('$1 185.60')).toBeTruthy();
-      expect(screen.getByText(BANNER)).toBeTruthy();
+      expect(screen.getByText(REFRESH_FAILED_TEXT)).toBeTruthy();
+      expect(screen.UNSAFE_getByType(RefreshBanner)).toBeTruthy();
       expect(spinner()).toBe(false);
+      expect(toastCount()).toBe(0);
 
       answerSpaces = changedSpaces;
       mockedRequest.mockClear();
-      fireEvent.press(screen.getByText('Retry'));
+      fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
+      expect(screen.getByRole('button', { name: 'Retry' }).props.accessibilityState).toMatchObject({ busy: true });
       await settle();
 
       expect(currency()).toBe('EUR');
-      expect(screen.queryByText(BANNER)).toBeNull();
+      expect(screen.queryByText(REFRESH_FAILED_TEXT)).toBeNull();
       expect(requests('/spaces')).toHaveLength(1);
       expect(requests('/statistics/summary')).toHaveLength(0);
     });
