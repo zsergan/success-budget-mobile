@@ -46,7 +46,7 @@ const ScrollViewContainer = ({
   const styles = useThemedStyles(createStyles);
   const topInset = useScreenTopInset();
   const scrollRef = useRef<ScrollView>(null);
-  const fieldReveal = useFieldRevealScroll(scrollRef);
+  const fieldReveal = useFieldRevealScroll(scrollRef, topInset);
   const { onScroll: trackScroll, ...screenRefresh } = useScreenRefresh({
     scrollRef,
     refresh,

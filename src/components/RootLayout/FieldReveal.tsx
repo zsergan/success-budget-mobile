@@ -16,10 +16,12 @@ interface FieldReveal {
 const FieldRevealContext = createContext<FieldReveal | null>(null);
 
 // Keeps the focused field's whole block, its message included, inside the visible part of the scroll view.
-export const useFieldRevealScroll = (scrollRef: RefObject<ScrollView | null>) => {
+// `topObstruction`: how far from its top the scroll view is covered (a pinned header its content scrolls under).
+export const useFieldRevealScroll = (scrollRef: RefObject<ScrollView | null>, topObstruction = 0) => {
   const offset = useRef(0);
   const active = useRef<View | null>(null);
   const isPending = useRef(false);
+  const obstruction = useRef(topObstruction);
 
   // Requests until the next frame share one measurement, so they never queue up competing scrolls.
   const reveal = useCallback(() => {
@@ -40,7 +42,7 @@ export const useFieldRevealScroll = (scrollRef: RefObject<ScrollView | null>) =>
           if (active.current !== field) return;
 
           const below = fieldTop + fieldHeight + MARGIN - (top + height);
-          const above = top + MARGIN - fieldTop;
+          const above = top + obstruction.current + MARGIN - fieldTop;
 
           if (below > 0) scroll.scrollTo({ y: offset.current + below });
           else if (above > 0) scroll.scrollTo({ y: Math.max(0, offset.current - above) });
@@ -48,6 +50,11 @@ export const useFieldRevealScroll = (scrollRef: RefObject<ScrollView | null>) =>
       );
     });
   }, [scrollRef]);
+
+  useEffect(() => {
+    obstruction.current = topObstruction;
+    if (active.current) reveal();
+  }, [topObstruction, reveal]);
 
   // The scroll view's new size is reported while it still animates with the keyboard, and natively a scroll
   // beyond its old height is cut short; once the keyboard is up, its geometry has settled.

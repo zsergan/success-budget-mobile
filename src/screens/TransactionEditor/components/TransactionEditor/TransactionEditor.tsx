@@ -68,8 +68,8 @@ const TransactionEditor = ({
   const isKeyboardUp = keyboardHeight > 0;
   const [isAmountFocused, setAmountFocused] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
-  const fieldReveal = useFieldRevealScroll(scrollRef);
   const topInset = useScreenTopInset();
+  const fieldReveal = useFieldRevealScroll(scrollRef, topInset);
   const [isLoadingLatest, setLoadingLatest] = useState(false);
   const [hasLatestFailed, setLatestFailed] = useState(false);
   // The category a type change cleared, named until another is picked in the same draft.
