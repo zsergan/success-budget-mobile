@@ -1,12 +1,13 @@
 import { Text, TouchableOpacity, View } from 'react-native';
 
+import ChoiceChip from '@components/Chip/ChoiceChip/ChoiceChip';
 import Icon from '@components/Icon/Icon';
 import useTheme from '@hooks/useTheme';
 import useThemedStyles from '@hooks/useThemedStyles';
 import type { Period, PeriodUnit } from '@shared/utils';
 import { formatRangeLabel, getPeriodUnit, toDateRange } from '@shared/utils';
 
-import createStyles, { PRESET_FILL, RANGE_FILL } from './style';
+import createStyles, { RANGE_FILL } from './style';
 
 const PRESETS: { value: PeriodUnit; label: string }[] = [
   { value: 'week', label: 'Week' },
@@ -65,24 +66,15 @@ const PeriodBar = ({ period, onPresetPress, onOpenPicker, onReset }: Props) => {
       </View>
 
       <View style={styles.presetsRow}>
-        {PRESETS.map((preset) => {
-          const active = getPeriodUnit(period) === preset.value;
-
-          return (
-            <View key={preset.value} style={styles.presetTarget}>
-              <TouchableOpacity
-                style={[styles.presetChip, active && styles.presetChipActive]}
-                onPress={() => onPresetPress(preset.value)}
-                hitSlop={slop(PRESET_FILL)}
-                activeOpacity={0.7}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-              >
-                <Text style={[styles.presetText, active && styles.presetTextActive]}>{preset.label}</Text>
-              </TouchableOpacity>
-            </View>
-          );
-        })}
+        {PRESETS.map((preset) => (
+          <ChoiceChip
+            key={preset.value}
+            label={preset.label}
+            isSelected={getPeriodUnit(period) === preset.value}
+            onPress={() => onPresetPress(preset.value)}
+            isOnGlass
+          />
+        ))}
       </View>
     </View>
   );
