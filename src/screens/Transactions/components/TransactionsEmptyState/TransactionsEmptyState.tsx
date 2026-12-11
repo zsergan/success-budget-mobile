@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { EmptyState } from '@components';
 import type { TransactionModel } from '@api/models';
 import type { DateRange } from '@shared/utils';
-import { formatLongDate, formatRangeLabel } from '@shared/utils';
+import { currentMonthName, formatLongDate, formatRangeLabel } from '@shared/utils';
 
 import styles from './style';
 
@@ -50,13 +50,17 @@ const TransactionsEmptyState = (props: Props) => (
         description={`No transactions between ${formatRangeLabel(props.activeRange)}. Your last one was on ${formatLongDate(props.latest.date)}.`}
         {...(props.onResetRange
           ? {
-              actionLabel: 'Reset to this month',
+              actionLabel: `Back to ${currentMonthName()}`,
               actionVariant: 'secondary' as const,
               onActionPress: props.onResetRange,
               secondaryActionLabel: jumpLabel(props.latest),
               onSecondaryActionPress: props.onJumpToLatest,
             }
-          : { actionLabel: jumpLabel(props.latest), onActionPress: props.onJumpToLatest })}
+          : {
+              actionLabel: jumpLabel(props.latest),
+              actionVariant: 'tertiary' as const,
+              onActionPress: props.onJumpToLatest,
+            })}
       />
     )}
 
@@ -76,6 +80,7 @@ const TransactionsEmptyState = (props: Props) => (
         title="Nothing matches these filters"
         description={`No transactions of this type or assignment between ${formatRangeLabel(props.activeRange)}.`}
         actionLabel="Clear filters"
+        actionVariant="tertiary"
         onActionPress={props.onClearFilters}
       />
     )}
@@ -87,6 +92,7 @@ const TransactionsEmptyState = (props: Props) => (
         title={`No matches for “${quote(props.query)}”`}
         description={`Nothing in descriptions or categories between ${formatRangeLabel(props.activeRange)}. To see what’s assigned to someone, use the Assigned to filter.`}
         actionLabel="Clear search"
+        actionVariant="tertiary"
         onActionPress={props.onClearSearch}
       />
     )}

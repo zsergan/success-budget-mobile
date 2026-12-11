@@ -178,6 +178,9 @@ export const formatRelativeDate = (
   });
 };
 
+// "December": the month the device is in now, for an action that returns to it.
+export const currentMonthName = (today: CalendarDate = deviceToday()) => formatCalendarDate(today, { month: 'long' });
+
 // "Aug 29, 2026": a day named in full wherever it stands alone.
 export const formatLongDate = (date: CalendarDate) =>
   formatCalendarDate(date, { day: 'numeric', month: 'short', year: 'numeric' });

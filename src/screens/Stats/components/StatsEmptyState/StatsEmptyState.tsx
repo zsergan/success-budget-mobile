@@ -3,6 +3,7 @@ import { Text } from 'react-native';
 import { EmptyState } from '@components';
 import { useThemedStyles } from '@hooks';
 import { formatDayMonth, formatMonthYearShort } from '@screens/Stats/format';
+import { currentMonthName } from '@shared/utils';
 
 import createStyles from './style';
 
@@ -44,7 +45,7 @@ const StatsEmptyState = (props: Props) => {
             <Text style={styles.emphasis}>{props.rangeLabel}</Text> is still ahead, so there is nothing to report yet.
           </>
         }
-        actionLabel="Back to this month"
+        actionLabel={`Back to ${currentMonthName()}`}
         actionVariant="secondary"
         onActionPress={props.onReset}
       />
@@ -52,7 +53,7 @@ const StatsEmptyState = (props: Props) => {
   }
 
   const last = `Your last one was on ${formatDayMonth(props.lastTransactionDate)}.`;
-  const openLabel = `Open ${formatMonthYearShort(props.lastTransactionDate)}`;
+  const jumpLabel = `Jump to ${formatMonthYearShort(props.lastTransactionDate)}`;
 
   return (
     <EmptyState
@@ -73,14 +74,13 @@ const StatsEmptyState = (props: Props) => {
       }
       {...(props.onReset
         ? {
-            actionLabel: 'Reset filters',
-            actionIcon: 'close' as const,
+            actionLabel: `Back to ${currentMonthName()}`,
             actionVariant: 'secondary' as const,
             onActionPress: props.onReset,
-            secondaryActionLabel: openLabel,
+            secondaryActionLabel: jumpLabel,
             onSecondaryActionPress: props.onOpenLastMonth,
           }
-        : { actionLabel: openLabel, actionVariant: 'secondary' as const, onActionPress: props.onOpenLastMonth })}
+        : { actionLabel: jumpLabel, actionVariant: 'tertiary' as const, onActionPress: props.onOpenLastMonth })}
     />
   );
 };
