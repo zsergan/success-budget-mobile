@@ -4,66 +4,41 @@ import { AppColor } from '@shared/enums';
 
 export type ColorSchemeName = 'light' | 'dark';
 
+// The colour roles of Foundation.dc.html → Palette and surfaces. Each is a text, fill or border role; a text role
+// passes 4.5:1 on every surface it is drawn on (theme.contrast.test.ts).
 export interface ThemeColors {
   bg: string;
-  // A content platform on `bg` (Home's blocks): set apart by tone and a hairline, never by a shadow.
-  card: string;
+  // Every content card, on `bg` with a 1 px `hairline` and no shadow.
   surface: string;
+  // Sheets, dialogs, toasts and inputs.
   elevated: string;
-  text: string;
-  muted: string;
-  // Below muted: chart annotations such as the zero mark.
-  faint: string;
-  placeholder: string;
-  accent: string;
-  onAccent: string;
-  // A deeper amber: the second series beside `accent` in the limit allocation bar.
-  accentDeep: string;
-  secondary: string;
-  onSecondary: string;
-  // The bottom tab bar; a raised surface in the dark theme, where it is not separated by a shadow.
-  tabBar: string;
+  // Inset tiles, segments and skeletons.
   track: string;
   hairline: string;
+  // Behind a sheet.
+  scrim: string;
+  text: string;
+  // Meta, hints, placeholders and chart labels.
+  muted: string;
+  // Amber as a fill only; as text or a meaningful icon it is `accentText`.
+  accent: string;
+  onAccent: string;
+  accentText: string;
+  secondary: string;
+  onSecondary: string;
+  // One red for text and fills.
   danger: string;
   onDanger: string;
-  // A confirmation's actions, as in Overlays and Feedback.dc.html: the destructive one, with a label that passes AA,
-  // and the inverted neutral one, which stays visible on the sheet in the dark theme.
-  destructive: string;
-  onDestructive: string;
-  neutral: string;
-  onNeutral: string;
-  // The outline of a confirmation's secondary action and of a toast; the dark hairline does not show on elevated.
-  line: string;
+  // One green for text and fills.
   ok: string;
-  onOk: string;
-  warn: string;
-  // A toast's type mark, as in Overlays and Feedback.dc.html: success and warning fills, and the sign drawn on any fill.
-  toastOk: string;
-  toastWarn: string;
-  onToastMark: string;
-  // Tinted message surfaces, as in Auth & Settings.dc.html.
-  dangerSoft: string;
+  // Message surfaces (banners, notices, consequences) and their borders.
+  tDanger: string;
   dangerBorder: string;
-  dangerText: string;
-  warnSoft: string;
+  tWarn: string;
   warnBorder: string;
-  warnText: string;
-  okSoft: string;
+  tOk: string;
   okBorder: string;
-  okText: string;
-  // A tint laid over whatever surface is below a destructive button, as in Categories.dc.html.
-  dangerTint: string;
-  focusRing: string;
-  focusRingError: string;
-  // The check drawn on a solid category swatch.
-  onSwatch: string;
-  // A custom colour picker's thumbs, white in both themes as they sit on any colour, with a thin ring around them.
-  pickerThumb: string;
-  pickerThumbRing: string;
-  chartOther: string;
-  chartDeleted: string;
-  shadow: string;
+  tInfo: string;
 }
 
 export interface ThemeElevation {
@@ -77,6 +52,8 @@ export interface ThemeElevation {
   accentGlow: ViewStyle;
   // Lighter than `modal`, which suits a sheet rather than a small floating surface.
   toast: ViewStyle;
+  // Something lifted over the content for a moment: a dragged row, a chart tooltip.
+  lifted: ViewStyle;
 }
 
 // The slate gradient card the Total limit is drawn on, with its own text and inset tones.
@@ -103,6 +80,18 @@ export interface GlassAppearance {
   shadow: ViewStyle;
 }
 
+// Data colours outside the roles, as in stats-shared.js: the Other bucket and deleted categories or members.
+export interface ChartAppearance {
+  other: string;
+  deleted: string;
+}
+
+// A custom colour picker's thumbs, white in both themes as they sit on any colour, with a thin ring around them.
+export interface ColorPickerAppearance {
+  thumb: string;
+  thumbRing: string;
+}
+
 export interface CategoryAppearance {
   stroke: string;
   tint: string;
@@ -114,108 +103,65 @@ export interface ColorTheme {
   elevation: ThemeElevation;
   gradientCard: GradientCardAppearance;
   glass: GlassAppearance;
+  chart: ChartAppearance;
+  colorPicker: ColorPickerAppearance;
   categories: Record<AppColor, CategoryAppearance>;
 }
 
 const lightColors: ThemeColors = {
   bg: '#F6F7F9',
-  card: '#FFFFFF',
   surface: '#FCFDFE',
   elevated: '#FFFFFF',
+  track: '#E8EBEF',
+  hairline: '#E3E7EC',
+  scrim: 'rgba(20,26,36,0.42)',
   text: '#1D2430',
-  muted: '#798393',
-  faint: '#AAB2BE',
-  placeholder: '#A6AEBA',
+  muted: '#5C6777',
   accent: '#FFB020',
   onAccent: '#231704',
-  accentDeep: '#8A5406',
+  accentText: '#8A5406',
   secondary: '#1D2430',
   onSecondary: '#FCFDFE',
-  tabBar: '#F6F7F9',
-  track: '#E3E7EC',
-  hairline: '#E3E7EC',
-  danger: '#E04F3D',
-  onDanger: '#FFFDFA',
-  destructive: '#C3392A',
-  onDestructive: '#FFFFFF',
-  neutral: '#1D2430',
-  onNeutral: '#FCFDFE',
-  line: '#E3E7EC',
-  ok: '#3FAE6A',
-  onOk: '#FFFDFA',
-  warn: '#F0A92A',
-  toastOk: '#23724A',
-  toastWarn: '#8A5806',
-  onToastMark: '#FFFFFF',
-  dangerSoft: '#FDECEA',
+  danger: '#B8352A',
+  onDanger: '#FFFFFF',
+  ok: '#23724A',
+  tDanger: '#FDECEA',
   dangerBorder: '#F3C8C1',
-  dangerText: '#8D3428',
-  warnSoft: '#FFF6E4',
+  tWarn: '#FFF6E4',
   warnBorder: '#F4DFB0',
-  warnText: '#8A5806',
-  okSoft: '#E9F6EE',
+  tOk: '#E9F6EE',
   okBorder: '#C2E5CF',
-  okText: '#276B45',
-  dangerTint: 'rgba(224,79,61,0.09)',
-  focusRing: 'rgba(255,176,32,0.28)',
-  focusRingError: 'rgba(224,79,61,0.16)',
-  onSwatch: '#FFFFFF',
-  pickerThumb: '#FFFFFF',
-  pickerThumbRing: 'rgba(0,0,0,0.35)',
-  chartOther: '#8B95A3',
-  chartDeleted: '#C3C9D2',
-  shadow: '#1D2430',
+  tInfo: '#EAEEF4',
 };
 
 const darkColors: ThemeColors = {
   bg: '#0E1218',
-  card: '#161C25',
   surface: '#161C25',
   elevated: '#1F2733',
+  track: '#252E3B',
+  hairline: '#2A3340',
+  scrim: 'rgba(4,6,10,0.66)',
   text: '#F2F4F8',
-  muted: '#8794A8',
-  faint: '#4F5A6C',
-  placeholder: '#5D6A7C',
+  muted: '#9AA6B8',
   accent: '#FFB020',
   onAccent: '#1C1201',
-  accentDeep: '#8A5406',
-  secondary: '#1F2733',
+  accentText: '#FFB020',
+  secondary: '#2C3645',
   onSecondary: '#F2F4F8',
-  tabBar: '#1F2733',
-  track: '#252E3B',
-  hairline: '#222A35',
-  danger: '#F2695A',
-  onDanger: '#FFFDFA',
-  destructive: '#F2695A',
-  onDestructive: '#1C0F0D',
-  neutral: '#F2F4F8',
-  onNeutral: '#0E1218',
-  line: '#252E3B',
-  ok: '#4DC07B',
-  onOk: '#0C1A11',
-  warn: '#F7BD4D',
-  toastOk: '#4DC07B',
-  toastWarn: '#F7BD4D',
-  onToastMark: '#0E1218',
-  dangerSoft: '#2A1A18',
+  danger: '#FF8A7D',
+  onDanger: '#1C0F0D',
+  ok: '#5FD08C',
+  tDanger: '#2A1A18',
   dangerBorder: '#4C2B26',
-  dangerText: '#F0A79C',
-  warnSoft: '#2B2110',
+  tWarn: '#2B2110',
   warnBorder: '#4D3A15',
-  warnText: '#F0CD8A',
-  okSoft: '#12261B',
+  tOk: '#12261B',
   okBorder: '#26492F',
-  okText: '#8FD8AB',
-  dangerTint: 'rgba(242,105,90,0.14)',
-  focusRing: 'rgba(255,176,32,0.28)',
-  focusRingError: 'rgba(224,79,61,0.16)',
-  onSwatch: '#0E1218',
-  pickerThumb: '#FFFFFF',
-  pickerThumbRing: 'rgba(0,0,0,0.35)',
-  chartOther: '#6B7688',
-  chartDeleted: '#3B4452',
-  shadow: '#000000',
+  tInfo: '#1C2431',
 };
+
+const LIGHT_SHADOW = '#1D2430';
+const DARK_SHADOW = '#000000';
 
 const fabElevation: ViewStyle = {
   shadowColor: lightColors.accent,
@@ -226,19 +172,19 @@ const fabElevation: ViewStyle = {
 
 const lightElevation: ThemeElevation = {
   card: {
-    shadowColor: lightColors.shadow,
+    shadowColor: LIGHT_SHADOW,
     shadowOpacity: 0.15,
     shadowOffset: { width: 0, height: 0 },
     shadowRadius: 10,
   },
   modal: {
-    shadowColor: lightColors.shadow,
+    shadowColor: LIGHT_SHADOW,
     shadowOpacity: 0.28,
     shadowOffset: { width: 0, height: 8 },
     shadowRadius: 24,
   },
   segment: {
-    shadowColor: lightColors.shadow,
+    shadowColor: LIGHT_SHADOW,
     shadowOpacity: 0.1,
     shadowOffset: { width: 0, height: 2 },
     shadowRadius: 8,
@@ -246,24 +192,31 @@ const lightElevation: ThemeElevation = {
   fab: fabElevation,
   accentGlow: { boxShadow: '0 12px 26px -12px rgba(255, 176, 32, 0.7)' },
   toast: { boxShadow: '0 6px 20px -6px rgba(29, 36, 48, 0.18), 0 1px 2px rgba(29, 36, 48, 0.06)' },
+  lifted: {
+    shadowColor: LIGHT_SHADOW,
+    shadowOpacity: 0.18,
+    shadowOffset: { width: 0, height: 8 },
+    shadowRadius: 14,
+    elevation: 6,
+  },
 };
 
 // A shadow barely reads on a dark background, so surfaces there separate by tone and hairlines instead.
 const darkElevation: ThemeElevation = {
   card: {
-    shadowColor: darkColors.shadow,
+    shadowColor: DARK_SHADOW,
     shadowOpacity: 0.6,
     shadowOffset: { width: 0, height: 2 },
     shadowRadius: 6,
   },
   modal: {
-    shadowColor: darkColors.shadow,
+    shadowColor: DARK_SHADOW,
     shadowOpacity: 0.75,
     shadowOffset: { width: 0, height: 8 },
     shadowRadius: 24,
   },
   segment: {
-    shadowColor: darkColors.shadow,
+    shadowColor: DARK_SHADOW,
     shadowOpacity: 0.6,
     shadowOffset: { width: 0, height: 2 },
     shadowRadius: 6,
@@ -271,6 +224,13 @@ const darkElevation: ThemeElevation = {
   fab: fabElevation,
   accentGlow: {},
   toast: { boxShadow: '0 8px 24px -6px rgba(0, 0, 0, 0.6)' },
+  lifted: {
+    shadowColor: DARK_SHADOW,
+    shadowOpacity: 0.5,
+    shadowOffset: { width: 0, height: 8 },
+    shadowRadius: 14,
+    elevation: 6,
+  },
 };
 
 // Per Limits.dc.html's Total limit card ("Slate gradient"); angle and stops in TotalLimitCard.
@@ -309,6 +269,11 @@ const darkGlass: GlassAppearance = {
   fillActive: 'rgba(255,255,255,0.18)',
   shadow: { boxShadow: '0 10px 30px -12px rgba(0, 0, 0, 0.7)' },
 };
+
+const lightChart: ChartAppearance = { other: '#8B95A3', deleted: '#C3C9D2' };
+const darkChart: ChartAppearance = { other: '#6B7688', deleted: '#3B4452' };
+
+const colorPicker: ColorPickerAppearance = { thumb: '#FFFFFF', thumbRing: 'rgba(0,0,0,0.35)' };
 
 export type Rgb = [number, number, number];
 
@@ -352,6 +317,8 @@ export const colorThemes: Record<ColorSchemeName, ColorTheme> = {
     elevation: lightElevation,
     gradientCard: lightGradientCard,
     glass: lightGlass,
+    chart: lightChart,
+    colorPicker,
     categories: buildCategories('light'),
   },
   dark: {
@@ -360,6 +327,8 @@ export const colorThemes: Record<ColorSchemeName, ColorTheme> = {
     elevation: darkElevation,
     gradientCard: darkGradientCard,
     glass: darkGlass,
+    chart: darkChart,
+    colorPicker,
     categories: buildCategories('dark'),
   },
 };

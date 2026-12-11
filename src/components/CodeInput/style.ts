@@ -4,6 +4,7 @@ import type { Layout } from '@shared/layout';
 import type { ColorTheme } from '@shared/theme';
 import { scaleFont, scaleSpace } from '@shared/layout';
 import theme from '@shared/theme';
+import { hexToRgba } from '@shared/utils';
 
 const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
   StyleSheet.create({
@@ -71,10 +72,10 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
     },
     cellActive: {
       borderColor: colors.text,
-      boxShadow: `0 0 0 4px ${colors.focusRing}`,
+      boxShadow: `0 0 0 4px ${hexToRgba(colors.accent, 0.28)}`,
     },
     cellActiveError: {
-      boxShadow: `0 0 0 4px ${colors.focusRingError}`,
+      boxShadow: `0 0 0 4px ${hexToRgba(colors.danger, 0.16)}`,
     },
     cellError: {
       borderColor: colors.danger,

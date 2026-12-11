@@ -33,9 +33,9 @@ const SummaryCard = ({ label, content, result, isLoading, loadingLabel, error, s
   const styles = useThemedStyles(createStyles);
   const { isLargeText } = useLayout();
   const netColor = content
-    ? { positive: colors.okText, negative: colors.dangerText, zero: colors.text, empty: colors.muted }[content.netTone]
+    ? { positive: colors.ok, negative: colors.danger, zero: colors.text, empty: colors.muted }[content.netTone]
     : undefined;
-  const toneColor = { good: colors.okText, bad: colors.dangerText, neutral: colors.muted };
+  const toneColor = { good: colors.ok, bad: colors.danger, neutral: colors.muted };
 
   const panel = (item: Pick<SummaryPanel, 'label'> & Partial<SummaryPanel>) => (
     <View key={item.label} style={styles.panel}>

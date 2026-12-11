@@ -53,15 +53,15 @@ export const assignmentKeyIcon = (key: AssignmentKey): IconType => {
   return 'user';
 };
 
-// The whole space is drawn in the text colour, nobody in a faint one, so neither reads as a person.
+// The whole space is drawn in the text colour, nobody in the muted one, so neither reads as a person.
 export const assignmentKeyColor = (
   key: AssignmentKey,
   selfId: number | undefined,
-  { colors, categories }: ColorTheme,
+  { colors, chart, categories }: ColorTheme,
 ) => {
   if (key === 'space') return colors.text;
-  if (key === 'unassigned') return colors.faint;
-  if (key === 'deleted_member') return colors.chartDeleted;
+  if (key === 'unassigned') return colors.muted;
+  if (key === 'deleted_member') return chart.deleted;
 
   return categories[memberAppColor(Number(key.slice('member:'.length)), selfId)].stroke;
 };

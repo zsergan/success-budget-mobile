@@ -27,7 +27,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       backgroundColor: colors.ok,
     },
     progressYellow: {
-      backgroundColor: colors.warn,
+      backgroundColor: colors.accent,
     },
     progressRed: {
       backgroundColor: colors.danger,

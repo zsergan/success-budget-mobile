@@ -24,15 +24,15 @@ export const getBreakdownAppearance = (
   colorTheme: ColorTheme,
   selfId: number | undefined,
 ): BreakdownAppearance => {
-  const { colors } = colorTheme;
+  const { colors, chart } = colorTheme;
 
   switch (group.kind) {
     case 'other':
       return {
         name: 'Other',
         icon: 'more',
-        color: colors.chartOther,
-        iconColor: colors.chartOther,
+        color: chart.other,
+        iconColor: chart.other,
         iconBackground: colors.track,
         isMuted: false,
       };

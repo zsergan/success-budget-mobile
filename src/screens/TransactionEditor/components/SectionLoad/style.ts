@@ -18,7 +18,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderStyle: 'dashed',
-      borderColor: colors.faint,
+      borderColor: colors.muted,
     },
     loading: {
       justifyContent: 'center',

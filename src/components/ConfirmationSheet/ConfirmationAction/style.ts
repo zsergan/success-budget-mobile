@@ -22,16 +22,16 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       borderRadius: 16,
     },
     neutral: {
-      backgroundColor: colors.neutral,
+      backgroundColor: colors.secondary,
     },
     danger: {
-      backgroundColor: colors.destructive,
+      backgroundColor: colors.danger,
     },
     // The border sits outside the padding, so it keeps the same height as a filled action.
     outline: {
       paddingVertical: (MIN_HEIGHT - scaleFont(theme.lineHeights.bodyLg, layout)) / 2 - OUTLINE_WIDTH,
       borderWidth: OUTLINE_WIDTH,
-      borderColor: colors.line,
+      borderColor: colors.hairline,
     },
     disabled: {
       opacity: 0.4,
@@ -46,16 +46,16 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       paddingRight: 2,
     },
     neutralLabel: {
-      color: colors.onNeutral,
+      color: colors.onSecondary,
     },
     dangerLabel: {
-      color: colors.onDestructive,
+      color: colors.onDanger,
     },
     outlineLabel: {
       color: colors.text,
     },
     outlineDangerLabel: {
-      color: colors.destructive,
+      color: colors.danger,
     },
   });
 

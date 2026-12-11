@@ -7,7 +7,7 @@ import theme from '@shared/theme';
 
 const MONOSPACE = Platform.select({ ios: 'Menlo', default: 'monospace' });
 
-const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
+const createStyles = ({ colors, colorPicker }: ColorTheme, layout: Layout) =>
   StyleSheet.create({
     root: {
       rowGap: scaleSpace(theme.spacing.xs, layout),
@@ -87,7 +87,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       height: 20,
       borderRadius: 10,
       borderWidth: 1,
-      borderColor: colors.pickerThumbRing,
+      borderColor: colorPicker.thumbRing,
     },
     hueThumbOuter: {
       position: 'absolute',
@@ -95,13 +95,13 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       height: 22,
       borderRadius: 11,
       borderWidth: 1,
-      borderColor: colors.pickerThumbRing,
+      borderColor: colorPicker.thumbRing,
     },
     thumbInner: {
       flex: 1,
       borderRadius: 11,
       borderWidth: 3,
-      borderColor: colors.pickerThumb,
+      borderColor: colorPicker.thumb,
     },
     hueBar: {
       height: 24,

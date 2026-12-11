@@ -5,7 +5,7 @@ import type { ColorTheme } from '@shared/theme';
 import { scaleFont, scaleSpace } from '@shared/layout';
 import theme from '@shared/theme';
 
-const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
+const createStyles = ({ colors, elevation }: ColorTheme, layout: Layout) =>
   StyleSheet.create({
     root: {
       flexDirection: 'row',
@@ -25,10 +25,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
     },
     segmentActive: {
       backgroundColor: colors.elevated,
-      shadowColor: colors.shadow,
-      shadowOpacity: 0.1,
-      shadowOffset: { width: 0, height: 1 },
-      shadowRadius: 3,
+      ...elevation.segment,
     },
     label: {
       fontFamily: theme.fonts.semiBold,

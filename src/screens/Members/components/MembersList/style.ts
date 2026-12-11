@@ -47,7 +47,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
     retryLink: {
       fontFamily: theme.fonts.semiBold,
       fontSize: scaleFont(theme.fontSizes.caption, layout),
-      color: colors.accent,
+      color: colors.accentText,
     },
   });
 

@@ -23,7 +23,7 @@ const createStyles = ({ colors }: ColorTheme) =>
     outlined: {
       borderWidth: 1.5,
       borderStyle: 'dashed',
-      borderColor: colors.faint,
+      borderColor: colors.muted,
     },
   });
 

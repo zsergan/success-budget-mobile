@@ -23,7 +23,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       backgroundColor: colors.track,
     },
     chipMet: {
-      backgroundColor: colors.okSoft,
+      backgroundColor: colors.tOk,
     },
     label: {
       // Plus Jakarta Sans under-measures its own width and clips the last glyph (see cde3346).
@@ -34,7 +34,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       color: colors.muted,
     },
     labelMet: {
-      color: colors.okText,
+      color: colors.ok,
     },
   });
 

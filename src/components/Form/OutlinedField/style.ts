@@ -49,7 +49,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       color: colors.text,
     },
     placeholder: {
-      color: colors.placeholder,
+      color: colors.muted,
     },
     error: {
       flexDirection: 'row',

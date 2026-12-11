@@ -63,7 +63,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       fontFamily: theme.fonts.semiBold,
       fontSize: scaleFont(theme.fontSizes.micro, layout),
       lineHeight: scaleFont(theme.lineHeights.micro, layout),
-      color: colors.accent,
+      color: colors.accentText,
     },
     itemSeparator: {
       height: scaleSpace(theme.spacing.md, layout),

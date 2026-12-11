@@ -132,13 +132,15 @@ const CustomBottomSheetModal = forwardRef<Ref, Props>(function CustomBottomSheet
     (backdropProps: BottomSheetBackdropProps) => (
       <BottomSheetBackdrop
         {...backdropProps}
+        style={[backdropProps.style, styles.backdrop]}
+        opacity={1}
         appearsOnIndex={0}
         disappearsOnIndex={-1}
         pressBehavior={onBackdropPress || !isDismissible ? 'none' : 'close'}
         onPress={isDismissible ? onBackdropPress : undefined}
       />
     ),
-    [onBackdropPress, isDismissible],
+    [onBackdropPress, isDismissible, styles],
   );
 
   return (

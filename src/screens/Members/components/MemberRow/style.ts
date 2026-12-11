@@ -35,7 +35,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       color: colors.text,
     },
     rowInitialsSelf: {
-      color: colors.accent,
+      color: colors.accentText,
     },
     rowText: {
       flex: 1,
@@ -66,7 +66,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       backgroundColor: colors.track,
     },
     rowTagInvite: {
-      backgroundColor: `${colors.warn}33`,
+      backgroundColor: `${colors.accent}33`,
     },
     rowTagText: {
       fontFamily: theme.fonts.semiBold,
@@ -75,7 +75,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       color: colors.text,
     },
     rowTagTextInvite: {
-      color: colors.warn,
+      color: colors.accentText,
     },
     rowResend: {
       width: 34,

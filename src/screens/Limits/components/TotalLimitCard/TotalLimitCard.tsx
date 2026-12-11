@@ -28,7 +28,7 @@ const TotalLimitCard = ({ total, currencyCode, onEdit }: Props) => {
   const status = getLimitStatus(total.spent, amount);
   const daysLeft = getDaysLeftInMonth();
   const pace = getDailyPace(total.spent, amount, daysLeft);
-  const barColor = status.level === 'over' ? colors.danger : status.level === 'near' ? colors.warn : colors.accent;
+  const barColor = status.level === 'over' ? colors.danger : status.level === 'near' ? colors.accent : colors.accent;
 
   return (
     <View style={styles.root}>

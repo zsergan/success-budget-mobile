@@ -200,7 +200,7 @@ describe('a failed sign-in', () => {
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
     expect(
       StyleSheet.flatten(screen.UNSAFE_getByProps({ accessibilityRole: 'alert' }).props.style).backgroundColor,
-    ).toBe(colorThemes.light.colors.dangerSoft);
+    ).toBe(colorThemes.light.colors.tDanger);
 
     mockedLogin.mockClear();
     await act(async () => fireEvent.changeText(screen.getByLabelText('Email'), 'anna@kovalenko.com'));

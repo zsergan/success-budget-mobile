@@ -141,7 +141,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
     },
     stepperLink: {
       fontFamily: theme.fonts.semiBold,
-      color: colors.accent,
+      color: colors.accentText,
     },
     calendarRoot: {
       marginTop: scaleSpace(theme.spacing.lg, layout),

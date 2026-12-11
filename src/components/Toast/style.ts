@@ -21,7 +21,7 @@ const createStyles = ({ colors, elevation }: ColorTheme) =>
       justifyContent: 'center',
       borderRadius: 16,
       borderWidth: TOAST_BORDER,
-      borderColor: colors.line,
+      borderColor: colors.hairline,
       backgroundColor: colors.elevated,
       ...elevation.toast,
     },
@@ -66,7 +66,7 @@ const createStyles = ({ colors, elevation }: ColorTheme) =>
     divider: {
       width: 1,
       height: 28,
-      backgroundColor: colors.line,
+      backgroundColor: colors.hairline,
     },
     dividerHidden: {
       opacity: 0,

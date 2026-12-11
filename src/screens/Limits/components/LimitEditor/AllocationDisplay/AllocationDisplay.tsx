@@ -2,7 +2,7 @@ import { Text, View } from 'react-native';
 
 import type { LimitModel } from '@api/models';
 import { useTheme, useThemedStyles } from '@hooks';
-import { formatCurrencyAmount } from '@shared/utils';
+import { formatCurrencyAmount, hexToRgba } from '@shared/utils';
 
 import createStyles from './style';
 
@@ -17,14 +17,15 @@ interface Props {
 const AllocationDisplay = ({ categoryLimits, committedTotal, overCommitted, total, currencyCode }: Props) => {
   const { colors } = useTheme().colorTheme;
   const styles = useThemedStyles(createStyles);
-  const allocationColors = [colors.accent, colors.accentDeep, colors.ok, colors.muted];
+  // accentText equals accent in the dark theme, so the second series is a lighter accent in both.
+  const allocationColors = [colors.accent, hexToRgba(colors.accent, 0.5), colors.ok, colors.muted];
 
   return (
     <View style={styles.section}>
       <View style={styles.sectionLabelRow}>
         <Text style={styles.sectionLabel}>Already committed to categories</Text>
 
-        <Text style={[styles.sectionHint, overCommitted && { color: colors.warn }]}>
+        <Text style={[styles.sectionHint, overCommitted && { color: colors.accentText }]}>
           {formatCurrencyAmount(committedTotal, currencyCode)}
         </Text>
       </View>

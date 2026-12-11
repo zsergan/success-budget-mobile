@@ -24,7 +24,7 @@ const limitName = ({ name, categories }: LimitModel) => name ?? categories[0]?.n
 const LimitsOverview = ({ limits, period, currencyCode, isHidden, onOpen }: Props) => {
   const { colors } = useTheme().colorTheme;
   const styles = useThemedStyles(createStyles);
-  const barColor = (level: LimitStatusLevel) => ({ ok: colors.ok, near: colors.warn, over: colors.danger })[level];
+  const barColor = (level: LimitStatusLevel) => ({ ok: colors.ok, near: colors.accent, over: colors.danger })[level];
   const money = (amount: string) => homeMoneyInline(amount, currencyCode, isHidden);
 
   const total = () => {

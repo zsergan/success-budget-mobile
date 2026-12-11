@@ -13,14 +13,14 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       paddingHorizontal: scaleSpace(14, layout),
       borderRadius: 16,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: colors.line,
+      borderColor: colors.hairline,
       backgroundColor: colors.surface,
     },
     code: {
       fontFamily: theme.fonts.semiBold,
       ...textRole('titleLg', layout),
       letterSpacing: 4,
-      color: colors.accent,
+      color: colors.accentText,
     },
   });
 

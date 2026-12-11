@@ -4,6 +4,9 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import type { InviteResponse } from '@api/dto';
 import { pressSheetBackdrop, resetSheets, swipeDownSheet, withSheetHost } from '@components/ConfirmationSheet/testing';
+import { renderedContrast, renderWithTheme } from '@components/ThemeProvider/themeTestUtils';
+import { colorThemes } from '@shared/theme';
+import { AA_NORMAL } from '@shared/utils/contrast';
 import InviteCodeDialog from './InviteCodeDialog';
 
 jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/src/mock'));
@@ -120,4 +123,15 @@ it.each([
 
   expect(onClose).toHaveBeenCalledTimes(1);
   expect(screen.queryByText(TITLE)).toBeNull();
+});
+
+it.each(['light', 'dark'] as const)('draws the code readable on its card in the %s theme', async (scheme) => {
+  const { setTheme } = await renderWithTheme(
+    withSheetHost(<InviteCodeDialog invite={INVITE} spaceName="Flat" onClose={jest.fn()} />),
+  );
+  await setTheme(scheme);
+
+  expect(renderedContrast(screen.getByText('042917'), colorThemes[scheme].colors.elevated)).toBeGreaterThanOrEqual(
+    AA_NORMAL,
+  );
 });

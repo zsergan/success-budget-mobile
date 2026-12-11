@@ -17,7 +17,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       paddingTop: scaleSpace(theme.spacing.lg, layout),
       paddingBottom: scaleSpace(14, layout),
       rowGap: scaleSpace(10, layout),
-      backgroundColor: colors.card,
+      backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.hairline,
     },
@@ -55,7 +55,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       color: colors.muted,
     },
     over: {
-      color: colors.dangerText,
+      color: colors.danger,
     },
     track: {
       height: 6,
