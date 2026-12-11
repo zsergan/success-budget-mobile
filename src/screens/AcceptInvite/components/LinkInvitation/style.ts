@@ -5,7 +5,7 @@ import type { ColorTheme } from '@shared/theme';
 import { scaleFont, scaleSpace, textRole } from '@shared/layout';
 import theme from '@shared/theme';
 
-const createStyles = ({ colors, elevation }: ColorTheme, layout: Layout) =>
+const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
   StyleSheet.create({
     root: {
       rowGap: scaleSpace(theme.spacing.lg, layout),
@@ -15,7 +15,8 @@ const createStyles = ({ colors, elevation }: ColorTheme, layout: Layout) =>
       padding: scaleSpace(theme.spacing.lg, layout),
       borderRadius: theme.radius.lg,
       backgroundColor: colors.surface,
-      ...elevation.card,
+      borderWidth: 1,
+      borderColor: colors.hairline,
     },
     spaceName: {
       width: '100%',

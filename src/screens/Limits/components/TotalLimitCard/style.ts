@@ -5,13 +5,12 @@ import type { ColorTheme } from '@shared/theme';
 import { capRole, scaleFont, scaleSpace } from '@shared/layout';
 import theme from '@shared/theme';
 
-const createStyles = ({ elevation }: ColorTheme, layout: Layout) =>
+const createStyles = (_: ColorTheme, layout: Layout) =>
   StyleSheet.create({
     root: {
       borderRadius: theme.radius.lg + 2,
       padding: scaleSpace(theme.spacing.xl, layout),
       rowGap: scaleSpace(theme.spacing.md, layout) - 1,
-      ...elevation.card,
     },
     gradient: {
       borderRadius: theme.radius.lg + 2,
