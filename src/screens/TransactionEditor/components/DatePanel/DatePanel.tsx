@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 
 import Button from '@components/Buttons/Button/Button';
+import ChoiceChip from '@components/Chip/ChoiceChip/ChoiceChip';
 import CalendarGrid from '@components/Period/RangePicker/CalendarGrid';
 import useBoundedHeight from '@components/Modals/BottomSheetModal/useBoundedHeight';
 import useThemedStyles from '@hooks/useThemedStyles';
@@ -55,22 +56,9 @@ const DatePanel = ({ pending, onCancel }: Props) => {
 
       <BottomSheetScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <View style={styles.quickRow}>
-          {quickDays.map(({ label, date }) => {
-            const isActive = pending === date;
-
-            return (
-              <TouchableOpacity
-                key={label}
-                style={[styles.quickChip, isActive && styles.quickChipActive]}
-                onPress={() => pick(date)}
-                activeOpacity={0.7}
-                accessibilityRole="button"
-                accessibilityState={{ selected: isActive }}
-              >
-                <Text style={[styles.quickText, isActive && styles.quickTextActive]}>{label}</Text>
-              </TouchableOpacity>
-            );
-          })}
+          {quickDays.map(({ label, date }) => (
+            <ChoiceChip key={label} label={label} isSelected={pending === date} onPress={() => pick(date)} />
+          ))}
         </View>
 
         <CalendarGrid

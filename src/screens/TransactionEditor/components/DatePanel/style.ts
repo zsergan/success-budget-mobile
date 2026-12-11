@@ -20,35 +20,13 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       paddingBottom: scaleSpace(theme.spacing.lg, layout),
       rowGap: scaleSpace(theme.spacing.md, layout),
     },
+    // The chips' 44-pt targets reach 6 pt past their pills; the row keeps the pills where the design puts them.
     quickRow: {
-      marginTop: scaleSpace(theme.spacing.lg, layout),
+      marginTop: scaleSpace(theme.spacing.lg, layout) - 6,
+      marginBottom: -6,
       flexDirection: 'row',
+      flexWrap: 'wrap',
       columnGap: scaleSpace(7, layout),
-    },
-    quickChip: {
-      minHeight: 34,
-      paddingHorizontal: scaleSpace(14, layout),
-      paddingVertical: scaleSpace(theme.spacing.xs, layout),
-      borderRadius: 11,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderWidth: 1,
-      borderColor: colors.hairline,
-    },
-    // Inverted like the sheet's main action: `secondary` is the sheet's own colour in the dark theme.
-    quickChipActive: {
-      backgroundColor: colors.text,
-      borderColor: colors.text,
-    },
-    // Plus Jakarta Sans under-measures its own width and clips the last glyph (see cde3346).
-    quickText: {
-      paddingRight: 2,
-      fontFamily: theme.fonts.bold,
-      fontSize: scaleFont(theme.fontSizes.caption, layout),
-      color: colors.muted,
-    },
-    quickTextActive: {
-      color: colors.bg,
     },
     note: {
       fontFamily: theme.fonts.medium,
