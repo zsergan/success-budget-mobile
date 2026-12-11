@@ -67,6 +67,15 @@ and is stored under `THEME_PREFERENCE_KEY`. Startup and native surfaces:
   covers the status bar and fades out 18 pt below them. Controls on it use
   `glass.chip` fills; a selected chip is solid `colors.text` with
   `colors.bg` text in both schemes.
+- Selection controls follow Foundation.dc.html → Selection controls, one
+  component each in `src/components/`: `SegmentedControl` for a mode of the
+  same content (regular in forms, sheets and screens, compact inside cards;
+  only an icon may carry a colour), `ChoiceChip` for presets, grouping and
+  quick picks, and `FilterChip` for list filters. A selected chip or active
+  filter is solid `colors.text` with `colors.bg` text, its avatar drawn by
+  `InverseTheme`; a selected category tile has a 2-pt `colors.text` ring and
+  `SelectionCheck`. Amber never marks a selection, except the calendar's
+  selected day.
 - The default `theme` export (fonts, sizes, spacing, radii) is the same in
   both schemes and stays static.
 - `ThemeProvider` resolves the preference and the device appearance into the
