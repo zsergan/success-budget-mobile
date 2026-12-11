@@ -1,7 +1,7 @@
 import type { ReactNode, Ref } from 'react';
 import { useState } from 'react';
 import type { AppStateStatus } from 'react-native';
-import { AccessibilityInfo, AppState, BackHandler, Keyboard, PixelRatio, Text } from 'react-native';
+import { AccessibilityInfo, AppState, BackHandler, Keyboard, PixelRatio, StyleSheet, Text } from 'react-native';
 import { Provider } from 'react-redux';
 import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -2188,6 +2188,12 @@ describe('TransactionFlowSheet', () => {
     open(TransactionType.INCOME);
     await settle();
     fireEvent.changeText(screen.getByLabelText('Amount'), '500');
+    expect(screen.getByText('No income categories yet')).toBeTruthy();
+    expect(StyleSheet.flatten(screen.getByRole('button', { name: 'Create category' }).props.style)).toMatchObject({
+      alignSelf: 'stretch',
+      borderWidth: 1,
+      backgroundColor: 'transparent',
+    });
     fireEvent.press(screen.getByText('Create category'));
     expect(screen.getByPlaceholderText('My category')).toBeTruthy();
 

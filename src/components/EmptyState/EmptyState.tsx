@@ -63,7 +63,7 @@ const EmptyState = ({
           variant={actionVariant}
           onPress={onActionPress}
           icon={actionIcon && <Icon name={actionIcon} size={16} color={actionIconColor(actionVariant, colors)} />}
-          style={styles.action}
+          style={[styles.action, actionVariant === 'tertiary' && styles.tertiaryAction]}
           withShadow={actionVariant === 'primary'}
         />
       )}
@@ -73,7 +73,7 @@ const EmptyState = ({
           title={secondaryActionLabel}
           variant="tertiary"
           onPress={onSecondaryActionPress}
-          style={[styles.action, styles.secondaryActionBorder]}
+          style={[styles.action, styles.tertiaryAction]}
         />
       )}
     </View>

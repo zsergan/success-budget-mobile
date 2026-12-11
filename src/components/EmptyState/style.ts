@@ -58,7 +58,8 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       borderStyle: 'solid',
       borderColor: colors.hairline,
     },
-    secondaryActionBorder: {
+    // Tertiary is outlined here, in either slot, so it still reads as a button on the card.
+    tertiaryAction: {
       borderWidth: 1,
       borderColor: colors.hairline,
     },

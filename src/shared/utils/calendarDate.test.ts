@@ -1,6 +1,7 @@
 import {
   calendarDateInZone,
   compareCalendarDates,
+  currentMonthName,
   daysBetween,
   deviceToday,
   endOfMonth,
@@ -190,6 +191,10 @@ describe('formatting', () => {
   it('names the stored day, never the one before it in a zone west of UTC', () => {
     expect(formatLongDate('2026-10-01')).toBe('Oct 1, 2026');
     expect(formatCalendarDate('2026-01-01', { month: 'long', year: 'numeric' })).toBe('January 2026');
+  });
+
+  it('names the current month without its year', () => {
+    expect(currentMonthName('2026-12-01')).toBe('December');
   });
 
   it('says Today and Yesterday relative to the given day', () => {

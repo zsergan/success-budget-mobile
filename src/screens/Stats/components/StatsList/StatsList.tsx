@@ -3,7 +3,7 @@ import { useRef } from 'react';
 import type { ListRenderItem } from 'react-native';
 import { FlatList, Text, View } from 'react-native';
 
-import { Icon, useTabBarInset } from '@components';
+import { Button, Icon, useTabBarInset } from '@components';
 import { useLayout, useScreenRefresh, useTheme, useThemedStyles } from '@hooks';
 import { scaleSpace } from '@shared/layout';
 import theme from '@shared/theme';
@@ -40,7 +40,9 @@ const emptyCopy = ({ type, isZeroTotal, canSwitch }: BreakdownEmptyItem) => {
       ? `${isIncome ? 'Income in this period adds' : 'Expenses in this period add'} up to zero.`
       : `It appears once ${isIncome ? 'income' : 'an expense'} is recorded in this period.`;
 
-  return { title, text };
+  const switchLabel = canSwitch ? (isIncome ? 'Show expenses' : 'Show income') : null;
+
+  return { title, text, switchLabel };
 };
 
 interface Props {
@@ -157,6 +159,19 @@ const StatsList = ({
 
             <Text style={styles.emptyTitle}>{copy.title}</Text>
             <Text style={styles.emptyText}>{copy.text}</Text>
+
+            {copy.switchLabel && (
+              <Button
+                title={copy.switchLabel}
+                variant="tertiary"
+                onPress={() =>
+                  onBreakdownTypeChange(
+                    item.type === TransactionType.INCOME ? TransactionType.EXPENSE : TransactionType.INCOME,
+                  )
+                }
+                style={styles.emptyAction}
+              />
+            )}
           </View>
         );
       }

@@ -2,10 +2,12 @@ import { StyleSheet } from 'react-native';
 
 import type { Layout } from '@shared/layout';
 import type { ColorTheme } from '@shared/theme';
-import { scaleFont, scaleSpace, screenPadding } from '@shared/layout';
+import { fitHeight, scaleFont, scaleSpace, screenPadding } from '@shared/layout';
 import theme from '@shared/theme';
 
 const CARD_RADIUS = 18;
+// The breakdown card's own action is compact: the card sits among the report's blocks.
+const EMPTY_ACTION_HEIGHT = 44;
 export const BREAKDOWN_PLACEHOLDER_HEIGHT = 260;
 
 // The donut and the rows are separate list items drawn as one card: the donut
@@ -78,6 +80,13 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       fontSize: scaleFont(theme.fontSizes.caption, layout),
       lineHeight: scaleFont(17, layout),
       color: colors.muted,
+    },
+    emptyAction: {
+      alignSelf: 'stretch',
+      marginTop: scaleSpace(theme.spacing.xs, layout),
+      ...fitHeight(EMPTY_ACTION_HEIGHT, scaleFont(theme.lineHeights.bodyLg, layout), 1),
+      borderWidth: 1,
+      borderColor: colors.hairline,
     },
   });
 
