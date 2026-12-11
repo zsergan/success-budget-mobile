@@ -3,7 +3,7 @@ import { Text, TouchableOpacity, View } from 'react-native';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 
 import type { LimitModel } from '@api/models';
-import { Icon } from '@components';
+import { Icon, SegmentedControl } from '@components';
 import KeyboardDoneButton from '@components/Form/KeyboardDoneButton/KeyboardDoneButton';
 import useKeyboardHeight from '@hooks/useKeyboardHeight';
 import { useTheme, useThemedStyles } from '@hooks';
@@ -16,7 +16,6 @@ import { selectCurrentSpaceCurrencyCode } from '@redux/state/space/selectors';
 import { formatCurrencyAmount } from '@shared/utils';
 import type { LimitScope } from './types';
 import { getCommittedTotal, isOverCommitted } from './allocation';
-import ScopeSwitcher from './ScopeSwitcher/ScopeSwitcher';
 import NameAmountFields from './NameAmountFields/NameAmountFields';
 import CategoryPicker from './CategoryPicker/CategoryPicker';
 import AllocationDisplay from './AllocationDisplay/AllocationDisplay';
@@ -24,6 +23,12 @@ import ActionRow from './ActionRow/ActionRow';
 import useLimitEditorForm from './useLimitEditorForm';
 
 import createStyles from './style';
+
+const SCOPES: { value: LimitScope; label: string }[] = [
+  { value: 'category', label: 'One category' },
+  { value: 'group', label: 'Group' },
+  { value: 'total', label: 'Monthly total' },
+];
 
 interface Props {
   limit?: LimitModel;
@@ -133,7 +138,13 @@ const LimitEditorSheet = ({ limit, initialScope, onRequestDelete }: Props) => {
           </TouchableOpacity>
         </View>
 
-        <ScopeSwitcher scope={scope} onScopeChange={setScope} />
+        <SegmentedControl
+          options={SCOPES}
+          value={scope}
+          onChange={setScope}
+          accessibilityLabel="Limit scope"
+          style={styles.scope}
+        />
       </View>
 
       <BottomSheetScrollView

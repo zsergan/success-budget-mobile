@@ -48,6 +48,11 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       borderWidth: 1.5,
       borderColor: colors.hairline,
     },
+    // The same ring as the transaction form's tiles: neutral, so it shows on a category of any colour.
+    categoryIconBoxSelected: {
+      borderWidth: 2,
+      borderColor: colors.text,
+    },
     categoryName: {
       fontFamily: theme.fonts.semiBold,
       fontSize: scaleFont(10, layout),
@@ -61,19 +66,6 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
     categoryNameTaken: {
       color: colors.muted,
       opacity: 0.6,
-    },
-    selectedBadge: {
-      position: 'absolute',
-      top: -6,
-      right: -6,
-      width: 18,
-      height: 18,
-      borderRadius: 9,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: colors.accent,
-      borderWidth: 2,
-      borderColor: colors.elevated,
     },
     takenBadge: {
       position: 'absolute',
