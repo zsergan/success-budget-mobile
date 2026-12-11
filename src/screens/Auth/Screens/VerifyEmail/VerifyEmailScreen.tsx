@@ -81,7 +81,7 @@ const VerifyEmailScreen = ({ navigation }: Props) => {
     >
       {failure && (
         <View style={styles.failure}>
-          <VerifyEmailFailureBanner failure={failure} isRetrying={isVerifying} onRetry={verify} />
+          <VerifyEmailFailureBanner failure={failure} />
         </View>
       )}
 

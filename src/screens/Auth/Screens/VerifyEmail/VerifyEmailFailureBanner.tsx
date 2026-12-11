@@ -5,8 +5,6 @@ import type { VerifyEmailFailure } from './verifyEmailFailure';
 
 interface Props {
   failure: VerifyEmailFailure;
-  isRetrying?: boolean;
-  onRetry: () => void;
 }
 
 const waitText = (seconds: number) =>
@@ -26,33 +24,25 @@ const RateLimitedBanner = ({ retryAt }: { retryAt?: number }) => {
 };
 
 // A wrong code shows on the field itself, and the outcomes that leave for Sign In show there.
-const VerifyEmailFailureBanner = ({ failure, isRetrying, onRetry }: Props) => {
+const VerifyEmailFailureBanner = ({ failure }: Props) => {
   switch (failure.kind) {
     case 'connection':
       return (
         <Banner
           variant="card"
-          tone="warn"
+          tone="danger"
           icon="offline"
           title="Couldn’t reach the server"
           text="Your code is kept. Check your connection and try again."
-          actionLabel="Retry"
-          actionIcon="refresh"
-          isBusy={isRetrying}
-          onAction={onRetry}
         />
       );
     case 'server':
       return (
         <Banner
           variant="card"
-          tone="warn"
+          tone="danger"
           title="Verification is temporarily unavailable"
           text="The problem is on our side. Your code is kept. Try again in a few minutes."
-          actionLabel="Try again"
-          actionIcon="refresh"
-          isBusy={isRetrying}
-          onAction={onRetry}
         />
       );
     case 'rateLimited':

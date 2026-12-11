@@ -112,7 +112,7 @@ const DeleteAccountScreen = ({ navigation }: Props) => {
         return (
           <Banner
             variant="card"
-            tone="warn"
+            tone="danger"
             icon="offline"
             title="Couldn’t reach the server"
             text="The request couldn’t be sent. Check your connection and try again."

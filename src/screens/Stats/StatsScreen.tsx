@@ -5,16 +5,16 @@ import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { useNavigation, useRoute } from '@react-navigation/native';
 
 import {
-  Banner,
   BottomSheetModal as BottomModal,
   GlassHeader,
   RangePickerSheet,
+  RefreshBanner,
   ScreenFrame,
   SpacesSheet,
   useGlassHeader,
   useTransactionFlow,
 } from '@components';
-import { usePeriod, useRefreshOnReturn, useThemedStyles } from '@hooks';
+import { usePeriod, useRefreshFailure, useRefreshOnReturn, useThemedStyles } from '@hooks';
 import { useAppDispatch, useAppSelector } from '@redux/hooks';
 import { selectProfileId } from '@redux/state/profile/selectors';
 import { selectCurrentSpaceId } from '@redux/state/space/selectors';
@@ -32,7 +32,6 @@ import { toHistoryFilter } from './historyFilter';
 import useSpaceStatus from './hooks/useSpaceStatus';
 import useStatsData from '@hooks/useStatsData';
 import useStatsSelection from './hooks/useStatsSelection';
-import useUpdateFailure from './hooks/useUpdateFailure';
 import type { BreakdownGroup } from './statsItems';
 import { buildStatsItems, getPreviewHiddenKeys, toGroups } from './statsItems';
 import { getStatsViewState } from './statsViewState';
@@ -66,6 +65,7 @@ const StatsScreen = () => {
     loadFailed,
     loadError,
     accessDenied,
+    explainsRefresh,
   } = useStatsData(range, breakdownType);
   useRefreshOnReturn(refreshIfStale);
 
@@ -110,10 +110,11 @@ const StatsScreen = () => {
       <StatsFailure variant="loadFailed" error={loadError} onAction={retryFailed} />
     ) : null;
 
-  const updateFailure = useUpdateFailure({
-    attempt: failure ? null : failedUpdateAttempt,
+  const updateFailure = useRefreshFailure({
+    failed: !failure && failedUpdateAttempt !== null,
     isUpdating,
-    retryFailed,
+    retry: retryFailed,
+    explains: (endpointName, args) => !failure && explainsRefresh(endpointName, args),
   });
 
   const viewState = getStatsViewState(summary.data);
@@ -186,13 +187,7 @@ const StatsScreen = () => {
               header={
                 updateFailure.isShown && !failure ? (
                   <View style={styles.banner}>
-                    <Banner
-                      tone="danger"
-                      text="Couldn’t update. You’re seeing the last loaded data."
-                      actionLabel="Retry"
-                      isBusy={updateFailure.isRetrying}
-                      onAction={updateFailure.retry}
-                    />
+                    <RefreshBanner isRetrying={updateFailure.isRetrying} onRetry={updateFailure.retry} />
                   </View>
                 ) : undefined
               }

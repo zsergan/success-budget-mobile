@@ -10,25 +10,35 @@ import {
   Fab,
   GlassHeader,
   PendingWritesBanner,
+  RefreshBanner,
   ScreenFrame,
   SpaceSwitcher,
   useGlassHeader,
   useTabBarInset,
   useTransactionFlow,
 } from '@components';
-import { useBalanceVisibility, useRefreshOnReturn, useScreenRefresh, useSpaceRefresh, useThemedStyles } from '@hooks';
+import {
+  useBalanceVisibility,
+  useRefreshFailure,
+  useRefreshOnReturn,
+  useScreenRefresh,
+  useSpaceRefresh,
+  useThemedStyles,
+} from '@hooks';
 import useStatsData from '@hooks/useStatsData';
+import type { ExplainsRead } from '@redux/api/explainedReads';
 import { getLoadState } from '@redux/api/loadState';
 import { useAppSelector, useRecentArg, useSpaceArg } from '@redux/hooks';
-import { useGetLimitsQuery } from '@redux/state/limit/api';
+import { limitApi, useGetLimitsQuery } from '@redux/state/limit/api';
 import { selectProfileId } from '@redux/state/profile/selectors';
-import { useGetSpacesQuery } from '@redux/state/space/api';
+import { spaceApi, useGetSpacesQuery } from '@redux/state/space/api';
 import {
   selectCurrentSpace,
   selectCurrentSpaceCurrencyCode,
   selectIsPersonalSpace,
 } from '@redux/state/space/selectors';
-import { useGetRecentTransactionsQuery } from '@redux/state/transaction/api';
+import type { RecentTransactionsArg } from '@redux/state/transaction/api';
+import { transactionApi, useGetRecentTransactionsQuery } from '@redux/state/transaction/api';
 import type { ViewSelection } from '@redux/state/transactionFlow/selection';
 import { rangeSelection } from '@redux/state/transactionFlow/selection';
 import { ScreenNames, TransactionType } from '@shared/enums';
@@ -76,7 +86,8 @@ const HomeScreen = ({ navigation, route }: Props) => {
   const { range, isCurrent, showMonthOf } = month;
   const stats = useStatsData(range, TransactionType.EXPENSE, { withTrend: false });
   useRefreshOnReturn(stats.refreshIfStale);
-  const recentQuery = useGetRecentTransactionsQuery(useRecentArg(range));
+  const recentArg = useRecentArg(range);
+  const recentQuery = useGetRecentTransactionsQuery(recentArg);
   const activity = getLoadState(recentQuery);
   // Limits count the device's current month only, so another month shows none.
   const limitsQuery = useGetLimitsQuery(useSpaceArg());
@@ -107,7 +118,6 @@ const HomeScreen = ({ navigation, route }: Props) => {
   const isEmptyMonth = !!summary && summary.has_any_transactions && summary.transactions_count === 0;
   // What is shown stays, flagged, when a refresh of any block could not bring it up to date.
   const refreshFailed = stats.updateFailed || activity.hasRefreshError || limitsRefreshFailed || spacesRefreshFailed;
-  const showsFailure = refreshFailed || stats.isUnreconciled;
   const anchor = fromDate;
   const currentName = monthName(new Date());
   const previewMonth = monthName(range.from, range.from.getFullYear() !== new Date().getFullYear());
@@ -128,6 +138,29 @@ const HomeScreen = ({ navigation, route }: Props) => {
     if (limitsRefreshFailed) limitsQuery.refetch();
     if (spacesRefreshFailed) spacesQuery.refetch();
   };
+  const isUpdating = stats.isUpdating || recentQuery.isFetching || limitsQuery.isFetching || spacesQuery.isFetching;
+  // The reads behind `refreshFailed`, each while what it would leave on screen is shown.
+  const explainsRefresh: ExplainsRead = (endpointName, args) => {
+    const arg = args as Partial<RecentTransactionsArg> | undefined;
+
+    switch (endpointName) {
+      case transactionApi.endpoints.getRecentTransactions.name:
+        return (
+          recentQuery.currentData !== undefined &&
+          recentArg !== skipToken &&
+          arg?.spaceId === recentArg.spaceId &&
+          arg.fromDate === recentArg.fromDate &&
+          arg.toDate === recentArg.toDate
+        );
+      case limitApi.endpoints.getLimits.name:
+        return !!shownLimits && arg?.spaceId === spaceId;
+      case spaceApi.endpoints.getSpaces.name:
+        return spacesQuery.currentData !== undefined;
+      default:
+        return stats.explainsRefresh(endpointName, args);
+    }
+  };
+  const refreshFailure = useRefreshFailure({ failed: refreshFailed, isUpdating, retry, explains: explainsRefresh });
 
   const screenRefresh = useScreenRefresh({
     scrollRef,
@@ -137,7 +170,7 @@ const HomeScreen = ({ navigation, route }: Props) => {
       if (!limitsQuery.isUninitialized) limitsQuery.refetch();
       if (!spacesQuery.isUninitialized) spacesQuery.refetch();
     },
-    isBusy: stats.isUpdating || recentQuery.isFetching || limitsQuery.isFetching || spacesQuery.isFetching,
+    isBusy: isUpdating,
     progressViewOffset: contentTop,
   });
 
@@ -177,19 +210,21 @@ const HomeScreen = ({ navigation, route }: Props) => {
             scrollIndicatorInsets={{ top: header.rowsHeight, bottom: obstruction }}
             showsVerticalScrollIndicator={false}
           >
-            {showsFailure && (
+            {refreshFailure.isShown ? (
               <View style={styles.banner}>
-                <Banner
-                  tone="danger"
-                  text={
-                    refreshFailed
-                      ? 'Couldn’t update. Showing what was loaded before.'
-                      : 'The figures changed while they loaded and may not add up.'
-                  }
-                  actionLabel="Retry"
-                  onAction={retry}
-                />
+                <RefreshBanner isRetrying={refreshFailure.isRetrying} onRetry={refreshFailure.retry} />
               </View>
+            ) : (
+              stats.isUnreconciled && (
+                <View style={styles.banner}>
+                  <Banner
+                    tone="danger"
+                    text="The figures changed while they loaded and may not add up."
+                    actionLabel="Retry"
+                    onAction={retry}
+                  />
+                </View>
+              )
             )}
 
             <PendingWritesBanner style={styles.banner} />

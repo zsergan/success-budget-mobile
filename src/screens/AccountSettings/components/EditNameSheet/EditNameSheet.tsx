@@ -58,7 +58,7 @@ const EditNameForm = ({ savedName, onSaved, onCloseRequest, onStateChange }: For
       {failure && (
         <Banner
           variant="card"
-          tone="warn"
+          tone="danger"
           icon={failure.kind === 'connection' ? 'offline' : 'alert'}
           title="Couldn’t save your name"
           text={
@@ -66,9 +66,6 @@ const EditNameForm = ({ savedName, onSaved, onCloseRequest, onStateChange }: For
               ? 'What you typed is kept. Check your connection and try again.'
               : `${failure.text} What you typed is kept.`
           }
-          actionLabel="Retry"
-          isBusy={isSaving}
-          onAction={onSubmit}
         />
       )}
 
@@ -167,7 +164,7 @@ const EditNameSheet = ({ isVisible, savedName, onClose }: Props) => {
                 title: 'Discard changes?',
                 description: 'Your new name won’t be saved. The saved name stays as it was.',
                 primaryAction: {
-                  label: 'Discard',
+                  label: 'Discard changes',
                   tone: 'danger',
                   onPress: () => {
                     setAskingDiscard(false);

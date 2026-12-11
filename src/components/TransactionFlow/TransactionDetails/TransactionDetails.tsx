@@ -259,7 +259,11 @@ const TransactionDetails = ({
             <Text style={styles.editButtonText}>Edit</Text>
           </TouchableOpacity>
 
-          <DeleteButton isDeleting={isSaving} disabled={!canAct} onPress={onDelete} />
+          <DeleteButton
+            isDeleting={isSaving}
+            disabled={!canAct}
+            onPress={notice === 'deleteFailed' ? onRetryDelete : onDelete}
+          />
         </>
       )}
     </View>

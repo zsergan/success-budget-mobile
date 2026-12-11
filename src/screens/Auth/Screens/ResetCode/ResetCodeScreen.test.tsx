@@ -225,8 +225,9 @@ describe('code failures', () => {
     expect(screen.getByText('Your code is kept. Check your connection and try again.')).toBeTruthy();
     expect(codeField().props.value).toBe('042917');
     expect(store.getState().passwordReset.challenge?.wrongCodes).toBe(0);
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
 
-    await press('Retry');
+    await press('Next');
 
     expect(sentTo('verify')).toEqual([
       { email: 'anna@kovalenko.co', code: '042917' },

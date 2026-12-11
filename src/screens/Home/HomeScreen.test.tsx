@@ -6,10 +6,14 @@ import { NavigationContainer, createNavigationContainerRef } from '@react-naviga
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 
+import { bindTestSession } from '@api/testing';
 import type { GetLimitsResponse, LimitView, Space } from '@api/dto';
 import { withSheetHost } from '@components/ConfirmationSheet/testing';
-import { withToasts } from '@components/Toast/testing';
+import { RefreshBanner } from '@components';
+import { REFRESH_FAILED_TEXT } from '@components/RefreshBanner/RefreshBanner';
+import { toastCount, withToasts } from '@components/Toast/testing';
 import { logoutMe } from '@redux/state/auth/thunks';
+import { baseApi, spaceTags } from '@redux/api/baseApi';
 import { REFRESH_COOLDOWN_MS } from '@hooks/useScreenRefresh';
 import { createAppStore } from '@redux/Store';
 import { withProfile } from '@redux/state/profile/fixtures';
@@ -19,6 +23,7 @@ import { activateSpace } from '@redux/state/space/thunks';
 import { feedDto, transactionDto } from '@redux/state/transaction/fixtures';
 import { STATS_FIXTURES } from '@screens/Stats/fixtures/statsFixtures';
 import { AppColor, ScreenNames, SpaceType, TransactionType } from '@shared/enums';
+import { RATE_LIMITED_MESSAGE } from '@shared/utils/error';
 import type { MainTabParamList } from '@shared/types';
 import HomeScreen from './HomeScreen';
 
@@ -47,10 +52,9 @@ jest.mock('@gorhom/bottom-sheet', () => {
 });
 
 const mockedRequest = jest.fn();
-jest.mock('@api/instance', () => ({
-  ApiClient: () => ({}),
-  createHttpClient: () => ({ request: (...args: unknown[]) => mockedRequest(...args) }),
-}));
+jest.mock('@api/instance', () =>
+  jest.requireActual('@api/testing').withTransport((request: unknown) => mockedRequest(request)),
+);
 jest.mock('expo-secure-store');
 
 jest.useFakeTimers({ now: new Date(2026, 8, 28, 12) });
@@ -103,6 +107,7 @@ const Stub = () => <Text>Elsewhere</Text>;
 
 const renderHome = (type = SpaceType.GROUP, memberCount = 3) => {
   const store = createAppStore();
+  bindTestSession(store);
   withProfile(store);
   store.dispatch(
     spaceApi.util.upsertQueryEntries([
@@ -496,7 +501,6 @@ describe('HomeScreen', () => {
     const EUR = { id: 2, code: 'EUR', name: 'Euro' };
     const pull = () => act(() => screen.getByTestId('home-dashboard').props.refreshControl.props.onRefresh());
     const spinner = () => screen.getByTestId('home-dashboard').props.refreshControl.props.refreshing;
-    const BANNER = 'Couldn’t update. Showing what was loaded before.';
 
     let answerSpaces: () => Promise<{ data: unknown }>;
     const failSpaces = () =>
@@ -591,16 +595,19 @@ describe('HomeScreen', () => {
       await settle();
       expect(currency()).toBe('USD');
       expect(screen.getByText('$1 185.60')).toBeTruthy();
-      expect(screen.getByText(BANNER)).toBeTruthy();
+      expect(screen.getByText(REFRESH_FAILED_TEXT)).toBeTruthy();
+      expect(screen.UNSAFE_getByType(RefreshBanner)).toBeTruthy();
       expect(spinner()).toBe(false);
+      expect(toastCount()).toBe(0);
 
       answerSpaces = changedSpaces;
       mockedRequest.mockClear();
-      fireEvent.press(screen.getByText('Retry'));
+      fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
+      expect(screen.getByRole('button', { name: 'Retry' }).props.accessibilityState).toMatchObject({ busy: true });
       await settle();
 
       expect(currency()).toBe('EUR');
-      expect(screen.queryByText(BANNER)).toBeNull();
+      expect(screen.queryByText(REFRESH_FAILED_TEXT)).toBeNull();
       expect(requests('/spaces')).toHaveLength(1);
       expect(requests('/statistics/summary')).toHaveLength(0);
     });
@@ -724,5 +731,112 @@ describe('HomeScreen limits', () => {
     await settle();
     expect(screen.getByText('September net')).toBeTruthy();
     expect(dashboard().queryByText('Limits')).toBeNull();
+  });
+});
+
+// Through the app's own HTTP client: only the transport answers 429.
+describe('HomeScreen refresh the server rate-limits', () => {
+  const period = { time_zone: 'Europe/Berlin', start_date: '2026-09-01', end_date: '2026-09-30' };
+  const pull = () => act(() => screen.getByTestId('home-dashboard').props.refreshControl.props.onRefresh());
+  const tooManyRequests = () =>
+    Promise.reject({
+      response: { status: 429, data: { statusCode: 429, message: 'Slow down', path: '', timestamp: '' } },
+    });
+  const banners = () => screen.UNSAFE_queryAllByType(RefreshBanner);
+  const retryButton = () => screen.getByRole('button', { name: 'Retry' });
+
+  let limited: string | null;
+  let answerLimited: () => Promise<unknown>;
+
+  const openHome = async () => {
+    const store = renderHome();
+    await settle();
+    expect(screen.getByText('$1 185.60')).toBeTruthy();
+    expect(screen.getByText('Monthly limit')).toBeTruthy();
+    expect(screen.getByText('Food')).toBeTruthy();
+    return store;
+  };
+
+  beforeEach(async () => {
+    await AsyncStorage.clear();
+    limitsResponse = { ...NO_LIMITS, period, total: { ...limitView(9, 'Total', '4500.00', 3150), name: 'Total' } };
+    limited = null;
+    answerLimited = tooManyRequests;
+    mockedRequest.mockImplementation((config: RequestConfig) => {
+      if (limited !== null && config.url.endsWith(limited)) return answerLimited();
+      if (config.url === '/spaces') return Promise.resolve({ data: [space(SpaceType.GROUP)] });
+      return respond(config);
+    });
+  });
+
+  it.each(['/spaces', '/limits', '/transactions/feed', '/statistics/summary', '/statistics/breakdown'])(
+    'keeps what %s showed under the one refresh banner, with no rate-limit toast, until a Retry succeeds',
+    async (end) => {
+      await openHome();
+      limited = end;
+      const sent = requests(end).length;
+
+      pull();
+      await settle();
+      expect(requests(end)).toHaveLength(sent + 1);
+      expect(screen.getByText('$1 185.60')).toBeTruthy();
+      expect(screen.getByText('Monthly limit')).toBeTruthy();
+      expect(screen.getByText('Food')).toBeTruthy();
+      expect(banners()).toHaveLength(1);
+      expect(screen.getByText(REFRESH_FAILED_TEXT)).toBeTruthy();
+      expect(toastCount()).toBe(0);
+
+      // A Retry the server rate-limits again stays busy while it waits, then keeps the banner, still without a toast.
+      let release: () => void = () => {};
+      answerLimited = () => new Promise((_resolve, reject) => (release = () => void tooManyRequests().catch(reject)));
+      fireEvent.press(retryButton());
+      await settle();
+      expect(retryButton().props.accessibilityState).toMatchObject({ busy: true });
+      await act(async () => release());
+      await settle();
+      expect(banners()).toHaveLength(1);
+      expect(retryButton().props.accessibilityState).toMatchObject({ busy: false });
+      expect(toastCount()).toBe(0);
+
+      limited = null;
+      fireEvent.press(retryButton());
+      await settle();
+      expect(banners()).toHaveLength(0);
+      expect(toastCount()).toBe(0);
+    },
+  );
+
+  // Limits explains no refresh failure of its own, so a limits read Home does not show in view keeps its toast.
+  describe('leaves the rate-limit toast to a limits refresh', () => {
+    const refreshLimits = (store: ReturnType<typeof renderHome>) =>
+      act(() => void store.dispatch(baseApi.util.invalidateTags(spaceTags(1, 'Limits'))));
+
+    it('while another tab is shown', async () => {
+      const store = await openHome();
+      limited = '/limits';
+
+      act(() => navigationRef.navigate(ScreenNames.LIMITS_TAB));
+      refreshLimits(store);
+      await settle();
+
+      expect(requests('/limits')).toHaveLength(2);
+      expect(toastCount()).toBe(1);
+      expect(screen.getByText(RATE_LIMITED_MESSAGE)).toBeTruthy();
+    });
+
+    it('for a month whose limits Home does not show', async () => {
+      const store = await openHome();
+      fireEvent.press(screen.getByLabelText('Previous month'));
+      await settle();
+      expect(screen.getByText('August net')).toBeTruthy();
+      limited = '/limits';
+
+      refreshLimits(store);
+      await settle();
+
+      expect(requests('/limits')).toHaveLength(2);
+      expect(toastCount()).toBe(1);
+      expect(banners()).toHaveLength(0);
+    });
   });
 });

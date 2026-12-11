@@ -5,8 +5,11 @@ import { NavigationContainer, createNavigationContainerRef } from '@react-naviga
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 
+import { bindTestSession } from '@api/testing';
 import { withSheetHost } from '@components/ConfirmationSheet/testing';
 import { useToastControl } from '@components/Toast/ToastProvider';
+import { RefreshBanner } from '@components';
+import { REFRESH_FAILED_TEXT } from '@components/RefreshBanner/RefreshBanner';
 import { toastCount, withToasts } from '@components/Toast/testing';
 import focusedRoutePath from '@navigation/focusedRoutePath';
 import StatsNavigator from '@navigation/StatsNavigator';
@@ -58,10 +61,9 @@ jest.mock('@gorhom/bottom-sheet', () => {
 
 const mockedRequest = jest.fn();
 
-jest.mock('@api/instance', () => ({
-  ApiClient: () => ({}),
-  createHttpClient: () => ({ request: (...args: unknown[]) => mockedRequest(...args) }),
-}));
+jest.mock('@api/instance', () =>
+  jest.requireActual('@api/testing').withTransport((request: unknown) => mockedRequest(request)),
+);
 jest.mock('expo-secure-store');
 
 // RTK Query schedules cache removal and batched notifications on timers that would otherwise outlive the test.
@@ -165,6 +167,7 @@ const RoutedContainer = ({ children }: { children: ReactNode }) => {
 const renderStats = ({ spaceId = 1 }: { spaceId?: number | null } = {}) => {
   // An open app: while it launches, the launch makes the first selection.
   const store = createAppStore({ launch: { ...launchInitialState, phase: 'ready' } });
+  bindTestSession(store);
   withProfile(store);
   if (spaceId !== null) store.dispatch(activateSpace(spaceId));
   // The app keeps the spaces list subscribed from sign-in on.
@@ -199,7 +202,7 @@ const spacesRequests = () => mockedRequest.mock.calls.filter(([config]: [Request
 
 const settle = () => act(async () => jest.advanceTimersByTimeAsync(10));
 
-const STALE_BANNER = 'Couldn’t update. You’re seeing the last loaded data.';
+const STALE_BANNER = REFRESH_FAILED_TEXT;
 const bannerRetry = () => screen.getByRole('button', { name: 'Retry' });
 // Lets an exit animation finish.
 const afterExit = () => act(async () => jest.advanceTimersByTimeAsync(300));
@@ -684,6 +687,7 @@ describe('StatsScreen', () => {
 
     expect(screen.getByText(STALE_BANNER)).toBeTruthy();
     expect(within(screen.getByTestId('stats-report')).getByText(STALE_BANNER)).toBeTruthy();
+    expect(screen.UNSAFE_getByType(RefreshBanner)).toBeTruthy();
     expect(toastCount()).toBe(0);
     expect(screen.getByText('Housing')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Close|Dismiss/ })).toBeNull();
@@ -727,6 +731,43 @@ describe('StatsScreen', () => {
     expect(bannerRetry().props.accessibilityState).toMatchObject({ busy: false, disabled: false });
     expect(toastCount()).toBe(0);
   });
+
+  // Through the app's own HTTP client: only the transport answers 429.
+  it.each<Block>(['summary', 'trend', 'breakdown'])(
+    'keeps the figures under the one banner when the server rate-limits a refresh of the %s, with no toast',
+    async (block) => {
+      renderStats();
+      await settle();
+
+      fail[block] = failure(429);
+      await refreshOnReturn();
+
+      expect(statsRequests(block).length).toBeGreaterThan(1);
+      expect(screen.UNSAFE_getAllByType(RefreshBanner)).toHaveLength(1);
+      expect(screen.getByText(STALE_BANNER)).toBeTruthy();
+      expect(screen.getByText('Housing')).toBeTruthy();
+      expect(toastCount()).toBe(0);
+
+      let failAgain!: () => void;
+      fail[block] = () => new Promise<never>((_, reject) => (failAgain = () => void failure(429)().catch(reject)));
+      fireEvent.press(bannerRetry());
+      await settle();
+      expect(bannerRetry().props.accessibilityState).toMatchObject({ busy: true });
+
+      await act(async () => failAgain());
+      await settle();
+      expect(screen.UNSAFE_getAllByType(RefreshBanner)).toHaveLength(1);
+      expect(bannerRetry().props.accessibilityState).toMatchObject({ busy: false });
+      expect(toastCount()).toBe(0);
+
+      delete fail[block];
+      fireEvent.press(bannerRetry());
+      await settle();
+      await afterExit();
+      expect(screen.queryByText(STALE_BANNER)).toBeNull();
+      expect(toastCount()).toBe(0);
+    },
+  );
 
   it('takes the banner away when another period is picked, never over the new period', async () => {
     renderStats();

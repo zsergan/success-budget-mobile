@@ -188,15 +188,16 @@ describe('submission', () => {
     expect(header('Welcome back')).toBeTruthy();
   });
 
-  it('keeps both passwords after a server failure, and Try again sends them again', async () => {
+  it('keeps both passwords after a server failure, and Save new password sends them again', async () => {
     answer({ request: [REQUESTED], verify: [VERIFIED], complete: [refused(503, 'UNAVAILABLE'), DONE] });
     await reachNewPassword();
     await savePassword();
 
     expect(screen.getByText('Recovery is temporarily unavailable')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Sign in with the new password' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
 
-    await press('Try again');
+    await press('Save new password');
 
     expect(sentTo('complete')).toHaveLength(2);
     expect(screen.getByText('Password updated.')).toBeTruthy();

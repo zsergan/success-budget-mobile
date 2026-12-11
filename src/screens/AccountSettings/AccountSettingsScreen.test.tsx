@@ -150,7 +150,7 @@ it('saves the trimmed name, closes and shows it everywhere, members included', a
   expect(memberReads()).toBe(readsBefore + 1);
 });
 
-it('keeps what was typed and offers Retry when the save fails', async () => {
+it('keeps what was typed when the save fails, and Save changes sends it again', async () => {
   await open();
   answerUpdate = () => Promise.reject({ message: 'Network Error' });
 
@@ -163,8 +163,10 @@ it('keeps what was typed and offers Retry when the save fails', async () => {
   expect(screen.getByText('Couldn’t save your name')).toBeTruthy();
   expect(nameField().props.value).toBe('Zakhar Kovalenko');
 
+  expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+
   answerUpdate = async ({ name }) => ({ data: { ...profile, name } });
-  await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Retry' })));
+  await act(async () => fireEvent.press(saveButton()));
   await settle();
 
   expect(screen.getByRole('button', { name: 'Name: Zakhar Kovalenko. Edit' })).toBeTruthy();
@@ -186,7 +188,7 @@ it('asks before throwing an edit away, and keeps it on Keep editing', async () =
 
   fireEvent.press(screen.getByRole('button', { name: 'Close' }));
   await settle();
-  fireEvent.press(screen.getByRole('button', { name: 'Discard' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Discard changes' }));
   await settle();
 
   expect(mockedRequest).not.toHaveBeenCalledWith(expect.objectContaining({ method: 'PATCH' }));

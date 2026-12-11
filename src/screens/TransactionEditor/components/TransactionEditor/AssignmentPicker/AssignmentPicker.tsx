@@ -3,6 +3,7 @@ import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
 
 import AssignmentAvatar from '@components/AssignmentAvatar/AssignmentAvatar';
 import Icon from '@components/Icon/Icon';
+import SectionError from '@components/SectionError/SectionError';
 import useTheme from '@hooks/useTheme';
 import useThemedStyles from '@hooks/useThemedStyles';
 import type { DraftAssignment } from '@redux/state/transactionFlow/draft';
@@ -158,18 +159,11 @@ const AssignmentPicker = ({
       )}
 
       {load === 'failed' && (
-        <View style={styles.loadError}>
-          <Text style={styles.loadErrorText}>Members didn’t load. You can still save with the current choice.</Text>
-
-          <TouchableOpacity
-            onPress={onRetry}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Retry loading members"
-          >
-            <Text style={styles.retryText}>Retry</Text>
-          </TouchableOpacity>
-        </View>
+        <SectionError
+          text="Members didn’t load. You can still save with the current choice."
+          onRetry={onRetry}
+          retryAccessibilityLabel="Retry loading members"
+        />
       )}
 
       {error ? (

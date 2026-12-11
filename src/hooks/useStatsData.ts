@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { skipToken } from '@reduxjs/toolkit/query';
 
 import type { ErrorResponse, StatisticsBreakdown, StatisticsQuery } from '@api/dto';
+import type { ExplainsRead } from '@redux/api/explainedReads';
 import { useAppSelector, useSpaceArg } from '@redux/hooks';
 import { selectCurrentSpaceId } from '@redux/state/space/selectors';
 import type { StatisticsArg, StatisticsBreakdownArg } from '@redux/state/statistics/api';
 import {
+  statisticsApi,
   useGetStatisticsBreakdownQuery,
   useGetStatisticsRevisionQuery,
   useGetStatisticsSummaryQuery,
@@ -332,6 +334,21 @@ const useStatsData = (
 
   const updateFailed = blocks.some((block) => block.updateFailed);
 
+  // A request of this cycle for a block still showing an earlier answer: failing, it sets `updateFailed`.
+  const { endpoints } = statisticsApi;
+  const blockReads = [
+    [endpoints.getStatisticsSummary.name, summary, summaryFallback],
+    [endpoints.getStatisticsTrend.name, trend, trendFallback],
+    [endpoints.getStatisticsBreakdown.name, breakdown, breakdownFallback],
+  ] as const;
+  const explainsRefresh: ExplainsRead = (endpointName, args) =>
+    !!cycle &&
+    (args as Partial<StatisticsArg> | undefined)?.cycleId === cycle.id &&
+    blockReads.some(
+      ([name, read, fallback]) =>
+        name === endpointName && read.currentData === undefined && fallback.currentData !== undefined,
+    );
+
   return {
     summary: summaryBlock,
     trend: trendBlock,
@@ -345,6 +362,7 @@ const useStatsData = (
     loadError: errors.find((error) => error !== undefined),
     isUnreconciled,
     accessDenied: errors.some(isSpaceAccessDenied),
+    explainsRefresh,
     refresh,
     refreshIfStale,
     retryFailed,

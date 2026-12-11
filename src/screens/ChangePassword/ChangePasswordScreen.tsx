@@ -49,13 +49,10 @@ const ChangePasswordScreen = ({ navigation }: Props) => {
         return (
           <Banner
             variant="card"
-            tone="warn"
+            tone="danger"
             icon="offline"
             title="Couldn’t reach the server"
             text="The request couldn’t be sent. Everything typed is kept; check your connection and try again."
-            actionLabel="Retry"
-            isBusy={isSubmitting}
-            onAction={onSubmit}
           />
         );
       case 'throttled':
@@ -76,12 +73,9 @@ const ChangePasswordScreen = ({ navigation }: Props) => {
         return (
           <Banner
             variant="card"
-            tone="warn"
+            tone="danger"
             title="Couldn’t change the password"
             text="The server couldn’t complete the change. Everything typed is kept; try again."
-            actionLabel="Retry"
-            isBusy={isSubmitting}
-            onAction={onSubmit}
           />
         );
       default:
