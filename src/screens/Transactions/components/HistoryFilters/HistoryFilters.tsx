@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { View } from 'react-native';
 
 import type { AvatarSubject } from '@components';
-import { AssignmentAvatar, Icon } from '@components';
-import { useTheme, useThemedStyles } from '@hooks';
+import { AssignmentAvatar, FilterChip } from '@components';
+import { useThemedStyles } from '@hooks';
 import { useAppSelector } from '@redux/hooks';
 import { selectProfileId } from '@redux/state/profile/selectors';
 import { TransactionType } from '@shared/enums';
@@ -53,46 +53,22 @@ const HistoryFilters = ({
   onClearType,
   onClearAssignment,
 }: Props) => {
-  const { colors } = useTheme().colorTheme;
   const styles = useThemedStyles(createStyles);
   const selfId = useAppSelector(selectProfileId);
   const { transactionType, assignment, assignmentName } = filters;
 
-  const chip = ({ id, label, isSet, onOpen, openLabel, onClear, leading }: Chip) => {
-    const fg = isSet ? colors.bg : colors.text;
-    const canClear = isSet && !!onClear;
-
-    return (
-      <View key={id} style={styles.chip}>
-        <View style={[styles.fill, isSet && styles.fillSet]} pointerEvents="none" />
-
-        <TouchableOpacity
-          style={[styles.chipBody, canClear && styles.chipBodyClearable]}
-          onPress={onOpen}
-          activeOpacity={0.7}
-          accessibilityRole="button"
-          accessibilityLabel={`${label}. ${openLabel}`}
-        >
-          {leading && <View style={styles.leading}>{leading}</View>}
-          <Text style={[styles.chipText, isSet && styles.chipTextSet]} numberOfLines={1}>
-            {label}
-          </Text>
-          {!canClear && <Icon name="chevron-down" size={12} color={fg} strokeWidth={2.2} />}
-        </TouchableOpacity>
-
-        {canClear && (
-          <TouchableOpacity
-            style={styles.clear}
-            onPress={onClear}
-            accessibilityRole="button"
-            accessibilityLabel={`Remove the ${label} filter`}
-          >
-            <Icon name="close" size={11} color={fg} strokeWidth={2.2} />
-          </TouchableOpacity>
-        )}
-      </View>
-    );
-  };
+  const chip = ({ id, label, isSet, onOpen, openLabel, onClear, leading }: Chip) => (
+    <FilterChip
+      key={id}
+      label={label}
+      isActive={isSet}
+      onPress={onOpen}
+      accessibilityLabel={`${label}. ${openLabel}`}
+      onClear={onClear}
+      leading={leading}
+      isOnGlass
+    />
+  );
 
   return (
     <View style={styles.row}>
