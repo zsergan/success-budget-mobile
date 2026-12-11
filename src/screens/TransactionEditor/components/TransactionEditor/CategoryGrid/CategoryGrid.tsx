@@ -1,5 +1,6 @@
-import { Text, TouchableOpacity, View } from 'react-native';
+import { Text, View } from 'react-native';
 
+import EmptyState from '@components/EmptyState/EmptyState';
 import Icon from '@components/Icon/Icon';
 import CategoryTile, { useCategoryColumns } from '@screens/TransactionEditor/components/CategoryTile/CategoryTile';
 import type { ListLoad } from '@screens/TransactionEditor/components/SectionLoad/SectionLoad';
@@ -77,20 +78,14 @@ const CategoryGrid = ({
       ) : load === 'failed' ? (
         <SectionLoad load={load} name="categories" onRetry={onRetry} />
       ) : tiles.length === 0 ? (
-        <View style={styles.empty}>
-          <Text style={styles.emptyTitle}>No {typeWord} categories yet</Text>
-          <Text style={styles.emptyText}>Create one — you’ll come back to this transaction.</Text>
-
-          <TouchableOpacity
-            style={styles.createButton}
-            onPress={onCreate}
-            activeOpacity={0.7}
-            accessibilityRole="button"
-          >
-            <Icon name="plus" size={14} color={colors.onSecondary} strokeWidth={2.3} />
-            <Text style={styles.createButtonText}>Create category</Text>
-          </TouchableOpacity>
-        </View>
+        <EmptyState
+          icon="grid"
+          title={`No ${typeWord} categories yet`}
+          description="Create one — you’ll come back to this transaction."
+          actionLabel="Create category"
+          actionVariant="tertiary"
+          onActionPress={onCreate}
+        />
       ) : (
         <View style={styles.grid}>
           {tiles.map((category) => (
