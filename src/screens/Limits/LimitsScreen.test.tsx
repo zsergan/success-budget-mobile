@@ -1,6 +1,8 @@
 import type { ReactNode, Ref } from 'react';
 import { Provider } from 'react-redux';
 import { NavigationContainer } from '@react-navigation/native';
+import type { StyleProp, ViewStyle } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import type { GetLimitsResponse, LimitView, Space } from '@api/dto';
@@ -12,6 +14,7 @@ import { withProfile } from '@redux/state/profile/fixtures';
 import { spaceApi } from '@redux/state/space/api';
 import { activateSpace } from '@redux/state/space/thunks';
 import { AppColor, SpaceType } from '@shared/enums';
+import { colorThemes } from '@shared/theme';
 import LimitsScreen from './LimitsScreen';
 
 jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/src/mock'));
@@ -122,8 +125,8 @@ describe('LimitsScreen header', () => {
     await settle();
 
     expect(screen.getByRole('header', { name: 'Limits' })).toBeTruthy();
-    expect(body().getByText('No limits set')).toBeTruthy();
-    expect(body().getByText('Set monthly limit')).toBeTruthy();
+    expect(body().getByText('No limits yet')).toBeTruthy();
+    expect(body().getByText('Set monthly total')).toBeTruthy();
     expect(body().getByText('Add category limit')).toBeTruthy();
   });
 
@@ -144,6 +147,63 @@ describe('LimitsScreen header', () => {
     fail = false;
     fireEvent.press(body().getByText('Retry'));
     await settle();
-    expect(body().getByText('No limits set')).toBeTruthy();
+    expect(body().getByText('No limits yet')).toBeTruthy();
+  });
+});
+
+describe('LimitsScreen partial empty states', () => {
+  const { colors } = colorThemes.light;
+  const total: LimitView = { ...limitView(1, 'All', '2000.00', 500), categories: [] };
+  type Node = { props: { style?: StyleProp<ViewStyle> }; parent: Node | null };
+  const flatStyle = (node: Node): ViewStyle => StyleSheet.flatten(node.props.style) ?? {};
+  const cardOf = (node: Node): Node => (flatStyle(node).borderStyle || !node.parent ? node : cardOf(node.parent));
+
+  it('invites the first category limit on a dashed card with an outlined action under a monthly total', async () => {
+    answer(() => Promise.resolve({ data: { ...NO_LIMITS, period, total } }));
+    renderLimits();
+    await settle();
+
+    const action = body().getByRole('button', { name: 'Add first category limit' });
+    expect(flatStyle(cardOf(body().getByText('No category limits yet')))).toMatchObject({ borderStyle: 'dashed' });
+    expect(flatStyle(action)).toMatchObject({
+      borderWidth: 1,
+      borderColor: colors.hairline,
+      backgroundColor: 'transparent',
+    });
+  });
+
+  it('offers the monthly total when only category limits exist', async () => {
+    answer(() =>
+      Promise.resolve({ data: { ...NO_LIMITS, period, categories: [limitView(3, 'Grocery', '700.00', 640)] } }),
+    );
+    renderLimits();
+    await settle();
+
+    expect(body().getByText('No monthly total')).toBeTruthy();
+    expect(body().getByText('Grocery')).toBeTruthy();
+
+    const action = body().getByRole('button', { name: 'Set monthly total' });
+
+    expect(flatStyle(action)).toMatchObject({ borderWidth: 1, backgroundColor: 'transparent' });
+
+    expect(screen.queryByText('Monthly total')).toBeNull();
+
+    fireEvent.press(action);
+    await settle();
+
+    expect(screen.getAllByText('Monthly total').length).toBeGreaterThan(0);
+  });
+
+  it('shows the total card instead once a monthly total exists', async () => {
+    answer(() =>
+      Promise.resolve({
+        data: { ...NO_LIMITS, period, total, categories: [limitView(3, 'Grocery', '700.00', 640)] },
+      }),
+    );
+    renderLimits();
+    await settle();
+
+    expect(body().queryByText('No monthly total')).toBeNull();
+    expect(body().queryByText('No category limits yet')).toBeNull();
   });
 });

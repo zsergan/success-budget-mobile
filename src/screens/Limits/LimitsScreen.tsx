@@ -6,6 +6,7 @@ import { BlurTargetView } from 'expo-blur';
 import type { LimitModel } from '@api/models';
 import {
   BottomSheetModal as BottomModal,
+  EmptyState,
   FrameScrollView,
   GlassHeader,
   Icon,
@@ -100,11 +101,20 @@ const LimitsScreen = () => {
                 />
               ) : (
                 <>
-                  {total && (
+                  {total ? (
                     <TotalLimitCard
                       total={total}
                       currencyCode={currencyCode}
                       onEdit={() => openEditor({ limit: total })}
+                    />
+                  ) : (
+                    <EmptyState
+                      icon="limit"
+                      title="No monthly total"
+                      description="Category limits work on their own. A total caps every expense in the space."
+                      actionLabel="Set monthly total"
+                      actionVariant="tertiary"
+                      onActionPress={() => openEditor({ scope: 'total' })}
                     />
                   )}
 

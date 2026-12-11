@@ -19,13 +19,11 @@ const CategoryLimitsSection = ({ categoryLimits, currencyCode, onAddLimit, onSel
   if (categoryLimits.length === 0) {
     return (
       <EmptyState
-        variant="solid"
         icon="limit"
         title="No category limits yet"
         description="The monthly total tells you how much is left. Category limits tell you where it goes — groceries, transport, or a group like «Fun»."
         actionLabel="Add first category limit"
-        actionVariant="secondary"
-        actionIcon="plus"
+        actionVariant="tertiary"
         onActionPress={onAddLimit}
       />
     );

@@ -24,9 +24,9 @@ const LimitsEmptyState = ({ onSetTotalLimit, onAddCategoryLimit }: Props) => {
     <View style={styles.emptyBlock}>
       <EmptyState
         icon="limit"
-        title="No limits set"
+        title="No limits yet"
         description="Start with a cap on all expenses, then narrow it down by category. Limits follow the calendar month and reset on the 1st."
-        actionLabel="Set monthly limit"
+        actionLabel="Set monthly total"
         actionIcon="plus"
         onActionPress={onSetTotalLimit}
         secondaryActionLabel="Add category limit"
