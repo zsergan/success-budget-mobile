@@ -520,9 +520,15 @@ describe('StatsScreen', () => {
     expect(screen.getByText('No expenses in this period')).toBeTruthy();
     expect(screen.getByText('Switch to Income to see what came in.')).toBeTruthy();
     expect(screen.queryByRole('adjustable')).toBeNull();
+    expect(StyleSheet.flatten(screen.getByRole('button', { name: 'Show income' }).props.style)).toMatchObject({
+      alignSelf: 'stretch',
+      borderWidth: 1,
+      backgroundColor: 'transparent',
+    });
 
-    fireEvent.press(screen.getByRole('tab', { name: 'Income' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Show income' }));
     await settle();
+    expect(screen.getByRole('tab', { name: 'Income' }).props.accessibilityState).toMatchObject({ selected: true });
     expect(screen.getByRole('adjustable').props.accessibilityValue.text).toBe(
       'Income · September, $1,700.00, 1 category',
     );
@@ -532,6 +538,7 @@ describe('StatsScreen', () => {
     await settle();
     expect(screen.getByText('No income in this period')).toBeTruthy();
     expect(screen.getByText('Switch to Expense to see where the money went.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Show expenses' })).toBeTruthy();
     expect(screen.queryByRole('adjustable')).toBeNull();
   });
 
@@ -560,6 +567,7 @@ describe('StatsScreen', () => {
     expect(screen.getByText(STALE_BANNER)).toBeTruthy();
     expect(screen.getByText('No income in this period')).toBeTruthy();
     expect(screen.queryByText('Switch to Expense to see where the money went.')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Show expenses' })).toBeNull();
     expect(screen.getByText('It appears once income is recorded in this period.')).toBeTruthy();
   });
 
