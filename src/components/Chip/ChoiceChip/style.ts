@@ -8,8 +8,9 @@ import { hexToRgba } from '@shared/utils';
 import { chipLabel, EDGE, PILL, ROUND, TALL_PILL, TARGET } from '../metrics';
 
 const createStyles = ({ colors, glass }: ColorTheme, layout: Layout) => {
-  const label = chipLabel(layout, false);
-  const glassLabel = chipLabel(layout, true);
+  const label = chipLabel(layout, 'free');
+  const glassLabel = chipLabel(layout, 'header');
+  const fixedLabel = chipLabel(layout, 'fixed');
 
   return StyleSheet.create({
     target: {
@@ -33,6 +34,7 @@ const createStyles = ({ colors, glass }: ColorTheme, layout: Layout) => {
       backgroundColor: glass.chip,
       borderColor: glass.chip,
     },
+    pillFixed: fitHeight(PILL, fixedLabel.lineHeight, 1),
     // An avatar or a second line takes the 40-pt pill; the avatar sits near the edge, like the text's padding.
     pillTall: {
       minHeight: TALL_PILL,
@@ -67,6 +69,7 @@ const createStyles = ({ colors, glass }: ColorTheme, layout: Layout) => {
       ...glassLabel,
       color: colors.text,
     },
+    labelFixed: fixedLabel,
     labelSelected: {
       color: colors.bg,
     },

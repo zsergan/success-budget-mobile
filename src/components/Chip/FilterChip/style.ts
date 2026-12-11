@@ -10,8 +10,8 @@ import { chipLabel, EDGE, PILL, ROUND, TARGET } from '../metrics';
 const FILL_INSET = (TARGET - PILL) / 2;
 
 const createStyles = ({ colors, glass }: ColorTheme, layout: Layout) => {
-  const label = chipLabel(layout, false);
-  const glassLabel = chipLabel(layout, true);
+  const label = chipLabel(layout, 'free');
+  const glassLabel = chipLabel(layout, 'header');
 
   return StyleSheet.create({
     chip: {

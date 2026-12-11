@@ -17,6 +17,8 @@ interface Props {
   onPress: () => void;
   // In a glass header the default chip takes the glass tint instead of an outline.
   isOnGlass?: boolean;
+  // A pushed header's trailing chip keeps its size whatever the text size.
+  isFixedSize?: boolean;
   icon?: IconType;
   // An avatar or a second line makes the chip a 40-pt pill.
   avatar?: ReactNode;
@@ -35,6 +37,7 @@ const ChoiceChip = ({
   isSelected,
   onPress,
   isOnGlass = false,
+  isFixedSize = false,
   icon,
   avatar,
   detail,
@@ -63,6 +66,7 @@ const ChoiceChip = ({
           style={[
             styles.pill,
             isOnGlass && styles.pillGlass,
+            isFixedSize && styles.pillFixed,
             isTall && styles.pillTall,
             isDashed && styles.dashed,
             pressed && !isSelected && styles.pressed,
@@ -74,7 +78,12 @@ const ChoiceChip = ({
 
           <View style={styles.texts}>
             <Text
-              style={[styles.label, isOnGlass && styles.labelGlass, isSelected && styles.labelSelected]}
+              style={[
+                styles.label,
+                isOnGlass && styles.labelGlass,
+                isFixedSize && styles.labelFixed,
+                isSelected && styles.labelSelected,
+              ]}
               numberOfLines={1}
             >
               {label}

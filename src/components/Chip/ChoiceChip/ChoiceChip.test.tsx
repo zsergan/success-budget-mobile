@@ -9,6 +9,16 @@ import { AA_NORMAL } from '@shared/utils/contrast';
 
 import ChoiceChip from './ChoiceChip';
 
+let mockFontScale = 1;
+jest.mock(
+  '@hooks/useLayout',
+  () => () => jest.requireActual('@shared/layout').getLayout({ width: 393, height: 852, fontScale: mockFontScale }),
+);
+
+afterEach(() => {
+  mockFontScale = 1;
+});
+
 // The pill is the second host view above the label, after the column of its texts.
 const pillStyle = (label: string) => {
   const views: ReactTestInstance[] = [];
@@ -79,6 +89,22 @@ describe('ChoiceChip', () => {
       <ChoiceChip label="Lena" detail="Left the space" avatar={<SchemeProbe />} isSelected onPress={jest.fn()} />,
     );
     expect(screen.getByTestId('avatar-dark')).toBeTruthy();
+  });
+
+  it('grows with the text, up to the headings’ cap on glass, and not at all as a fixed-size chip', () => {
+    mockFontScale = 2;
+    const fontSize = (label: string) => StyleSheet.flatten(screen.getByText(label).props.style).fontSize;
+    render(
+      <>
+        <ChoiceChip label="Week" isSelected={false} onPress={jest.fn()} />
+        <ChoiceChip label="Month" isSelected={false} onPress={jest.fn()} isOnGlass />
+        <ChoiceChip label="Most used" isSelected={false} onPress={jest.fn()} isOnGlass isFixedSize />
+      </>,
+    );
+
+    expect(fontSize('Week')).toBe(12.5);
+    expect(fontSize('Month') * 2).toBeCloseTo(12.5 * 1.6);
+    expect(fontSize('Most used') * 2).toBeCloseTo(12.5);
   });
 
   it('is dimmed and does not respond when disabled', () => {

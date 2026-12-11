@@ -5,9 +5,11 @@ import DraggableFlatList from 'react-native-draggable-flatlist';
 import {
   BottomSheetModal as BottomModal,
   CategoryEditorSheet,
+  ChoiceChip,
   EmptyState,
   Icon,
   ScreenFrame,
+  SegmentedControl,
   useScreenTopInset,
 } from '@components';
 import { useConfirmAction, useScreenRefresh, useSpaceRefresh, useTheme, useThemedStyles } from '@hooks';
@@ -17,7 +19,6 @@ import type { ScreenNames } from '@shared/enums';
 import CategoriesEmptyState from './components/CategoriesEmptyState/CategoriesEmptyState';
 import DeleteCategoryDialog from './components/DeleteCategoryDialog/DeleteCategoryDialog';
 import CategoryRow from './components/CategoryRow/CategoryRow';
-import SegmentedControl from './components/SegmentedControl/SegmentedControl';
 import useCategoryEditor from './hooks/useCategoryEditor';
 import type { CategorySegment } from './hooks/useCategoryList';
 import useCategoryList from './hooks/useCategoryList';
@@ -84,22 +85,16 @@ const CategoriesScreen = ({ navigation }: Props) => {
   ).map((option) => ({ ...option, value: option.value as CategorySegment }));
 
   const sortChip = segment !== 'archived' && (
-    <TouchableOpacity
-      style={[styles.sortChip, isManual && styles.sortChipActive]}
+    <ChoiceChip
+      label={isManual ? 'Manual order' : 'Most used'}
+      icon={isManual ? 'list' : 'chart'}
+      isSelected={isManual}
       onPress={toggleSortMode}
-      activeOpacity={0.7}
-    >
-      <Icon
-        name={isManual ? 'list' : 'chart'}
-        size={13}
-        color={isManual ? colors.onAccent : colors.text}
-        strokeWidth={2.1}
-      />
-
-      <Text style={[styles.sortChipText, isManual && styles.sortChipTextActive]}>
-        {isManual ? 'Manual order' : 'Most used'}
-      </Text>
-    </TouchableOpacity>
+      isOnGlass
+      isFixedSize
+      accessibilityRole="button"
+      accessibilityLabel={`Sort: ${isManual ? 'Manual order' : 'Most used'}`}
+    />
   );
 
   return (
@@ -144,7 +139,12 @@ const CategoriesScreen = ({ navigation }: Props) => {
         {isSearching && <Text style={styles.resultNote}>{resultNote}</Text>}
 
         <View style={styles.segmentedWrap}>
-          <SegmentedControl options={segmentOptions} value={segment} onChange={changeSegment} />
+          <SegmentedControl
+            options={segmentOptions}
+            value={segment}
+            onChange={changeSegment}
+            accessibilityLabel="Categories"
+          />
         </View>
 
         {isLoading ? (
