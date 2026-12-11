@@ -8,10 +8,35 @@ and is stored under `THEME_PREFERENCE_KEY`. Startup and native surfaces:
 ## Where colours live
 
 - `src/shared/theme.ts` is the only palette. Both schemes implement one
-  `ColorTheme`: semantic `colors`, `elevation` presets (card, modal, segment,
-  fab, accentGlow, toast), the `categories` appearance of each `AppColor`, and
-  the `gradientCard` the Total limit is drawn on. Add a token there when a role needs its own value in either
-  scheme; never a literal in a screen.
+  `ColorTheme`: the semantic `colors`, `elevation` presets (card, modal,
+  segment, fab, accentGlow, toast, lifted), and the families kept outside the
+  roles: `categories` (each `AppColor`), `gradientCard` (the Total limit),
+  `glass`, `chart` (Stats' Other and deleted groups) and `colorPicker` (the
+  custom colour thumbs). Shadow colours live only inside `elevation`. Never a
+  literal in a screen.
+- `colors` holds exactly the 23 roles of Foundation.dc.html → Palette and
+  surfaces, each a text, fill or border role:
+  - Surfaces: `bg` (page), `surface` (every content card), `elevated`
+    (sheets, dialogs, toasts, inputs), `track` (inset tiles, segments,
+    skeletons), `hairline` (borders, dividers), `scrim` (behind a sheet).
+  - Text: `text`, `muted` (meta, hints, placeholders, chart labels).
+  - Actions: `accent` (amber, a fill only) with `onAccent`; `accentText`
+    (amber as text or a meaningful icon, warnings); `secondary` with
+    `onSecondary`.
+  - Status: `danger` and `ok`, each for both text and fills; `onDanger`.
+  - Message surfaces: `tDanger`/`dangerBorder`, `tWarn`/`warnBorder`,
+    `tOk`/`okBorder`, `tInfo`.
+
+  Amber status fills (a near-limit bar) use `accent`, their text and icons
+  `accentText`. A focus halo or a status tint is a role with alpha
+  (`hexToRgba(colors.accent, 0.28)`), so every role except `scrim` stays
+  six-digit hex.
+
+- Every text role passes 4.5:1 on every surface it is allowed on, in both
+  schemes; `src/shared/theme.contrast.test.ts` lists those pairs and fails
+  below. Exempt: disabled controls, the status bar over a scrim, decoration
+  and the logo. Changing a value or drawing a text role on a new surface
+  means updating that list.
 - A category's colour is a preset (`AppColor`) or a custom `#RRGGBB`. Draw
   it only through `resolveCategoryAppearance` (`src/shared/categoryAppearance.ts`)
   or `useCategoryAppearance()`, never by indexing `categories`: a preset
@@ -20,13 +45,13 @@ and is stored under `THEME_PREFERENCE_KEY`. Startup and native surfaces:
   `surface`, with the same tint. Glyphs, tiles, chart segments and bars all
   use that one look; a selection is a neutral ring and check on top of it.
   Member avatars keep their own preset tones.
-- Home's blocks are content platforms on `card` with a 1 px `hairline` and no
-  shadow; shadows stay on floating layers (glass header, tab bar, +, sheets,
-  toasts). Other screens still draw their cards on `surface`.
-- The toast is the `elevated` surface with a `line` outline and the light
+- Content cards on every screen are `surface` with a 1 px `hairline` on `bg`
+  and no shadow; shadows stay on floating layers (glass header, tab bar, +,
+  sheets, toasts, a dragged row or chart tooltip via `elevation.lifted`).
+- The toast is the `elevated` surface with a `hairline` outline and the light
   `toast` shadow, so it stays apart from a sheet in both schemes; its type
-  marks use `toastOk`, `toastWarn`, `destructive` and `text`, with the sign
-  in `onToastMark`.
+  marks are filled with `ok`, `danger`, `text` and `accentText`, with the
+  sign in `bg`.
 - The `glass` group is the translucent material of the floating tab panel and
   the tabs' glass header: a tint (`panel`, or the `header` gradient fading to
   `headerClear`), an `outline`, chip and selected-tab fills and the panel's
