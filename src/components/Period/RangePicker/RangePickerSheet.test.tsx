@@ -4,7 +4,10 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { Text } from 'react-native';
 
+import { renderedContrast, renderWithTheme } from '@components/ThemeProvider/themeTestUtils';
+import { colorThemes } from '@shared/theme';
 import type { DateRange, Period } from '@shared/utils';
+import { AA_NORMAL } from '@shared/utils/contrast';
 import { CURRENT_MONTH, customPeriod } from '@shared/utils';
 import RangePickerSheet from './RangePickerSheet';
 
@@ -163,4 +166,17 @@ describe('RangePickerSheet', () => {
 
     expect(onApply).toHaveBeenCalledWith(customPeriod(new Date(2026, 9, 5), new Date(2026, 9, 20)));
   });
+});
+
+it.each(['light', 'dark'] as const)('draws Back to this month readable in the %s theme', async (scheme) => {
+  const { setTheme } = await renderWithTheme(
+    <SafeAreaProvider initialMetrics={metrics}>
+      <RangePickerSheet period={{ kind: 'past', unit: 'month', anchor: new Date(2026, 4, 1) }} onApply={jest.fn()} />
+    </SafeAreaProvider>,
+  );
+  await setTheme(scheme);
+
+  expect(
+    renderedContrast(screen.getByText('Back to this month'), colorThemes[scheme].colors.elevated),
+  ).toBeGreaterThanOrEqual(AA_NORMAL);
 });

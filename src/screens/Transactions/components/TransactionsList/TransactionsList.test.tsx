@@ -4,8 +4,11 @@ import type { ReactTestInstance } from 'react-test-renderer';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { mapTransaction } from '@api/models';
+import { renderedContrast, renderWithTheme } from '@components/ThemeProvider/themeTestUtils';
 import { createAppStore } from '@redux/Store';
 import { transactionDto } from '@redux/state/transaction/fixtures';
+import { colorThemes } from '@shared/theme';
+import { AA_NORMAL } from '@shared/utils/contrast';
 import TransactionsList from './TransactionsList';
 import { MeasuredCell } from './useListGeometry';
 
@@ -311,5 +314,29 @@ describe('TransactionsList rows under a glass header', () => {
 
     rerender({ restoreId: 'b', onVisibleRowsChange });
     expect(scrollTo).toHaveBeenLastCalledWith({ y: 170, animated: true });
+  });
+});
+
+describe.each(['light', 'dark'] as const)('TransactionsList in the %s theme', (scheme) => {
+  it('draws Retry after a failed page readable on the page', async () => {
+    const { setTheme } = await renderWithTheme(
+      <Provider store={createAppStore()}>
+        <TransactionsList
+          groups={groups}
+          selectionKey="month"
+          header={<View />}
+          placeholder={<View />}
+          onPressTransaction={jest.fn()}
+          onDeleteTransaction={jest.fn()}
+          older={{ hasMore: true, isLoading: false, hasError: true, onReached: jest.fn() }}
+          onRetryPage={jest.fn()}
+        />
+      </Provider>,
+    );
+    await setTheme(scheme);
+
+    expect(renderedContrast(screen.getByText('Retry'), colorThemes[scheme].colors.bg)).toBeGreaterThanOrEqual(
+      AA_NORMAL,
+    );
   });
 });

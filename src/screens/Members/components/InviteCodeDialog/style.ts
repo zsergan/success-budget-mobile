@@ -20,7 +20,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       fontFamily: theme.fonts.semiBold,
       ...textRole('titleLg', layout),
       letterSpacing: 4,
-      color: colors.accent,
+      color: colors.accentText,
     },
   });
 

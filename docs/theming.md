@@ -36,7 +36,9 @@ and is stored under `THEME_PREFERENCE_KEY`. Startup and native surfaces:
   schemes; `src/shared/theme.contrast.test.ts` lists those pairs and fails
   below. Exempt: disabled controls, the status bar over a scrim, decoration
   and the logo. Changing a value or drawing a text role on a new surface
-  means updating that list.
+  means updating that list. That list checks roles, not where a style draws
+  them: a component test checks rendered text against the fills beneath it
+  with `renderedContrast` (`themeTestUtils`).
 - A category's colour is a preset (`AppColor`) or a custom `#RRGGBB`. Draw
   it only through `resolveCategoryAppearance` (`src/shared/categoryAppearance.ts`)
   or `useCategoryAppearance()`, never by indexing `categories`: a preset

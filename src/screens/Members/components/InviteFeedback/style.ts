@@ -47,7 +47,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
     link: {
       fontFamily: theme.fonts.semiBold,
       fontSize: scaleFont(theme.fontSizes.caption, layout),
-      color: colors.accent,
+      color: colors.accentText,
       // Plus Jakarta Sans under-measures its own width and clips the last glyph (see cde3346).
       paddingRight: 2,
     },

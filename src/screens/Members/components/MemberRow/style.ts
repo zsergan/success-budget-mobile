@@ -35,7 +35,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       color: colors.text,
     },
     rowInitialsSelf: {
-      color: colors.accent,
+      color: colors.accentText,
     },
     rowText: {
       flex: 1,

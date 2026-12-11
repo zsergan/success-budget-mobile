@@ -1,6 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import type { InviteEmailStatus, SpaceInviteRow, SpaceMemberRow } from '@api/dto';
+import { renderedContrast, renderWithTheme } from '@components/ThemeProvider/themeTestUtils';
+import { colorThemes } from '@shared/theme';
+import { AA_NORMAL } from '@shared/utils/contrast';
 import type { ResendAvailability } from '../../hooks/useInviteResend';
 import MembersList from './MembersList';
 
@@ -282,5 +285,42 @@ describe('MembersList', () => {
       expect(screen.getByText('anna@example.com')).toBeTruthy();
       expect(screen.getByText('2 members')).toBeTruthy();
     });
+  });
+});
+
+describe.each(['light', 'dark'] as const)('MembersList in the %s theme', (scheme) => {
+  const { colors } = colorThemes[scheme];
+
+  it('draws Retry after a failed refresh readable on the page', async () => {
+    const { setTheme } = await renderWithTheme(
+      <MembersList
+        memberRows={[withUserId]}
+        inviteRows={[]}
+        isRefreshing={false}
+        refreshFailed
+        onRetry={jest.fn()}
+        onActionPress={jest.fn()}
+      />,
+    );
+    await setTheme(scheme);
+
+    expect(renderedContrast(screen.getByText('Retry'), colors.bg)).toBeGreaterThanOrEqual(AA_NORMAL);
+  });
+
+  it('draws your own initials readable on their amber tint', async () => {
+    const { setTheme } = await renderWithTheme(
+      <MembersList
+        memberRows={[{ ...withUserId, name: 'Alex Kim' }]}
+        inviteRows={[]}
+        ownUserId={withUserId.user_id}
+        isRefreshing={false}
+        refreshFailed={false}
+        onRetry={jest.fn()}
+        onActionPress={jest.fn()}
+      />,
+    );
+    await setTheme(scheme);
+
+    expect(renderedContrast(screen.getByText('AK'), colors.bg)).toBeGreaterThanOrEqual(AA_NORMAL);
   });
 });
