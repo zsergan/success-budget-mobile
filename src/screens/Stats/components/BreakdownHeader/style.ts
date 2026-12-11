@@ -19,32 +19,12 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       letterSpacing: -0.2,
       color: colors.text,
     },
+    // Each 32-pt pill sits in a 44-pt target; the margins keep the pills where the design puts them.
     modes: {
+      marginVertical: -6,
       flexDirection: 'row',
       flexWrap: 'wrap',
       columnGap: scaleSpace(7, layout),
-      rowGap: scaleSpace(7, layout),
-    },
-    chip: {
-      minHeight: 32,
-      paddingHorizontal: scaleSpace(14, layout),
-      borderRadius: 11,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderWidth: 1,
-      borderColor: colors.hairline,
-    },
-    chipActive: {
-      backgroundColor: colors.secondary,
-      borderColor: colors.secondary,
-    },
-    chipText: {
-      fontFamily: theme.fonts.semiBold,
-      fontSize: scaleFont(theme.fontSizes.caption, layout),
-      color: colors.muted,
-    },
-    chipTextActive: {
-      color: colors.onSecondary,
     },
   });
 
