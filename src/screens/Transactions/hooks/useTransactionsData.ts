@@ -167,6 +167,7 @@ const useTransactionsData = (props: UseTransactionsDataProps) => {
     isMemberFilterRefused: feed.error?.statusCode === 403 && feed.error.code === ApiErrorCode.FORBIDDEN_MEMBER,
     // What is listed stays, but a refresh, e.g. after a saved change, could not bring it up to date.
     refreshFailed: feed.hasRefreshError,
+    explainsRefresh: feed.explainsRefresh,
     retryRefresh: feed.retry,
     retry: feed.retry,
     // Everything listed asked for again from the newest record, as a pull or a tab tap does.

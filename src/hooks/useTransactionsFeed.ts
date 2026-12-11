@@ -5,10 +5,17 @@ import { skipToken } from '@reduxjs/toolkit/query';
 import type { ErrorResponse } from '@api/dto';
 import { ApiErrorCode } from '@api/dto';
 import type { TransactionModel } from '@api/models';
+import type { ExplainsRead } from '@redux/api/explainedReads';
 import { getLoadState } from '@redux/api/loadState';
-import type { FeedPageParam, FeedSelection, TransactionFeedPage } from '@redux/state/transaction/api';
+import type {
+  FeedPageParam,
+  FeedSelection,
+  TransactionFeedPage,
+  TransactionsFeedArg,
+} from '@redux/state/transaction/api';
 import {
   feedSelectionKey,
+  transactionApi,
   useGetTransactionsFeedInfiniteQuery,
   useGetTransactionsRevisionQuery,
 } from '@redux/state/transaction/api';
@@ -224,6 +231,13 @@ const useTransactionsFeed = (
     else if (isError) setLoad((prev) => ({ ...prev, generation: prev.generation + 1, isReload: true }));
   }, [isFetching, isFetchNextPageError, isFetchPreviousPageError, isError, fetchNextPage, fetchPreviousPage]);
 
+  // The first page of a reload while the last pages stay shown: failing, it is the refresh error.
+  const explainsRefresh: ExplainsRead = (endpointName, args) =>
+    endpointName === transactionApi.endpoints.getTransactionsFeed.name &&
+    (args as Partial<TransactionsFeedArg> | undefined)?.generation === generationArg &&
+    currentData === undefined &&
+    shown !== undefined;
+
   return {
     ...view,
     ...getLoadState({ currentData: shown, isError: isError && !hasPageError, isUninitialized: query.isUninitialized }),
@@ -239,6 +253,7 @@ const useTransactionsFeed = (
     missedAroundId: current.missedAroundId,
     // Why the first page failed, while it stays failed.
     error: isError ? (error as Partial<ErrorResponse> | undefined) : undefined,
+    explainsRefresh,
     loadNextPage,
     loadPreviousPage,
     refresh,

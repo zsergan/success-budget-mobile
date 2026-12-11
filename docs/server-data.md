@@ -264,8 +264,10 @@ updated. A new space, period or zone drops them in the same render.
   request carried the token of the session still current.
 - **429** shows the generic rate-limit toast only for a request nothing
   on screen explains: mutations and requests passing `isHandledRateLimit`
-  report it where they were made. `inviteMember` also starts a cooldown
-  from `Retry-After` that outlives space switches.
+  report it where they were made, and a read the screen in view claims
+  (`explainedReads.ts`, asked when the read fails) is its refresh
+  banner's. `inviteMember` also starts a cooldown from `Retry-After` that
+  outlives space switches.
 
 ### Space selection
 

@@ -39,6 +39,7 @@ describe('httpBaseQuery', () => {
       headers: undefined,
       signal: api.signal,
       sessionKey: 1,
+      isHandledRateLimit: expect.any(Function),
     });
     expect(result).toEqual({ data: { ok: true } });
   });

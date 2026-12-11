@@ -61,7 +61,12 @@ const StatsTransactions = ({ filter, onBack }: Props) => {
 
   const data = useTransactionsData({ filter, getVisibleIds });
   const { viewState, income, expense, currencyCode, refreshFailed, retry } = data;
-  const refreshFailure = useRefreshFailure({ failed: refreshFailed, isUpdating: data.isReloading, retry });
+  const refreshFailure = useRefreshFailure({
+    failed: refreshFailed,
+    isUpdating: data.isReloading,
+    retry,
+    explains: data.explainsRefresh,
+  });
 
   return (
     <>

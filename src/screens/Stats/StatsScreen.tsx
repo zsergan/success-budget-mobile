@@ -65,6 +65,7 @@ const StatsScreen = () => {
     loadFailed,
     loadError,
     accessDenied,
+    explainsRefresh,
   } = useStatsData(range, breakdownType);
   useRefreshOnReturn(refreshIfStale);
 
@@ -113,6 +114,7 @@ const StatsScreen = () => {
     failed: !failure && failedUpdateAttempt !== null,
     isUpdating,
     retry: retryFailed,
+    explains: (endpointName, args) => !failure && explainsRefresh(endpointName, args),
   });
 
   const viewState = getStatsViewState(summary.data);

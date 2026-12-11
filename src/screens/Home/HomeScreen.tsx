@@ -26,17 +26,19 @@ import {
   useThemedStyles,
 } from '@hooks';
 import useStatsData from '@hooks/useStatsData';
+import type { ExplainsRead } from '@redux/api/explainedReads';
 import { getLoadState } from '@redux/api/loadState';
 import { useAppSelector, useRecentArg, useSpaceArg } from '@redux/hooks';
-import { useGetLimitsQuery } from '@redux/state/limit/api';
+import { limitApi, useGetLimitsQuery } from '@redux/state/limit/api';
 import { selectProfileId } from '@redux/state/profile/selectors';
-import { useGetSpacesQuery } from '@redux/state/space/api';
+import { spaceApi, useGetSpacesQuery } from '@redux/state/space/api';
 import {
   selectCurrentSpace,
   selectCurrentSpaceCurrencyCode,
   selectIsPersonalSpace,
 } from '@redux/state/space/selectors';
-import { useGetRecentTransactionsQuery } from '@redux/state/transaction/api';
+import type { RecentTransactionsArg } from '@redux/state/transaction/api';
+import { transactionApi, useGetRecentTransactionsQuery } from '@redux/state/transaction/api';
 import type { ViewSelection } from '@redux/state/transactionFlow/selection';
 import { rangeSelection } from '@redux/state/transactionFlow/selection';
 import { ScreenNames, TransactionType } from '@shared/enums';
@@ -84,7 +86,8 @@ const HomeScreen = ({ navigation, route }: Props) => {
   const { range, isCurrent, showMonthOf } = month;
   const stats = useStatsData(range, TransactionType.EXPENSE, { withTrend: false });
   useRefreshOnReturn(stats.refreshIfStale);
-  const recentQuery = useGetRecentTransactionsQuery(useRecentArg(range));
+  const recentArg = useRecentArg(range);
+  const recentQuery = useGetRecentTransactionsQuery(recentArg);
   const activity = getLoadState(recentQuery);
   // Limits count the device's current month only, so another month shows none.
   const limitsQuery = useGetLimitsQuery(useSpaceArg());
@@ -136,7 +139,28 @@ const HomeScreen = ({ navigation, route }: Props) => {
     if (spacesRefreshFailed) spacesQuery.refetch();
   };
   const isUpdating = stats.isUpdating || recentQuery.isFetching || limitsQuery.isFetching || spacesQuery.isFetching;
-  const refreshFailure = useRefreshFailure({ failed: refreshFailed, isUpdating, retry });
+  // The reads behind `refreshFailed`, each while what it would leave on screen is shown.
+  const explainsRefresh: ExplainsRead = (endpointName, args) => {
+    const arg = args as Partial<RecentTransactionsArg> | undefined;
+
+    switch (endpointName) {
+      case transactionApi.endpoints.getRecentTransactions.name:
+        return (
+          recentQuery.currentData !== undefined &&
+          recentArg !== skipToken &&
+          arg?.spaceId === recentArg.spaceId &&
+          arg.fromDate === recentArg.fromDate &&
+          arg.toDate === recentArg.toDate
+        );
+      case limitApi.endpoints.getLimits.name:
+        return !!shownLimits && arg?.spaceId === spaceId;
+      case spaceApi.endpoints.getSpaces.name:
+        return spacesQuery.currentData !== undefined;
+      default:
+        return stats.explainsRefresh(endpointName, args);
+    }
+  };
+  const refreshFailure = useRefreshFailure({ failed: refreshFailed, isUpdating, retry, explains: explainsRefresh });
 
   const screenRefresh = useScreenRefresh({
     scrollRef,

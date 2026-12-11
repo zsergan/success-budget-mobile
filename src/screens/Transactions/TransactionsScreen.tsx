@@ -185,7 +185,12 @@ const TransactionsScreen = () => {
     missedAroundId,
     isMemberFilterRefused,
   } = data;
-  const refreshFailure = useRefreshFailure({ failed: refreshFailed, isUpdating: data.isReloading, retry });
+  const refreshFailure = useRefreshFailure({
+    failed: refreshFailed,
+    isUpdating: data.isReloading,
+    retry,
+    explains: data.explainsRefresh,
+  });
 
   // Someone the space no longer knows: the filter goes, and its choices are read again.
   if (isMemberFilterRefused && filters.assignment) {

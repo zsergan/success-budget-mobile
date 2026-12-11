@@ -46,7 +46,11 @@ no queue: a message either shows now or is dropped.
 - A 429 shows the generic rate-limit error only when nothing on screen
   explains it. Mutations count as explained (the base query marks them:
   their callers report failures in place); any other request that
-  explains its own passes `isHandledRateLimit`.
+  explains its own passes `isHandledRateLimit`. A read counts as explained
+  when the screen in view claims it (`useRefreshFailure`'s `explains`,
+  through `src/redux/api/explainedReads.ts`): a refresh whose failure
+  would keep what it shows under the `RefreshBanner`. A screen behind
+  another one claims nothing, so a read failing there keeps its toast.
 
 ## Where a problem shows
 

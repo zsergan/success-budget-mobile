@@ -4,8 +4,10 @@ import { NavigationContainer, createNavigationContainerRef } from '@react-naviga
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { ScrollView, SectionList, StyleSheet, VirtualizedList } from 'react-native';
 import type { ReactTestInstance } from 'react-test-renderer';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 
+import { bindTestSession } from '@api/testing';
 import { baseApi, spaceTags } from '@redux/api/baseApi';
 import { createAppStore } from '@redux/Store';
 import { withProfile } from '@redux/state/profile/fixtures';
@@ -20,6 +22,7 @@ import type { MainTabParamList } from '@shared/types';
 import { hexToRgba } from '@shared/utils';
 import { Fab, RefreshBanner } from '@components';
 import { REFRESH_FAILED_TEXT } from '@components/RefreshBanner/RefreshBanner';
+import { toastCount, withToasts } from '@components/Toast/testing';
 import TransactionsScreen from './TransactionsScreen';
 import { MeasuredCell } from './components/TransactionsList/useListGeometry';
 
@@ -72,10 +75,9 @@ jest.mock('@gorhom/bottom-sheet', () => {
 
 const mockedRequest = jest.fn();
 
-jest.mock('@api/instance', () => ({
-  ApiClient: () => ({}),
-  createHttpClient: () => ({ request: (...args: unknown[]) => mockedRequest(...args) }),
-}));
+jest.mock('@api/instance', () =>
+  jest.requireActual('@api/testing').withTransport((request: unknown) => mockedRequest(request)),
+);
 jest.mock('expo-secure-store');
 
 jest.useFakeTimers({ now: new Date(2026, 8, 28, 12) });
@@ -97,19 +99,27 @@ const taxi = transactionDto({
   category: { ...transactionDto().category, name: 'Taxi' },
 });
 
+// The toast reads the insets; none, so the list's own layout is as without a provider.
+const METRICS = { frame: { x: 0, y: 0, width: 393, height: 852 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
+
 const renderTransactions = (params: MainTabParamList[ScreenNames.TRANSACTIONS_TAB]) => {
   const store = createAppStore();
+  bindTestSession(store);
   withProfile(store);
   store.dispatch(activateSpace(1));
 
   render(
     <Provider store={store}>
-      <NavigationContainer ref={navigationRef}>
-        <Tab.Navigator initialRouteName={ScreenNames.TRANSACTIONS_TAB} screenOptions={{ headerShown: false }}>
-          <Tab.Screen name={ScreenNames.HOME_TAB} component={() => null} />
-          <Tab.Screen name={ScreenNames.TRANSACTIONS_TAB} component={TransactionsScreen} initialParams={params} />
-        </Tab.Navigator>
-      </NavigationContainer>
+      <SafeAreaProvider initialMetrics={METRICS}>
+        {withToasts(
+          <NavigationContainer ref={navigationRef}>
+            <Tab.Navigator initialRouteName={ScreenNames.TRANSACTIONS_TAB} screenOptions={{ headerShown: false }}>
+              <Tab.Screen name={ScreenNames.HOME_TAB} component={() => null} />
+              <Tab.Screen name={ScreenNames.TRANSACTIONS_TAB} component={TransactionsScreen} initialParams={params} />
+            </Tab.Navigator>
+          </NavigationContainer>,
+        )}
+      </SafeAreaProvider>
     </Provider>,
   );
 
@@ -533,6 +543,49 @@ describe('TransactionsScreen', () => {
     expect(screen.getByRole('button', { name: 'Retry' }).props.accessibilityState).toMatchObject({ busy: true });
     await settle();
     expect(screen.queryByText(REFRESH_FAILED_TEXT)).toBeNull();
+  });
+
+  // Through the app's own HTTP client: only the transport answers 429.
+  it('keeps the rows under the one banner when the server rate-limits a refresh, with no toast, until Retry succeeds', async () => {
+    let answerList = () => Promise.resolve({ data: feedDto([taxi]) });
+    mockedRequest.mockImplementation(({ url }: RequestConfig) =>
+      url === FEED ? answerList() : Promise.resolve({ data: null }),
+    );
+    const tooManyRequests = () =>
+      Promise.reject({ response: { status: 429, data: { statusCode: 429, message: 'Slow down' } } });
+
+    const store = renderTransactions(undefined);
+    await settle();
+    expect(screen.getByText('Taxi')).toBeTruthy();
+
+    answerList = tooManyRequests;
+    act(() => {
+      store.dispatch(baseApi.util.invalidateTags(spaceTags(1, 'Transactions')));
+    });
+    await settle();
+    expect(listRequests()).toHaveLength(2);
+    expect(screen.getByText('Taxi')).toBeTruthy();
+    expect(screen.UNSAFE_getAllByType(RefreshBanner)).toHaveLength(1);
+    expect(screen.getByText(REFRESH_FAILED_TEXT)).toBeTruthy();
+    expect(toastCount()).toBe(0);
+
+    let failAgain: () => void = () => {};
+    answerList = () => new Promise((_resolve, reject) => (failAgain = () => void tooManyRequests().catch(reject)));
+    fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
+    await settle();
+    expect(screen.getByRole('button', { name: 'Retry' }).props.accessibilityState).toMatchObject({ busy: true });
+    await act(async () => failAgain());
+    await settle();
+    expect(screen.getByText('Taxi')).toBeTruthy();
+    expect(screen.UNSAFE_getAllByType(RefreshBanner)).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Retry' }).props.accessibilityState).toMatchObject({ busy: false });
+    expect(toastCount()).toBe(0);
+
+    answerList = () => Promise.resolve({ data: feedDto([taxi]) });
+    fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
+    await settle();
+    expect(screen.queryByText(REFRESH_FAILED_TEXT)).toBeNull();
+    expect(toastCount()).toBe(0);
   });
 
   it('shows each day with the server total and loads older rows at the end of the list', async () => {

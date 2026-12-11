@@ -6,8 +6,10 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 
+import { bindTestSession } from '@api/testing';
 import { Fab, RefreshBanner } from '@components';
 import { REFRESH_FAILED_TEXT } from '@components/RefreshBanner/RefreshBanner';
+import { toastCount, withToasts } from '@components/Toast/testing';
 import { baseApi, spaceTags } from '@redux/api/baseApi';
 import { createAppStore } from '@redux/Store';
 import { withProfile } from '@redux/state/profile/fixtures';
@@ -51,10 +53,9 @@ jest.mock('@gorhom/bottom-sheet', () => {
 
 const mockedRequest = jest.fn();
 
-jest.mock('@api/instance', () => ({
-  ApiClient: () => ({}),
-  createHttpClient: () => ({ request: (...args: unknown[]) => mockedRequest(...args) }),
-}));
+jest.mock('@api/instance', () =>
+  jest.requireActual('@api/testing').withTransport((request: unknown) => mockedRequest(request)),
+);
 jest.mock('expo-secure-store');
 
 jest.useFakeTimers({ now: new Date(2026, 8, 30, 12) });
@@ -92,26 +93,29 @@ const navigationRef = createNavigationContainerRef<StatsStackParamList>();
 
 const renderScreen = (filter: HistoryFilter = freelance) => {
   const store = createAppStore();
+  bindTestSession(store);
   withProfile(store);
   store.dispatch(activateSpace(1));
 
   render(
     <Provider store={store}>
       <SafeAreaProvider initialMetrics={METRICS}>
-        <NavigationContainer
-          ref={navigationRef}
-          initialState={{
-            routes: [
-              { name: ScreenNames.STATS_OVERVIEW_SCREEN },
-              { name: ScreenNames.STATS_TRANSACTIONS_SCREEN, params: { filter } },
-            ],
-          }}
-        >
-          <Stack.Navigator screenOptions={{ headerShown: false }}>
-            <Stack.Screen name={ScreenNames.STATS_OVERVIEW_SCREEN} component={() => null} />
-            <Stack.Screen name={ScreenNames.STATS_TRANSACTIONS_SCREEN} component={StatsTransactionsScreen} />
-          </Stack.Navigator>
-        </NavigationContainer>
+        {withToasts(
+          <NavigationContainer
+            ref={navigationRef}
+            initialState={{
+              routes: [
+                { name: ScreenNames.STATS_OVERVIEW_SCREEN },
+                { name: ScreenNames.STATS_TRANSACTIONS_SCREEN, params: { filter } },
+              ],
+            }}
+          >
+            <Stack.Navigator screenOptions={{ headerShown: false }}>
+              <Stack.Screen name={ScreenNames.STATS_OVERVIEW_SCREEN} component={() => null} />
+              <Stack.Screen name={ScreenNames.STATS_TRANSACTIONS_SCREEN} component={StatsTransactionsScreen} />
+            </Stack.Navigator>
+          </NavigationContainer>,
+        )}
       </SafeAreaProvider>
     </Provider>,
   );
@@ -259,6 +263,44 @@ describe('StatsTransactionsScreen', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
     await settle();
     expect(screen.queryByText(REFRESH_FAILED_TEXT)).toBeNull();
+  });
+
+  // Through the app's own HTTP client: only the transport answers 429.
+  it('keeps the rows under the one banner when the server rate-limits a refresh, with no toast, until Retry succeeds', async () => {
+    const tooManyRequests = () =>
+      Promise.reject({ response: { status: 429, data: { statusCode: 429, message: 'Slow down' } } });
+    const store = renderScreen();
+    await settle();
+    expect(screen.getAllByText('Freelance').length).toBeGreaterThan(0);
+
+    mockedRequest.mockImplementationOnce(tooManyRequests);
+    act(() => {
+      store.dispatch(baseApi.util.invalidateTags(spaceTags(1, 'Transactions')));
+    });
+    await settle();
+    expect(feedRequests()).toHaveLength(2);
+    expect(screen.getAllByText('Freelance').length).toBeGreaterThan(0);
+    expect(screen.UNSAFE_getAllByType(RefreshBanner)).toHaveLength(1);
+    expect(screen.getByText(REFRESH_FAILED_TEXT)).toBeTruthy();
+    expect(toastCount()).toBe(0);
+
+    let failAgain: () => void = () => {};
+    mockedRequest.mockImplementationOnce(
+      () => new Promise((_resolve, reject) => (failAgain = () => void tooManyRequests().catch(reject))),
+    );
+    fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
+    await settle();
+    expect(screen.getByRole('button', { name: 'Retry' }).props.accessibilityState).toMatchObject({ busy: true });
+    await act(async () => failAgain());
+    await settle();
+    expect(screen.UNSAFE_getAllByType(RefreshBanner)).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Retry' }).props.accessibilityState).toMatchObject({ busy: false });
+    expect(toastCount()).toBe(0);
+
+    fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
+    await settle();
+    expect(screen.queryByText(REFRESH_FAILED_TEXT)).toBeNull();
+    expect(toastCount()).toBe(0);
   });
 
   it('opens the details of a listed transaction', async () => {
