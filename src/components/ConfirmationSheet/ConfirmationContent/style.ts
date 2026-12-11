@@ -84,7 +84,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
     // Only once the body scrolls, so the pinned actions stay apart from the content passing under them.
     footerDivided: {
       borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: colors.line,
+      borderTopColor: colors.hairline,
     },
     message: {
       flexDirection: 'row',

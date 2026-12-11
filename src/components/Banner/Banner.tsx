@@ -30,13 +30,13 @@ interface Props {
 const cardTone = (tone: Tone, colors: ThemeColors) =>
   ({
     danger: {
-      background: colors.dangerSoft,
+      background: colors.tDanger,
       border: colors.dangerBorder,
       accent: colors.danger,
-      text: colors.dangerText,
+      text: colors.danger,
     },
-    warn: { background: colors.warnSoft, border: colors.warnBorder, accent: colors.warnText, text: colors.warnText },
-    success: { background: colors.okSoft, border: colors.okBorder, accent: colors.okText, text: colors.okText },
+    warn: { background: colors.tWarn, border: colors.warnBorder, accent: colors.accentText, text: colors.accentText },
+    success: { background: colors.tOk, border: colors.okBorder, accent: colors.ok, text: colors.ok },
     neutral: { background: colors.track, border: colors.hairline, accent: colors.text, text: colors.muted },
   })[tone];
 
@@ -44,9 +44,9 @@ const cardTone = (tone: Tone, colors: ThemeColors) =>
 // body text colour and a text action.
 const inlineTone = (tone: Tone, colors: ThemeColors) =>
   ({
-    danger: { background: colors.dangerSoft, accent: colors.dangerText },
-    warn: { background: colors.warnSoft, accent: colors.warnText },
-    success: { background: colors.okSoft, accent: colors.okText },
+    danger: { background: colors.tDanger, accent: colors.danger },
+    warn: { background: colors.tWarn, accent: colors.accentText },
+    success: { background: colors.tOk, accent: colors.ok },
     neutral: { background: colors.track, accent: colors.text },
   })[tone];
 

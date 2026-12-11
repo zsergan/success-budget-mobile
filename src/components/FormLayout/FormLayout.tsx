@@ -21,8 +21,8 @@ type IllustrationTone = 'neutral' | 'ok' | 'warn';
 
 const illustrationTones = (colors: ThemeColors): Record<IllustrationTone, { background: string; icon: string }> => ({
   neutral: { background: colors.track, icon: colors.text },
-  ok: { background: colors.okSoft, icon: colors.ok },
-  warn: { background: colors.warnSoft, icon: colors.warnText },
+  ok: { background: colors.tOk, icon: colors.ok },
+  warn: { background: colors.tWarn, icon: colors.accentText },
 });
 
 interface Props {

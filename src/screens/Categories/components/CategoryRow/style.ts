@@ -5,7 +5,7 @@ import type { ColorTheme } from '@shared/theme';
 import { scaleFont, scaleSpace } from '@shared/layout';
 import theme from '@shared/theme';
 
-const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
+const createStyles = ({ colors, elevation }: ColorTheme, layout: Layout) =>
   StyleSheet.create({
     row: {
       flexDirection: 'row',
@@ -21,10 +21,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       backgroundColor: 'transparent',
     },
     rowActive: {
-      shadowColor: colors.shadow,
-      shadowOpacity: 0.15,
-      shadowOffset: { width: 0, height: 6 },
-      shadowRadius: 14,
+      ...elevation.lifted,
     },
     textContainer: {
       flex: 1,

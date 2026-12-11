@@ -29,7 +29,7 @@ const MARKS: Record<ToastTone, { shape: string; sign: string }> = {
 };
 
 const markColor = (tone: ToastTone, colors: ThemeColors) =>
-  ({ success: colors.toastOk, error: colors.destructive, info: colors.text, warning: colors.toastWarn })[tone];
+  ({ success: colors.ok, error: colors.danger, info: colors.text, warning: colors.accentText })[tone];
 
 const ToastMark = ({ tone }: { tone: ToastTone }) => {
   const { colors } = useTheme().colorTheme;
@@ -38,14 +38,7 @@ const ToastMark = ({ tone }: { tone: ToastTone }) => {
   return (
     <Svg width={TOAST_MARK_SIZE} height={TOAST_MARK_SIZE} viewBox="0 0 24 24" testID={`toast-mark-${tone}`}>
       <Path d={shape} fill={markColor(tone, colors)} />
-      <Path
-        d={sign}
-        fill="none"
-        stroke={colors.onToastMark}
-        strokeWidth={2.4}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      <Path d={sign} fill="none" stroke={colors.bg} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 };

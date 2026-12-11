@@ -36,7 +36,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       flexDirection: 'row',
       alignItems: 'flex-start',
       columnGap: scaleSpace(theme.spacing.sm, layout),
-      backgroundColor: colors.warnSoft,
+      backgroundColor: colors.tWarn,
     },
     clearedNoteText: {
       flex: 1,

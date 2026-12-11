@@ -64,7 +64,7 @@ describe.each(['inline', 'card'] as const)('a %s banner', (variant) => {
   it('draws a success in the theme’s green', () => {
     render(<Banner variant={variant} tone="success" text="Saved." />);
 
-    expect(screen.UNSAFE_getByType(Icon).props.color).toBe(colors.okText);
+    expect(screen.UNSAFE_getByType(Icon).props.color).toBe(colors.ok);
   });
 });
 
@@ -72,15 +72,15 @@ it('tints a success card with the theme’s green surface and border', () => {
   render(<Banner variant="card" tone="success" title="Email confirmed" text="You can sign in now." />);
 
   expect(StyleSheet.flatten(screen.UNSAFE_getByProps({ accessibilityRole: 'alert' }).props.style)).toMatchObject({
-    backgroundColor: colors.okSoft,
+    backgroundColor: colors.tOk,
     borderColor: colors.okBorder,
   });
-  expect(StyleSheet.flatten(screen.getByText('Email confirmed').props.style).color).toBe(colors.okText);
+  expect(StyleSheet.flatten(screen.getByText('Email confirmed').props.style).color).toBe(colors.ok);
 });
 
 it.each([
-  ['danger', colors.dangerSoft, colors.dangerText],
-  ['warn', colors.warnSoft, colors.warnText],
+  ['danger', colors.tDanger, colors.danger],
+  ['warn', colors.tWarn, colors.accentText],
   ['neutral', colors.track, colors.text],
 ] as const)(
   'tints an inline %s banner and draws its sign and action in the tone’s text colour',
@@ -99,5 +99,5 @@ it.each([
 it('writes a danger card’s title in the danger text colour, which passes contrast on its surface', () => {
   render(<Banner variant="card" tone="danger" title="Couldn’t save your name" text="Check your connection." />);
 
-  expect(StyleSheet.flatten(screen.getByText('Couldn’t save your name').props.style).color).toBe(colors.dangerText);
+  expect(StyleSheet.flatten(screen.getByText('Couldn’t save your name').props.style).color).toBe(colors.danger);
 });

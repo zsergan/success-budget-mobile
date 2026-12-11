@@ -18,7 +18,7 @@ const TextArea = ({ blurOnSubmit, minHeight, ...props }: Props) => {
     <TextInput
       multiline
       style={[styles.input, minHeight ? { minHeight } : {}]}
-      placeholderTextColor={colorTheme.colors.placeholder}
+      placeholderTextColor={colorTheme.colors.muted}
       keyboardAppearance={scheme}
       returnKeyType={blurOnSubmit ? 'done' : 'next'}
       blurOnSubmit={blurOnSubmit}

@@ -4,6 +4,7 @@ import type { Layout } from '@shared/layout';
 import type { ColorTheme } from '@shared/theme';
 import { scaleFont, scaleSpace, screenPadding, textRole } from '@shared/layout';
 import theme from '@shared/theme';
+import { hexToRgba } from '@shared/utils';
 
 const CARD_RADIUS = theme.radius.lg;
 
@@ -132,7 +133,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       backgroundColor: colors.track,
     },
     symbolBoxSelected: {
-      backgroundColor: colors.focusRing,
+      backgroundColor: hexToRgba(colors.accent, 0.28),
     },
     symbol: {
       fontFamily: theme.fonts.semiBold,
@@ -140,7 +141,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       color: colors.text,
     },
     symbolSelected: {
-      color: colors.accentDeep,
+      color: colors.accentText,
     },
     rowText: {
       flex: 1,

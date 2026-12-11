@@ -13,7 +13,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       paddingHorizontal: scaleSpace(14, layout),
       borderRadius: 16,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: colors.line,
+      borderColor: colors.hairline,
       backgroundColor: colors.surface,
     },
     code: {

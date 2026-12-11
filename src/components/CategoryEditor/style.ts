@@ -216,7 +216,7 @@ const createStyles = ({ colors, elevation }: ColorTheme, layout: Layout) =>
       alignItems: 'center',
       justifyContent: 'center',
       columnGap: scaleSpace(8, layout),
-      backgroundColor: colors.dangerTint,
+      backgroundColor: colors.tDanger,
     },
     deleteButtonText: {
       fontFamily: theme.fonts.semiBold,

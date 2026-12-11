@@ -124,7 +124,7 @@ describe('Toast', () => {
 
     expect(StyleSheet.flatten(screen.getByTestId('toast').props.style)).toMatchObject({
       backgroundColor: colorThemes.dark.colors.elevated,
-      borderColor: colorThemes.dark.colors.line,
+      borderColor: colorThemes.dark.colors.hairline,
     });
   });
 });

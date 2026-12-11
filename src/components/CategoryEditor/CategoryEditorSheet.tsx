@@ -172,7 +172,7 @@ const CategoryEditorSheet = ({ category, defaultTransactionType, onRequestDelete
             />
 
             <View style={styles.typeHint}>
-              <Icon name="alert" size={14} color={colors.warn} strokeWidth={1.9} />
+              <Icon name="alert" size={14} color={colors.accentText} strokeWidth={1.9} />
 
               <Text style={styles.typeHintText}>
                 Set once. After saving you can rename this category, change its icon and colour — but never switch it

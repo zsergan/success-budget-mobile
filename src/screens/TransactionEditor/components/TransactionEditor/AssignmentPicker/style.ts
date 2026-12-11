@@ -50,7 +50,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
     },
     chipGone: {
       borderStyle: 'dashed',
-      borderColor: colors.faint,
+      borderColor: colors.muted,
     },
     moreChip: {
       paddingLeft: scaleSpace(12, layout),
@@ -121,7 +121,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
     },
     note: sectionNote(colors),
     errorText: {
-      color: colors.dangerText,
+      color: colors.danger,
     },
   });
 

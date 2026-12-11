@@ -41,7 +41,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       paddingHorizontal: scaleSpace(theme.spacing.lg, layout),
     },
     rowSelected: {
-      backgroundColor: colors.warnSoft,
+      backgroundColor: colors.tWarn,
     },
     rowDisabled: {
       opacity: 0.5,
@@ -63,7 +63,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       fontSize: 18,
     },
     iconBoxDanger: {
-      backgroundColor: colors.dangerSoft,
+      backgroundColor: colors.tDanger,
     },
     initial: {
       fontFamily: theme.fonts.bold,

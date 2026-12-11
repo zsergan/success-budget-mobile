@@ -13,9 +13,9 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       padding: scaleSpace(theme.spacing.md, layout) + 1,
       flexDirection: 'row',
       columnGap: scaleSpace(theme.spacing.sm, layout) + 1,
-      backgroundColor: hexToRgba(colors.warn, 0.12),
+      backgroundColor: hexToRgba(colors.accent, 0.12),
       borderWidth: 1,
-      borderColor: hexToRgba(colors.warn, 0.3),
+      borderColor: hexToRgba(colors.accent, 0.3),
     },
     iconBox: {
       marginTop: 1,

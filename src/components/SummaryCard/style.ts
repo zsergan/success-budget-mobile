@@ -14,7 +14,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       borderRadius: 20,
       padding: scaleSpace(18, layout),
       rowGap: 4,
-      backgroundColor: colors.card,
+      backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.hairline,
     },

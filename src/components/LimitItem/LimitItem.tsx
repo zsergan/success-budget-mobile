@@ -26,17 +26,18 @@ const LimitItem = ({ limit, currencyCode, onPress }: Props) => {
   const pace = getDailyPace(spent, amountNumber, daysLeft);
   const isGroup = categories.length > 1;
 
-  const statusColor = status.level === 'over' ? colors.danger : status.level === 'near' ? colors.warn : colors.text;
-  const barColor = status.level === 'over' ? colors.danger : status.level === 'near' ? colors.warn : colors.ok;
+  const statusColor =
+    status.level === 'over' ? colors.danger : status.level === 'near' ? colors.accentText : colors.text;
+  const barColor = status.level === 'over' ? colors.danger : status.level === 'near' ? colors.accent : colors.ok;
   const appearanceOf = useCategoryAppearance();
   // A limit near or over its cap says so in place of its categories' colours; otherwise each glyph keeps its own.
-  const warning = status.level === 'over' ? colors.danger : status.level === 'near' ? colors.warn : null;
+  const warning = status.level === 'over' ? colors.danger : status.level === 'near' ? colors.accentText : null;
   const single = categories.length === 1 ? appearanceOf(categories[0].color) : null;
   const iconBg =
     status.level === 'over'
       ? hexToRgba(colors.danger, 0.1)
       : status.level === 'near'
-        ? hexToRgba(colors.warn, 0.13)
+        ? hexToRgba(colors.accent, 0.13)
         : (single?.tint ?? colors.track);
   const glyphColor = (index: number) => warning ?? appearanceOf(categories[index].color).stroke;
 

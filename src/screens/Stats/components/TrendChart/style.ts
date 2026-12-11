@@ -10,7 +10,7 @@ import { BAR_AREA_HEIGHT } from './trendAdapter';
 export const CHART_HEIGHT = 136;
 export const TOOLTIP_WIDTH = 150;
 
-const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
+const createStyles = ({ colors, elevation }: ColorTheme, layout: Layout) =>
   StyleSheet.create({
     root: {
       height: CHART_HEIGHT,
@@ -43,7 +43,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
     zeroMark: {
       height: 2,
       borderRadius: 1,
-      backgroundColor: colors.faint,
+      backgroundColor: colors.muted,
     },
     label: {
       fontFamily: theme.fonts.semiBold,
@@ -85,11 +85,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       backgroundColor: colors.elevated,
       borderWidth: 1,
       borderColor: colors.hairline,
-      shadowColor: colors.shadow,
-      shadowOpacity: 0.2,
-      shadowOffset: { width: 0, height: 8 },
-      shadowRadius: 14,
-      elevation: 6,
+      ...elevation.lifted,
     },
     tooltipTitle: {
       fontFamily: theme.fonts.semiBold,

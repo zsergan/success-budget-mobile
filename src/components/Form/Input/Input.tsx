@@ -91,7 +91,7 @@ const Input = ({
       >
         <Field
           ref={ref}
-          placeholderTextColor={colors.placeholder}
+          placeholderTextColor={colors.muted}
           keyboardAppearance={scheme}
           accessibilityLabel={label}
           accessibilityHint={error ?? hint}

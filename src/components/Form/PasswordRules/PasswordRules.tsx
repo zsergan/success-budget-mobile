@@ -32,7 +32,7 @@ const PasswordRules = ({ rules }: Props) => {
             <Icon
               name={isMet ? 'check' : 'minus'}
               size={12}
-              color={isMet ? colors.okText : colors.muted}
+              color={isMet ? colors.ok : colors.muted}
               strokeWidth={2.6}
             />
             <Text style={[styles.label, isMet && styles.labelMet]}>{RULE_LABELS[rule]}</Text>

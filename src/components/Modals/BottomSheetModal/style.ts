@@ -17,6 +17,10 @@ const createStyles = ({ colors }: ColorTheme) =>
     filledContent: {
       flex: 1,
     },
+    // The scrim already carries its alpha, so the backdrop fades in to full opacity.
+    backdrop: {
+      backgroundColor: colors.scrim,
+    },
     background: {
       borderRadius: 28,
       backgroundColor: colors.elevated,

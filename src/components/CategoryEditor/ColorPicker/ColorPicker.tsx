@@ -73,7 +73,7 @@ const ColorPicker = ({ value, saved, icon, onChange, onPreview }: Props) => {
               accessibilityLabel={CATEGORY_COLOR_NAMES[color]}
               accessibilityState={{ checked: selected }}
             >
-              {selected && <Icon name="check" size={16} color={colors.onSwatch} strokeWidth={2.6} />}
+              {selected && <Icon name="check" size={16} color={colors.bg} strokeWidth={2.6} />}
             </TouchableOpacity>
           );
         })}

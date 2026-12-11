@@ -64,14 +64,14 @@ export interface ConfirmationContentProps {
 
 const messageAppearance = (tone: MessageTone, colors: ThemeColors) =>
   ({
-    danger: { background: colors.dangerSoft, icon: 'alert' as const, iconColor: colors.destructive },
-    warn: { background: colors.warnSoft, icon: 'clock' as const, iconColor: colors.warnText },
+    danger: { background: colors.tDanger, icon: 'alert' as const, iconColor: colors.danger },
+    warn: { background: colors.tWarn, icon: 'clock' as const, iconColor: colors.accentText },
   })[tone];
 
 const consequencesAppearance = (tone: 'warn' | 'danger', colors: ThemeColors) =>
   ({
-    warn: { background: colors.warnSoft, accent: colors.warnText },
-    danger: { background: colors.dangerSoft, accent: colors.destructive },
+    warn: { background: colors.tWarn, accent: colors.accentText },
+    danger: { background: colors.tDanger, accent: colors.danger },
   })[tone];
 
 const runAction = (onPress: () => unknown) => void onPress();

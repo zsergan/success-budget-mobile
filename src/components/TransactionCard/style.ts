@@ -151,7 +151,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       letterSpacing: -0.3,
     },
     incomeOverview: {
-      color: colors.okText,
+      color: colors.ok,
     },
     figure: {
       flexShrink: 0,

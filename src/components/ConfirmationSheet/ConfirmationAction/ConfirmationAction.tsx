@@ -40,7 +40,7 @@ const ConfirmationAction = ({
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled || isBusy, busy: isBusy }}
     >
-      {isBusy && <ActivityIndicator size="small" color={isDanger ? colors.onDestructive : colors.onNeutral} />}
+      {isBusy && <ActivityIndicator size="small" color={isDanger ? colors.onDanger : colors.onSecondary} />}
       <Text
         style={[
           styles.label,

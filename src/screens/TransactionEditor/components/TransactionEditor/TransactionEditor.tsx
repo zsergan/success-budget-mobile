@@ -338,7 +338,7 @@ const TransactionEditor = ({
             <View style={styles.categoryBlock}>
               {clearedNote && (
                 <View style={styles.clearedNote}>
-                  <Icon name="info" size={14} color={colors.warnText} strokeWidth={2} />
+                  <Icon name="info" size={14} color={colors.accentText} strokeWidth={2} />
                   <Text style={styles.clearedNoteText}>{clearedNote}</Text>
                 </View>
               )}

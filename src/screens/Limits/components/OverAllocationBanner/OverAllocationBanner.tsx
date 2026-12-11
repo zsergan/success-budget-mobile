@@ -20,7 +20,7 @@ const OverAllocationBanner = ({ overAllocation, currencyCode, onRaiseTotal }: Pr
   return (
     <View style={styles.root}>
       <View style={styles.iconBox}>
-        <Icon name="info" size={17} color={colors.warn} strokeWidth={1.9} />
+        <Icon name="info" size={17} color={colors.accentText} strokeWidth={1.9} />
       </View>
 
       <View style={styles.content}>

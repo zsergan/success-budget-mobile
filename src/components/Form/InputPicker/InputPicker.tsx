@@ -110,7 +110,7 @@ const InputPicker = ({
           )}
 
           <Picker selectedValue={pickerValue} onValueChange={changeValue} itemStyle={styles.pickerItem}>
-            {hasEmptyRow && <Picker.Item label={placeholder} value={EMPTY_VALUE} color={colors.placeholder} />}
+            {hasEmptyRow && <Picker.Item label={placeholder} value={EMPTY_VALUE} color={colors.muted} />}
 
             {items.map((item) => (
               <Picker.Item key={item.value} label={item.label} value={item.value} />

@@ -31,10 +31,11 @@ const LimitHint = ({ forecast, currencyCode }: Props) => {
   const { colors } = useTheme().colorTheme;
   const styles = useThemedStyles(createStyles);
   const isOver = forecast.level === 'over';
-  const tone = isOver ? colors.danger : colors.warn;
+  const tone = isOver ? colors.danger : colors.accentText;
+  const tint = isOver ? hexToRgba(colors.danger, 0.1) : hexToRgba(colors.accent, 0.16);
 
   return (
-    <View style={[styles.root, { backgroundColor: hexToRgba(tone, isOver ? 0.1 : 0.16) }]} accessibilityRole="alert">
+    <View style={[styles.root, { backgroundColor: tint }]} accessibilityRole="alert">
       <Icon name="limit" size={14} color={tone} strokeWidth={2.1} />
       <Text style={styles.text} numberOfLines={2}>
         {describe(forecast, currencyCode)}
