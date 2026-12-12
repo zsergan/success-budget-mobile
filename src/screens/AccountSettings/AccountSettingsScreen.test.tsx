@@ -4,7 +4,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
-import { resetSheets, withSheetHost } from '@components/ConfirmationSheet/testing';
+import { pressSheetBackdrop, resetSheets, withSheetHost } from '@components/ConfirmationSheet/testing';
 import { withToasts } from '@components/Toast/testing';
 import { createAppStore } from '@redux/Store';
 import { memberApi } from '@redux/state/member/api';
@@ -193,6 +193,32 @@ it('asks before throwing an edit away, and keeps it on Keep editing', async () =
 
   expect(mockedRequest).not.toHaveBeenCalledWith(expect.objectContaining({ method: 'PATCH' }));
   expect(screen.getByRole('button', { name: 'Name: Zakhar. Edit' })).toBeTruthy();
+});
+
+it('closes on a backdrop tap when nothing changed, asks first after an edit, and stays while saving', async () => {
+  await open();
+  fireEvent.press(screen.getByRole('button', { name: 'Name: Zakhar. Edit' }));
+  await settle();
+
+  pressSheetBackdrop();
+  await settle();
+  expect(screen.queryByLabelText('Name')).toBeNull();
+
+  fireEvent.press(screen.getByRole('button', { name: 'Name: Zakhar. Edit' }));
+  await settle();
+  await typeName('Zak');
+  pressSheetBackdrop();
+  await settle();
+  expect(screen.getByText('Discard changes?')).toBeTruthy();
+  fireEvent.press(screen.getByRole('button', { name: 'Keep editing' }));
+  await settle();
+
+  answerUpdate = () => new Promise(() => {});
+  await act(async () => fireEvent.press(saveButton()));
+  pressSheetBackdrop();
+  await settle();
+  expect(screen.queryByText('Discard changes?')).toBeNull();
+  expect(nameField().props.value).toBe('Zak');
 });
 
 it('says when the password last changed, and nothing when that is unknown', async () => {

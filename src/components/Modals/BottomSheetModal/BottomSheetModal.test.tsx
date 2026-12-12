@@ -5,6 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import BottomModal, { FITTED_SHEET_HANDLE_HEIGHT, SHEET_ANIMATION } from './BottomSheetModal';
+import OwnedBackdrop from './OwnedBackdrop';
 
 jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/src/mock'));
 jest.mock('react-native-reanimated', () => jest.requireActual('react-native-reanimated/mock'));
@@ -223,7 +224,23 @@ describe('BottomModal presentation', () => {
     renderPlain({ isDismissible: false, onBackdropPress });
 
     expect(mockSheet.enablePanDownToClose).toBe(false);
-    expect(mockSheet.backdrop?.().props).toMatchObject({ pressBehavior: 'none', onPress: undefined });
+    const backdrop = mockSheet.backdrop?.();
+    expect(backdrop?.type).not.toBe(OwnedBackdrop);
+    expect(backdrop?.props.pressBehavior).toBe('none');
+    expect(backdrop?.props).not.toHaveProperty('onPress');
+  });
+
+  it("hands a backdrop tap to the sheet's owner, which decides whether it closes", () => {
+    const onBackdropPress = jest.fn();
+    renderPlain({ onBackdropPress });
+
+    const backdrop = mockSheet.backdrop?.();
+    expect(backdrop?.type).toBe(OwnedBackdrop);
+    expect(backdrop?.props).toMatchObject({ opacity: 1, appearsOnIndex: 0, disappearsOnIndex: -1 });
+    expect(backdrop?.props).not.toHaveProperty('pressBehavior');
+
+    backdrop?.props.onPress?.();
+    expect(onBackdropPress).toHaveBeenCalledTimes(1);
   });
 
   it('reports a sheet kept open only once it is back in place', () => {

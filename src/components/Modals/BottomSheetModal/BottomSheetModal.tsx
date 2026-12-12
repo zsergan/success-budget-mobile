@@ -11,6 +11,7 @@ import { ToastSheetPresence } from '@components/Toast/ToastProvider';
 import useThemedStyles from '@hooks/useThemedStyles';
 import theme from '@shared/theme';
 
+import OwnedBackdrop from './OwnedBackdrop';
 import { createSheetPresentation, SheetPresentationContext } from './sheetPresentation';
 import createStyles from './style';
 import useReturnToRest from './useReturnToRest';
@@ -49,7 +50,7 @@ interface Props {
   snapPoint?: string;
   /** The highest the sheet may rise, e.g. with the keyboard up: a fixed snap point plus the keyboard can pass the status bar. */
   topInset?: number;
-  /** Replaces the backdrop's own close, for a sheet that decides itself whether it may close. */
+  /** Called on a backdrop tap instead of the backdrop's own close, for a sheet that decides itself whether it closes. */
   onBackdropPress?: () => void;
   /** On a sheet already open: 'push' keeps that one in place beneath it. Defaults to the library's 'switch'. */
   stackBehavior?: BottomSheetModalProps['stackBehavior'];
@@ -129,17 +130,20 @@ const CustomBottomSheetModal = forwardRef<Ref, Props>(function CustomBottomSheet
   );
 
   const renderBackdrop = useCallback(
-    (backdropProps: BottomSheetBackdropProps) => (
-      <BottomSheetBackdrop
-        {...backdropProps}
-        style={[backdropProps.style, styles.backdrop]}
-        opacity={1}
-        appearsOnIndex={0}
-        disappearsOnIndex={-1}
-        pressBehavior={onBackdropPress || !isDismissible ? 'none' : 'close'}
-        onPress={isDismissible ? onBackdropPress : undefined}
-      />
-    ),
+    (backdropProps: BottomSheetBackdropProps) => {
+      const props = {
+        ...backdropProps,
+        style: [backdropProps.style, styles.backdrop],
+        opacity: 1,
+        appearsOnIndex: 0,
+        disappearsOnIndex: -1,
+      };
+      return isDismissible && onBackdropPress ? (
+        <OwnedBackdrop {...props} onPress={onBackdropPress} />
+      ) : (
+        <BottomSheetBackdrop {...props} pressBehavior={isDismissible ? 'close' : 'none'} />
+      );
+    },
     [onBackdropPress, isDismissible, styles],
   );
 

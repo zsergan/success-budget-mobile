@@ -26,6 +26,7 @@ import type { ViewSelection } from '@redux/state/transactionFlow/selection';
 import { checkFlowRecord, openTransactionDetails } from '@redux/state/transactionFlow/thunks';
 import { baseApi, spaceTags } from '@redux/api/baseApi';
 import { ScreenNames, AppColor, SpaceType, TransactionKind, TransactionType } from '@shared/enums';
+import { tapBackdrop } from '@components/ConfirmationSheet/testing';
 import { renderWithTheme } from '@components/ThemeProvider/themeTestUtils';
 import { createToastRecorder } from '@components/Toast/testing';
 import { colorThemes } from '@shared/theme';
@@ -378,10 +379,10 @@ const fillExpense = () => {
   fireEvent.press(screen.getByText('Food'));
 };
 
-const backdropOf = (props?: SheetProps) => () =>
-  act(() => (props?.backdropComponent?.({}) as { props: { onPress?: () => void } }).props.onPress?.());
+const backdropOf = (props: SheetProps | undefined, close: (() => void) | undefined) => () =>
+  act(() => tapBackdrop(props?.backdropComponent?.({}) as Parameters<typeof tapBackdrop>[0], () => close?.()));
 
-const pressBackdrop = () => backdropOf(mockSheet.props)();
+const pressBackdrop = () => backdropOf(mockSheet.props, mockSheet.swipeDown)();
 
 const CONFIRMATION_TITLES =
   /^(Discard (transaction|changes)|Close without (confirmation|sending)|Delete transaction)\?$/;
@@ -601,7 +602,7 @@ describe('TransactionFlowSheet', () => {
     const requests = [() => fireEvent.press(screen.getByLabelText('Back')), swipeBack, pressBack];
     const cancels = [
       () => answer('Keep editing'),
-      () => backdropOf(mockConfirmation.props)(),
+      () => backdropOf(mockConfirmation.props, mockConfirmation.swipeDown)(),
       () => act(() => mockConfirmation.swipeDown?.()),
       pressBack,
     ];
@@ -1886,6 +1887,35 @@ describe('TransactionFlowSheet', () => {
     // The new draft stays on the route the old one was on.
     expect(flow()!.draftId).not.toBe(draftId);
     expect(routes().map(({ key }) => key)).toEqual([routes()[0].key, editorKey]);
+  });
+
+  it('closes the details, a saved confirmation and a record that is gone on a backdrop tap', async () => {
+    const { open, openDetails, flow } = renderFlow();
+
+    openDetails();
+    await settle();
+    expect(flow()?.view.name).toBe('details');
+    pressBackdrop();
+    await settle();
+    expect(flow()).toBeNull();
+
+    open();
+    await settle();
+    fillExpense();
+    fireEvent.press(screen.getByText('Save expense'));
+    await act(async () => answerWrite({ data: createTransactionResponseDto() }));
+    expect(flow()?.view.name).toBe('created');
+    pressBackdrop();
+    await settle();
+    expect(flow()).toBeNull();
+
+    answerRead = () => Promise.reject(refusal(404, 'TRANSACTION_NOT_FOUND'));
+    openDetails();
+    await settle();
+    expect(screen.getByText('This transaction no longer exists')).toBeTruthy();
+    pressBackdrop();
+    await settle();
+    expect(flow()).toBeNull();
   });
 
   it('says the record no longer exists when the details find it deleted elsewhere', async () => {

@@ -5,8 +5,11 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import type { Confirmation } from './ConfirmationSheet';
 import ConfirmationSheet from './ConfirmationSheet';
+import { tapBackdrop } from './testing';
 
-const mockSheet: { props?: { onDismiss?: () => void; enablePanDownToClose?: boolean } } = {};
+const mockSheet: {
+  props?: { onDismiss?: () => void; enablePanDownToClose?: boolean; backdropComponent?: (props: object) => unknown };
+} = {};
 
 jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/src/mock'));
 jest.mock('react-native-reanimated', () => jest.requireActual('react-native-reanimated/mock'));
@@ -53,6 +56,11 @@ beforeEach(() => {
   });
 });
 afterEach(() => jest.restoreAllMocks());
+
+const close = jest.fn();
+beforeEach(() => close.mockClear());
+const tapSheetBackdrop = () =>
+  act(() => tapBackdrop(mockSheet.props?.backdropComponent?.({}) as Parameters<typeof tapBackdrop>[0], close));
 
 const host = (confirmation: Confirmation | null) => (
   <SafeAreaProvider
@@ -116,6 +124,15 @@ it('gives a message one action and lets Back close it', () => {
   expect(onCancel).toHaveBeenCalledTimes(1);
 });
 
+it('cancels on a backdrop tap through its owner, never by closing itself', () => {
+  const { onCancel } = renderSheet();
+
+  tapSheetBackdrop();
+
+  expect(onCancel).toHaveBeenCalledTimes(1);
+  expect(close).not.toHaveBeenCalled();
+});
+
 it('locks every way out while pending, and shows an error over the actions', () => {
   const { onCancel, onConfirm } = renderSheet({
     isPending: true,
@@ -126,8 +143,10 @@ it('locks every way out while pending, and shows an error over the actions', () 
   expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
   expect(mockSheet.props?.enablePanDownToClose).toBe(false);
   act(() => pressBack());
+  tapSheetBackdrop();
   expect(onCancel).not.toHaveBeenCalled();
   expect(onConfirm).not.toHaveBeenCalled();
+  expect(close).not.toHaveBeenCalled();
   expect(screen.getByText('Couldn’t delete. Check your connection and try again.')).toBeTruthy();
 });
 
