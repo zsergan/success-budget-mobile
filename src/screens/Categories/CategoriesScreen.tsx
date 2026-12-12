@@ -163,6 +163,7 @@ const CategoriesScreen = ({ navigation }: Props) => {
           <DraggableFlatList
             refreshControl={refreshControl}
             style={styles.body}
+            keyboardDismissMode="on-drag"
             contentContainerStyle={contentStyle}
             ListEmptyComponent={emptyState}
             data={list}
@@ -177,6 +178,7 @@ const CategoriesScreen = ({ navigation }: Props) => {
             ref={listRef}
             refreshControl={refreshControl}
             style={styles.body}
+            keyboardDismissMode="on-drag"
             contentContainerStyle={contentStyle}
             ListEmptyComponent={emptyState}
             data={list}
