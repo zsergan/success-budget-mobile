@@ -107,31 +107,13 @@ describe('TransactionsList restore', () => {
   });
   afterEach(() => scrollToIndex.mockRestore());
 
-  it.each(['a', 'b', 'd', 'e'])('brings row %s itself to the top once and says so', (id) => {
+  it.each(['a', 'b', 'd', 'e'])('aims at row %s itself, and says it is in place only once it is measured', (id) => {
     const onRestored = jest.fn();
 
     renderList({ restoreId: id, onRestored });
 
     expect(landings).toEqual([{ id, viewPosition: 0, viewOffset: 0 }]);
-    expect(onRestored).toHaveBeenCalledTimes(1);
-  });
-
-  it('says the row is in place only once it was measured and landed on exactly', () => {
-    const onRestored = jest.fn();
-    // As in React Native, a row not measured yet makes the scroll fail synchronously.
-    scrollToIndex.mockImplementationOnce(function (this: VirtualizedList<unknown>) {
-      this.props.onScrollToIndexFailed?.({ index: 3, highestMeasuredFrameIndex: 0, averageItemLength: 70 });
-    });
-
-    renderList({ restoreId: 'c', onRestored });
     expect(onRestored).not.toHaveBeenCalled();
-
-    let node = screen.getByText('c').parent;
-    while (node && Object.keys(node.props).join() !== 'onLayout,children') node = node.parent;
-    fireEvent(node!, 'layout', { nativeEvent: { layout: { x: 0, y: 900, width: 300, height: 70 } } });
-
-    expect(landings).toEqual([{ id: 'c', viewPosition: 0, viewOffset: 0 }]);
-    expect(onRestored).toHaveBeenCalledTimes(1);
   });
 
   it('never goes back to a restored row when a lit row comes and goes', () => {
@@ -343,9 +325,6 @@ describe('TransactionsList rows under a glass header', () => {
     // The header grows (search error text) before the row renders.
     rerender({ contentTop: 200, restoreId: 'e', onRestored });
     layoutRow('e', 1000);
-    let node = screen.getByText('e').parent;
-    while (node && Object.keys(node.props).join() !== 'onLayout,children') node = node.parent;
-    fireEvent(node!, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 375, height: ROW } } });
 
     expect(scrollTo).toHaveBeenLastCalledWith({ y: 1000 - 200, animated: true });
     expect(onRestored).toHaveBeenCalledTimes(1);
@@ -353,6 +332,111 @@ describe('TransactionsList rows under a glass header', () => {
     const calls = scrollTo.mock.calls.length;
     rerender({ contentTop: 166, restoreId: null, onRestored });
     expect(scrollTo).toHaveBeenCalledTimes(calls);
+  });
+
+  describe('back from search results', () => {
+    const plain = groups;
+    const results = [{ key: '2026-01-02', name: 'Fri', detail: 'Jan 2', total: '-5.00', items: [row('x')] }];
+
+    it('lands on a row it could only aim at once the row reports where it now sits, and says so once', () => {
+      const onRestored = jest.fn();
+      const { rerender } = renderList({ contentTop: 166 });
+      measure({ a: 200, b: 270, c: 340, d: 466, e: 536 });
+      rerender({ contentTop: 166, groups: results });
+
+      // The list's own estimate succeeds, from cells measured before the search: no index failure to wait on.
+      rerender({ contentTop: 166, groups: plain, restoreId: 'd', onRestored });
+      expect(scrollToIndex).toHaveBeenCalledTimes(1);
+      expect(scrollTo).not.toHaveBeenCalled();
+      expect(onRestored).not.toHaveBeenCalled();
+
+      layoutRow('d', 1300);
+      expect(scrollTo).toHaveBeenLastCalledWith({ y: 1300 - 166, animated: true });
+      expect(onRestored).toHaveBeenCalledTimes(1);
+
+      // Later layout or data changes leave the list where the user takes it.
+      layoutRow('d', 1400);
+      rerender({ contentTop: 166, groups: [...plain], restoreId: 'd', onRestored });
+      layoutRow('d', 1500);
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+      expect(onRestored).toHaveBeenCalledTimes(1);
+    });
+
+    it('never lands on where a row kept on screen sat among the results', () => {
+      const onRestored = jest.fn();
+      const kept = [{ ...results[0], items: [row('x'), row('d')] }];
+      const { rerender } = renderList({ contentTop: 166, groups: kept });
+      measure({ x: 200, d: 270 });
+
+      rerender({ contentTop: 166, groups: plain, restoreId: 'd', onRestored });
+      expect(scrollTo).not.toHaveBeenCalled();
+      expect(onRestored).not.toHaveBeenCalled();
+
+      layoutRow('d', 466);
+      expect(scrollTo).toHaveBeenLastCalledWith({ y: 466 - 166, animated: true });
+      expect(onRestored).toHaveBeenCalledTimes(1);
+    });
+
+    it('lands on a row that reported before the list knew its height once it does', () => {
+      const onRestored = jest.fn();
+      const { rerender } = renderList({ contentTop: 166, groups: results });
+
+      rerender({ contentTop: 166, groups: plain, restoreId: 'd', onRestored });
+      layoutRow('d', 466);
+      expect(scrollTo).not.toHaveBeenCalled();
+
+      layoutList();
+      expect(scrollTo).toHaveBeenLastCalledWith({ y: 466 - 166, animated: true });
+      expect(onRestored).toHaveBeenCalledTimes(1);
+    });
+
+    it('drops a landing still due once the restore is dropped, and never moves the list later', () => {
+      const onRestored = jest.fn();
+      const { rerender } = renderList({ contentTop: 166 });
+      layoutList();
+      rerender({ contentTop: 166, groups: results });
+      rerender({ contentTop: 166, groups: plain, restoreId: 'd', onRestored });
+
+      // Another space or period: the screen drops the restore before the row reports.
+      rerender({ contentTop: 166, groups: plain, selectionKey: 'year', restoreId: null, onRestored });
+      scrollTo.mockClear();
+      layoutRow('d', 466);
+
+      expect(scrollTo).not.toHaveBeenCalled();
+      expect(onRestored).not.toHaveBeenCalled();
+    });
+
+    it('stops chasing the row once the user drags the list, and says the restore is over', () => {
+      const onRestored = jest.fn();
+      const { rerender } = renderList({ contentTop: 166 });
+      layoutList();
+      rerender({ contentTop: 166, groups: results });
+      rerender({ contentTop: 166, groups: plain, restoreId: 'd', onRestored });
+
+      act(() => list().props.onScrollBeginDrag());
+      expect(onRestored).toHaveBeenCalledTimes(1);
+
+      layoutRow('d', 466);
+      expect(scrollTo).not.toHaveBeenCalled();
+      expect(onRestored).toHaveBeenCalledTimes(1);
+    });
+
+    it('lands a lit row that took its place exactly, not the restore it replaced', () => {
+      const onRestored = jest.fn();
+      const { rerender } = renderList({ contentTop: 166 });
+      layoutList();
+      rerender({ contentTop: 166, groups: results });
+      rerender({ contentTop: 166, groups: plain, restoreId: 'd', onRestored });
+
+      rerender({ contentTop: 166, groups: plain, restoreId: null, highlightId: 'e', onRestored });
+      layoutRow('d', 466);
+      expect(scrollTo).not.toHaveBeenCalled();
+
+      layoutRow('e', 536);
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+      expect(scrollTo.mock.calls[0][0].y).toBeCloseTo(536 - (166 + 0.4 * (VIEWPORT - 166 - ROW)));
+      expect(onRestored).not.toHaveBeenCalled();
+    });
   });
 
   it('keeps the plain list as it was without a header', () => {

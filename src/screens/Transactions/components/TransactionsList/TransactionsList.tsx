@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { ViewToken } from 'react-native';
 import { ActivityIndicator, ScrollView, SectionList, Text, TouchableOpacity, View } from 'react-native';
 
@@ -96,28 +96,28 @@ interface Placement {
   offsetFor: (id: string, viewPosition: number) => number | null;
 }
 
-// Whether the row is in the list to scroll to.
+// Whether the row is in the list, and whether the scroll lands on it or only near it.
 const scrollToRow = (
   list: SectionList<TransactionModel, Section> | null,
   groups: Group[],
   target: ScrollTarget,
   { contentTop, offsetFor }: Placement,
-) => {
+): 'missing' | 'exact' | 'near' => {
   const sectionIndex = groups.findIndex((group) => group.items.some(({ id }) => id === target.id));
-  if (sectionIndex < 0) return false;
+  if (sectionIndex < 0) return 'missing';
 
   const offset = offsetFor(target.id, target.viewPosition);
   if (offset !== null) {
     list?.getScrollResponder()?.scrollTo({ y: offset, animated: true });
-    return true;
+    return 'exact';
   }
 
-  // Not measured: the list estimates the row's place, the header's height taken off its viewport.
-  // SectionList counts the section's header as its item 0.
+  // Not measured: the list estimates the row's place, the header's height taken off its viewport, maybe from cells
+  // measured before the rows were replaced. SectionList counts the section's header as its item 0.
   const itemIndex = groups[sectionIndex].items.findIndex(({ id }) => id === target.id) + 1;
   const { viewPosition } = target;
   list?.scrollToLocation({ sectionIndex, itemIndex, viewPosition, viewOffset: contentTop * (1 - viewPosition) });
-  return true;
+  return 'near';
 };
 
 const TransactionsList = ({
@@ -150,8 +150,8 @@ const TransactionsList = ({
     progressViewOffset: contentTop || undefined,
   });
   const scrolledToRef = useRef<string | null>(null);
-  // A scroll that had to land near the row, not on it, is repeated once the row is rendered and measured.
-  const awaitsExactRef = useRef(false);
+  // The row a scroll could only land near: it is landed on once it reports where it now sits.
+  const awaitedRef = useRef<string | null>(null);
   const seenRef = useRef<{ id: string | null; onSeen?: () => void; onVisibleRows?: (ids: string[]) => void }>({
     id: null,
   });
@@ -162,8 +162,10 @@ const TransactionsList = ({
     onVisibleRows?.(ids);
     if (id && ids.includes(id)) onSeen?.();
   }, []);
-  const geometry = useListGeometry(contentTop, onVisibleChange);
-  const { visibleIdsRef, setViewable, offsetFor } = geometry;
+  const landOnAwaitedRef = useRef<(id: string) => void>(() => {});
+  const onRowMeasured = useCallback((id: string) => landOnAwaitedRef.current(id), []);
+  const geometry = useListGeometry(contentTop, onVisibleChange, onRowMeasured);
+  const { visibleIdsRef, setViewable, offsetFor, invalidate } = geometry;
   const sections: Section[] = groups.map((group) => ({
     key: group.key,
     name: group.name,
@@ -173,7 +175,6 @@ const TransactionsList = ({
   }));
 
   // A lit row is brought to the middle; a restored one to the top of the list.
-  const targetId = highlightId ?? restoreId;
   const target = useMemo<ScrollTarget | null>(
     () =>
       highlightId ? { id: highlightId, viewPosition: 0.4 } : restoreId ? { id: restoreId, viewPosition: 0 } : null,
@@ -188,28 +189,42 @@ const TransactionsList = ({
     listRef.current?.getScrollResponder()?.scrollTo({ y: 0, animated: false });
   }, [selectionKey]);
 
+  // Before any row of the new commit reports, so only reports from now on count as where rows sit.
+  useLayoutEffect(invalidate, [groups, invalidate]);
+
   useEffect(() => {
     if (!target) {
       scrolledToRef.current = null;
-      awaitsExactRef.current = false;
+      awaitedRef.current = null;
       return;
     }
     if (scrolledToRef.current === target.id) return;
 
     // The header's height is read at the moment of the scroll; a later change alone doesn't move the list again.
-    if (scrollToRow(listRef.current, groups, target, { contentTop, offsetFor })) {
-      scrolledToRef.current = target.id;
-      // A row not measured yet is landed on in onRowLayout; only then is the restore done.
-      if (!awaitsExactRef.current && target.id === restoreId) onRestored?.();
-    }
+    const landing = scrollToRow(listRef.current, groups, target, { contentTop, offsetFor });
+    if (landing === 'missing') return;
+
+    scrolledToRef.current = target.id;
+    awaitedRef.current = landing === 'near' ? target.id : null;
+    if (landing === 'exact' && target.id === restoreId) onRestored?.();
   }, [groups, target, restoreId, onRestored, contentTop, offsetFor]);
 
-  const onRowLayout = () => {
-    if (!awaitsExactRef.current) return;
+  useEffect(() => {
+    landOnAwaitedRef.current = (id) => {
+      const offset = target && awaitedRef.current === id ? offsetFor(id, target.viewPosition) : null;
+      if (offset === null) return;
 
-    awaitsExactRef.current = false;
-    if (target) scrollToRow(listRef.current, groups, target, { contentTop, offsetFor });
-    if (target?.id === restoreId) onRestored?.();
+      awaitedRef.current = null;
+      listRef.current?.getScrollResponder()?.scrollTo({ y: offset, animated: true });
+      if (id === restoreId) onRestored?.();
+    };
+  }, [target, restoreId, onRestored, offsetFor]);
+
+  // The user took over: the row is not chased any further, and a restore is over.
+  const onScrollBeginDrag = () => {
+    const id = awaitedRef.current;
+    awaitedRef.current = null;
+    if (id && id === restoreId) onRestored?.();
   };
 
   // A row already on screen when it is picked counts as seen at once.
@@ -236,7 +251,12 @@ const TransactionsList = ({
           screenRefresh.onScroll(event);
           geometry.onScroll(event);
         }}
-        onLayout={geometry.onLayout}
+        onScrollBeginDrag={onScrollBeginDrag}
+        onLayout={(event) => {
+          geometry.onLayout(event);
+          // A row can report before the list knows its own height, which its exact place depends on.
+          if (awaitedRef.current) landOnAwaitedRef.current(awaitedRef.current);
+        }}
         onContentSizeChange={geometry.onContentSizeChange}
         CellRendererComponent={MeasuredCell}
         style={styles.body}
@@ -278,10 +298,9 @@ const TransactionsList = ({
           />
         )}
         // Rows far below are not measured yet: scroll near the row, then onto it once it renders.
-        onScrollToIndexFailed={({ averageItemLength, index }) => {
-          awaitsExactRef.current = true;
-          listRef.current?.getScrollResponder()?.scrollTo({ y: averageItemLength * index, animated: false });
-        }}
+        onScrollToIndexFailed={({ averageItemLength, index }) =>
+          listRef.current?.getScrollResponder()?.scrollTo({ y: averageItemLength * index, animated: false })
+        }
         viewabilityConfig={VIEWABILITY}
         onViewableItemsChanged={onViewableItemsChanged}
         // A day's card is drawn by its rows: the first and last round its corners, the others continue it.
@@ -294,20 +313,16 @@ const TransactionsList = ({
             currencyCode={currencyCode}
           />
         )}
-        renderItem={({ item, index, section }) => {
-          const card = (
-            <TransactionCard
-              transaction={item}
-              currencyCode={currencyCode}
-              edges={{ top: index === 0, bottom: index === section.data.length - 1 }}
-              isHighlighted={item.id === highlightId}
-              onPress={onPressTransaction}
-              onDelete={onDeleteTransaction}
-            />
-          );
-
-          return item.id === targetId ? <View onLayout={onRowLayout}>{card}</View> : card;
-        }}
+        renderItem={({ item, index, section }) => (
+          <TransactionCard
+            transaction={item}
+            currencyCode={currencyCode}
+            edges={{ top: index === 0, bottom: index === section.data.length - 1 }}
+            isHighlighted={item.id === highlightId}
+            onPress={onPressTransaction}
+            onDelete={onDeleteTransaction}
+          />
+        )}
       />
     </FramesProvider>
   );
