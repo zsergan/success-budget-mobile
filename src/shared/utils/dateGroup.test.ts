@@ -1,6 +1,6 @@
 import type { TransactionModel } from '@api/models';
 import { AppColor, TransactionKind, TransactionType } from '@shared/enums';
-import { formatGroupLabel, groupRowsByDay } from './dateGroup';
+import { formatDayHeading, groupRowsByDay } from './dateGroup';
 
 const TODAY = '2026-10-06';
 
@@ -23,20 +23,20 @@ const row = (
   category: { id: 1, name: 'Food', transactionType, icon: 'grocery', color: AppColor.SLATE, isArchived: false },
 });
 
-describe('formatGroupLabel', () => {
-  it('names today and yesterday', () => {
-    expect(formatGroupLabel('2026-10-06', TODAY)).toBe('Today');
-    expect(formatGroupLabel('2026-10-05', TODAY)).toBe('Yesterday');
+describe('formatDayHeading', () => {
+  it('names today and yesterday, with the weekday and date beside them', () => {
+    expect(formatDayHeading('2026-10-06', TODAY)).toEqual({ name: 'Today', detail: 'Tue, Oct 6' });
+    expect(formatDayHeading('2026-10-05', TODAY)).toEqual({ name: 'Yesterday', detail: 'Mon, Oct 5' });
   });
 
-  it('gives a short date this year and adds the year for older days', () => {
-    expect(formatGroupLabel('2026-08-29', TODAY)).toBe('Sat, Aug 29');
-    expect(formatGroupLabel('2024-08-29', TODAY)).toBe('Thu, Aug 29, 2024');
+  it('names an older day by its weekday and adds the year when it is not this one', () => {
+    expect(formatDayHeading('2026-08-29', TODAY)).toEqual({ name: 'Sat', detail: 'Aug 29' });
+    expect(formatDayHeading('2024-08-29', TODAY)).toEqual({ name: 'Thu', detail: 'Aug 29, 2024' });
   });
 
   it('names yesterday across a year boundary', () => {
-    expect(formatGroupLabel('2025-12-31', '2026-01-01')).toBe('Yesterday');
-    expect(formatGroupLabel('2025-12-31', '2026-01-02')).toBe('Wed, Dec 31, 2025');
+    expect(formatDayHeading('2025-12-31', '2026-01-01')).toEqual({ name: 'Yesterday', detail: 'Wed, Dec 31, 2025' });
+    expect(formatDayHeading('2025-12-31', '2026-01-02')).toEqual({ name: 'Wed', detail: 'Dec 31, 2025' });
   });
 });
 
@@ -52,9 +52,9 @@ describe('groupRowsByDay', () => {
     );
 
     expect(groups.map(({ items }) => items.map(({ id }) => id))).toEqual([['a'], ['b', 'c']]);
-    expect(groups.map(({ key, label }) => [key, label])).toEqual([
-      ['2026-10-06', 'Today'],
-      ['2025-10-06', 'Mon, Oct 6, 2025'],
+    expect(groups.map(({ key, name, detail }) => [key, name, detail])).toEqual([
+      ['2026-10-06', 'Today', 'Tue, Oct 6'],
+      ['2025-10-06', 'Mon', 'Oct 6, 2025'],
     ]);
   });
 
@@ -66,7 +66,7 @@ describe('groupRowsByDay', () => {
     ];
 
     expect(groupRowsByDay(rows, { today: '2026-09-02' })).toEqual([
-      { key: '2026-09-01', label: 'Yesterday', items: rows },
+      { key: '2026-09-01', name: 'Yesterday', detail: 'Tue, Sep 1', items: rows },
     ]);
   });
 });

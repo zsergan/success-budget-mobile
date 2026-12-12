@@ -425,19 +425,29 @@ describe('TransactionsScreen', () => {
       ancestors().some(
         (node) => StyleSheet.flatten(node.props.style)?.backgroundColor === hexToRgba(colors.accent, 0.14),
       );
-    const row = ancestors().find(({ props }) => Object.keys(props).join() === 'onLayout,children')!;
+    const cell = screen
+      .UNSAFE_getAllByType(MeasuredCell)
+      .find(({ props }) => (props.item as { id?: string }).id === 'tx-aug')!;
+    const scrollTo = jest.fn();
+    const getScrollResponder = jest
+      .spyOn(SectionList.prototype, 'getScrollResponder')
+      .mockImplementation(() => ({ scrollTo }) as unknown as ReturnType<SectionList['getScrollResponder']>);
 
     expect(landings).toEqual([{ id: 'tx-aug', viewPosition: 0.4 }]);
     act(() => list.props.onScrollToIndexFailed({ index: 1, highestMeasuredFrameIndex: 0, averageItemLength: 70 }));
-    fireEvent(row, 'layout', { nativeEvent: { layout: { x: 0, y: 900, width: 300, height: 70 } } });
-    expect(landings).toEqual([
-      { id: 'tx-aug', viewPosition: 0.4 },
-      { id: 'tx-aug', viewPosition: 0.4 },
-    ]);
+    act(() => list.props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 375, height: 667 } } }));
+    fireEvent(cell.children[0] as ReactTestInstance, 'layout', {
+      nativeEvent: { layout: { x: 0, y: 900, width: 375, height: 70 } },
+    });
+    const contentTop: number = list.props.scrollIndicatorInsets.top;
+    const landedY = 900 - (contentTop + 0.4 * (667 - contentTop - 70));
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: landedY, animated: true });
+    getScrollResponder.mockRestore();
 
     await act(async () => jest.advanceTimersByTimeAsync(5000));
     expect(isLit()).toBe(true);
 
+    act(() => list.props.onScroll({ nativeEvent: { contentOffset: { x: 0, y: landedY } } }));
     act(() => list.props.onViewableItemsChanged({ viewableItems: [{ item: mapTransaction(taxi), isViewable: true }] }));
     await act(async () => jest.advanceTimersByTimeAsync(2500));
     expect(isLit()).toBe(false);
@@ -463,14 +473,14 @@ describe('TransactionsScreen', () => {
 
     const store = renderTransactions(undefined);
     await settle();
-    expect(screen.getByText('Sun, Sep 20')).toBeTruthy();
+    expect(screen.getByText('Sep 20')).toBeTruthy();
 
     rows = [today];
     await act(async () => {
       await store.dispatch(deleteTransaction({ spaceId: 1, transaction: mapTransaction(earlier) }));
     });
     await settle();
-    expect(screen.queryByText('Sun, Sep 20')).toBeNull();
+    expect(screen.queryByText('Sep 20')).toBeNull();
     expect(screen.getByText('Today')).toBeTruthy();
 
     rows = [];
@@ -615,21 +625,21 @@ describe('TransactionsScreen', () => {
 
     renderTransactions(undefined);
     await settle();
-    expect(screen.getByText('Sun, Sep 20')).toBeTruthy();
+    expect(screen.getByText('Sep 20')).toBeTruthy();
     expect(screen.getByText(/^−31\.50/)).toBeTruthy();
 
     act(() => screen.UNSAFE_getByType(SectionList).props.onEndReached());
     await settle();
     expect(screen.getByText('Couldn’t load more')).toBeTruthy();
-    expect(screen.getAllByText('Sun, Sep 20')).toHaveLength(1);
+    expect(screen.getAllByText('Sep 20')).toHaveLength(1);
 
     failNext = false;
     fireEvent.press(screen.getByText('Retry'));
     await settle();
     expect(listRequests().filter(({ params }) => params?.cursor === 'c1')).toHaveLength(2);
-    expect(screen.getAllByText('Sun, Sep 20')).toHaveLength(1);
+    expect(screen.getAllByText('Sep 20')).toHaveLength(1);
     expect(screen.getByText('second')).toBeTruthy();
-    expect(screen.getByText('Thu, Sep 3')).toBeTruthy();
+    expect(screen.getByText('Sep 3')).toBeTruthy();
     expect(screen.queryByText('Couldn’t load more')).toBeNull();
   });
 
@@ -656,7 +666,7 @@ describe('TransactionsScreen', () => {
 
     expect(listRequests().at(-1)?.params).toMatchObject({ cursor: 'p1' });
     expect(listRequests().at(-1)?.params).not.toHaveProperty('around_id');
-    expect(screen.getByText('Thu, Aug 20')).toBeTruthy();
+    expect(screen.getByText('Aug 20')).toBeTruthy();
 
     await pickPeriod('Year');
     await settle();
@@ -1284,6 +1294,21 @@ describe('TransactionsScreen', () => {
           viewOffset: screen.UNSAFE_getByType(SectionList).props.scrollIndicatorInsets.top,
         }),
       );
+
+      // The list's aim may rest on where rows sat before the search: the row is landed on as it now reports.
+      const scrollTo = jest.fn();
+      const getScrollResponder = jest
+        .spyOn(SectionList.prototype, 'getScrollResponder')
+        .mockImplementation(() => ({ scrollTo }) as unknown as ReturnType<SectionList['getScrollResponder']>);
+      const teaCell = screen
+        .UNSAFE_getAllByType(MeasuredCell)
+        .find(({ props }) => (props.item as { id?: string }).id === 'tx-tea')!;
+      fireEvent(teaCell.children[0] as ReactTestInstance, 'layout', {
+        nativeEvent: { layout: { x: 0, y: 900, width: 375, height: 70 } },
+      });
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+      expect(scrollTo).toHaveBeenCalledWith({ y: 900 - contentTop, animated: false });
+      getScrollResponder.mockRestore();
       scrollToLocation.mockRestore();
     });
 

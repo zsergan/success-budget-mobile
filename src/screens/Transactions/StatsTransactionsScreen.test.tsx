@@ -190,8 +190,8 @@ describe('StatsTransactionsScreen', () => {
     await settle();
 
     expect(screen.getByText('1–30 Sep 2026')).toBeTruthy();
-    expect(screen.getByText('Tue, Sep 1')).toBeTruthy();
-    expect(screen.queryByText('Mon, Aug 31')).toBeNull();
+    expect(screen.getByText('Sep 1')).toBeTruthy();
+    expect(screen.queryByText('Aug 31')).toBeNull();
     // The day's total and the list's total, neither of them with a plus.
     expect(screen.getAllByText('850.00')).toHaveLength(2);
     expect(screen.queryByText(/\d:\d\d/)).toBeNull();

@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { ViewToken } from 'react-native';
 import { ActivityIndicator, ScrollView, SectionList, Text, TouchableOpacity, View } from 'react-native';
 
@@ -8,26 +8,19 @@ import { TransactionCard, useTabBarInset } from '@components';
 import { useScreenRefresh, useTheme, useThemedStyles } from '@hooks';
 import type { TransactionModel } from '@api/models';
 import type { DayGroup } from '@shared/utils';
-import { formatSignedAmount, toCents } from '@shared/utils';
 import { FAB_SCROLL_CLEARANCE } from '@shared/constants';
+import DayHeader from '../DayHeader/DayHeader';
 
 import createStyles from './style';
 import useListGeometry, { FramesProvider, MeasuredCell, VISIBLE_PERCENT } from './useListGeometry';
 
 interface Section {
   key: string;
-  title: string;
+  name: string;
+  detail: string;
   total: Money | null;
-  /** The first header sits right under the filter bar and takes a smaller gap above it. */
-  isFirst: boolean;
   data: TransactionModel[];
 }
-
-const ItemSeparator = () => {
-  const styles = useThemedStyles(createStyles);
-
-  return <View style={styles.itemSeparator} />;
-};
 
 type Group = DayGroup & { total: Money | null };
 
@@ -96,35 +89,55 @@ interface ScrollTarget {
   id: string;
   // Where in the space under the header the row goes: 0 its top, 1 its bottom.
   viewPosition: number;
+  // A lit row is scrolled to; a restored one is put back at once, before pages loading above can shift it mid-scroll.
+  animated: boolean;
 }
 
 interface Placement {
   contentTop: number;
-  offsetFor: (id: string, viewPosition: number) => number | null;
+  offsetFor: (id: string, viewPosition: number) => { y: number; isAtEnd: boolean } | null;
+  // More rows may still load below, so a list that ends too soon now may not later.
+  canGrow: boolean;
 }
 
-// Whether the row is in the list to scroll to.
+// The rows from the first place where the list's days and rows differ on: only these can have moved.
+export const rowsFromFirstChange = (previous: Group[], next: Group[]) => {
+  const sequence = (groups: Group[]) =>
+    groups.flatMap(({ key, items }) => [`day:${key}`, ...items.map(({ id }) => id)]);
+  const [before, after] = [sequence(previous), sequence(next)];
+  const changed = after.findIndex((entry, index) => entry !== before[index]);
+
+  return changed < 0 ? [] : after.slice(changed).filter((entry) => !entry.startsWith('day:'));
+};
+
+// Whether the row is in the list, and whether the scroll lands on it or only near it.
 const scrollToRow = (
   list: SectionList<TransactionModel, Section> | null,
   groups: Group[],
   target: ScrollTarget,
-  { contentTop, offsetFor }: Placement,
-) => {
+  { contentTop, offsetFor, canGrow }: Placement,
+): 'missing' | 'exact' | 'near' => {
   const sectionIndex = groups.findIndex((group) => group.items.some(({ id }) => id === target.id));
-  if (sectionIndex < 0) return false;
+  if (sectionIndex < 0) return 'missing';
 
-  const offset = offsetFor(target.id, target.viewPosition);
-  if (offset !== null) {
-    list?.getScrollResponder()?.scrollTo({ y: offset, animated: true });
-    return true;
+  const place = offsetFor(target.id, target.viewPosition);
+  if (place) {
+    list?.getScrollResponder()?.scrollTo({ y: place.y, animated: target.animated });
+    return place.isAtEnd && canGrow ? 'near' : 'exact';
   }
 
-  // Not measured: the list estimates the row's place, the header's height taken off its viewport.
-  // SectionList counts the section's header as its item 0.
+  // Not measured: the list estimates the row's place, the header's height taken off its viewport, maybe from cells
+  // measured before the rows were replaced. SectionList counts the section's header as its item 0.
   const itemIndex = groups[sectionIndex].items.findIndex(({ id }) => id === target.id) + 1;
-  const { viewPosition } = target;
-  list?.scrollToLocation({ sectionIndex, itemIndex, viewPosition, viewOffset: contentTop * (1 - viewPosition) });
-  return true;
+  const { viewPosition, animated } = target;
+  list?.scrollToLocation({
+    sectionIndex,
+    itemIndex,
+    viewPosition,
+    viewOffset: contentTop * (1 - viewPosition),
+    animated,
+  });
+  return 'near';
 };
 
 const TransactionsList = ({
@@ -157,8 +170,8 @@ const TransactionsList = ({
     progressViewOffset: contentTop || undefined,
   });
   const scrolledToRef = useRef<string | null>(null);
-  // A scroll that had to land near the row, not on it, is repeated once the row is rendered and measured.
-  const awaitsExactRef = useRef(false);
+  // The row a scroll could only land near: it is landed on once it reports where it now sits.
+  const awaitedRef = useRef<string | null>(null);
   const seenRef = useRef<{ id: string | null; onSeen?: () => void; onVisibleRows?: (ids: string[]) => void }>({
     id: null,
   });
@@ -169,21 +182,27 @@ const TransactionsList = ({
     onVisibleRows?.(ids);
     if (id && ids.includes(id)) onSeen?.();
   }, []);
-  const geometry = useListGeometry(contentTop, onVisibleChange);
-  const { visibleIdsRef, setViewable, offsetFor } = geometry;
-  const sections: Section[] = groups.map((group, index) => ({
+  const landOnAwaitedRef = useRef<(id: string) => void>(() => {});
+  const onRowMeasured = useCallback((id: string) => landOnAwaitedRef.current(id), []);
+  const geometry = useListGeometry(contentTop, onVisibleChange, onRowMeasured);
+  const { visibleIdsRef, setViewable, offsetFor, invalidate } = geometry;
+  const canGrow = !!older?.hasMore && !older.hasError;
+  const sections: Section[] = groups.map((group) => ({
     key: group.key,
-    title: group.label,
+    name: group.name,
+    detail: group.detail,
     total: group.total,
-    isFirst: index === 0,
     data: group.items,
   }));
 
   // A lit row is brought to the middle; a restored one to the top of the list.
-  const targetId = highlightId ?? restoreId;
   const target = useMemo<ScrollTarget | null>(
     () =>
-      highlightId ? { id: highlightId, viewPosition: 0.4 } : restoreId ? { id: restoreId, viewPosition: 0 } : null,
+      highlightId
+        ? { id: highlightId, viewPosition: 0.4, animated: true }
+        : restoreId
+          ? { id: restoreId, viewPosition: 0, animated: false }
+          : null,
     [highlightId, restoreId],
   );
 
@@ -195,28 +214,48 @@ const TransactionsList = ({
     listRef.current?.getScrollResponder()?.scrollTo({ y: 0, animated: false });
   }, [selectionKey]);
 
+  // Before any row of the new commit reports, so only reports from now on count as where moved rows sit.
+  const shownGroupsRef = useRef(groups);
+  useLayoutEffect(() => {
+    invalidate(rowsFromFirstChange(shownGroupsRef.current, groups));
+    shownGroupsRef.current = groups;
+  }, [groups, invalidate]);
+
   useEffect(() => {
     if (!target) {
       scrolledToRef.current = null;
-      awaitsExactRef.current = false;
+      awaitedRef.current = null;
       return;
     }
     if (scrolledToRef.current === target.id) return;
 
     // The header's height is read at the moment of the scroll; a later change alone doesn't move the list again.
-    if (scrollToRow(listRef.current, groups, target, { contentTop, offsetFor })) {
-      scrolledToRef.current = target.id;
-      // A row not measured yet is landed on in onRowLayout; only then is the restore done.
-      if (!awaitsExactRef.current && target.id === restoreId) onRestored?.();
-    }
-  }, [groups, target, restoreId, onRestored, contentTop, offsetFor]);
+    const landing = scrollToRow(listRef.current, groups, target, { contentTop, offsetFor, canGrow });
+    if (landing === 'missing') return;
 
-  const onRowLayout = () => {
-    if (!awaitsExactRef.current) return;
+    scrolledToRef.current = target.id;
+    awaitedRef.current = landing === 'near' ? target.id : null;
+    if (landing === 'exact' && target.id === restoreId) onRestored?.();
+  }, [groups, target, restoreId, onRestored, contentTop, offsetFor, canGrow]);
 
-    awaitsExactRef.current = false;
-    if (target) scrollToRow(listRef.current, groups, target, { contentTop, offsetFor });
-    if (target?.id === restoreId) onRestored?.();
+  useEffect(() => {
+    landOnAwaitedRef.current = (id) => {
+      const place = target && awaitedRef.current === id ? offsetFor(id, target.viewPosition) : null;
+      if (!target || !place) return;
+
+      listRef.current?.getScrollResponder()?.scrollTo({ y: place.y, animated: target.animated });
+      if (place.isAtEnd && canGrow) return;
+
+      awaitedRef.current = null;
+      if (id === restoreId) onRestored?.();
+    };
+  }, [target, restoreId, onRestored, offsetFor, canGrow]);
+
+  // The user took over: the row is not chased any further, and a restore is over.
+  const onScrollBeginDrag = () => {
+    const id = awaitedRef.current;
+    awaitedRef.current = null;
+    if (id && id === restoreId) onRestored?.();
   };
 
   // A row already on screen when it is picked counts as seen at once.
@@ -243,8 +282,17 @@ const TransactionsList = ({
           screenRefresh.onScroll(event);
           geometry.onScroll(event);
         }}
-        onLayout={geometry.onLayout}
-        onContentSizeChange={geometry.onContentSizeChange}
+        onScrollBeginDrag={onScrollBeginDrag}
+        onLayout={(event) => {
+          geometry.onLayout(event);
+          // A row can report before the list knows its own height, which its exact place depends on.
+          if (awaitedRef.current) landOnAwaitedRef.current(awaitedRef.current);
+        }}
+        onContentSizeChange={(width, height) => {
+          geometry.onContentSizeChange(width, height);
+          // Rows loaded below may let a row the list ended too soon for reach its place.
+          if (awaitedRef.current) landOnAwaitedRef.current(awaitedRef.current);
+        }}
         CellRendererComponent={MeasuredCell}
         style={styles.body}
         contentContainerStyle={[styles.container, { paddingBottom: obstruction + FAB_SCROLL_CLEARANCE }]}
@@ -256,7 +304,6 @@ const TransactionsList = ({
         // Scrolling the results puts the keyboard away; a tap on a row still opens it at once.
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
-        ItemSeparatorComponent={ItemSeparator}
         // The clearance is in the header (child 0), not the container's padding, which the position keeping below would
         // cancel at the top: there a taller glass header pushes the rows down instead of covering them.
         ListHeaderComponent={
@@ -286,36 +333,31 @@ const TransactionsList = ({
           />
         )}
         // Rows far below are not measured yet: scroll near the row, then onto it once it renders.
-        onScrollToIndexFailed={({ averageItemLength, index }) => {
-          awaitsExactRef.current = true;
-          listRef.current?.getScrollResponder()?.scrollTo({ y: averageItemLength * index, animated: false });
-        }}
+        onScrollToIndexFailed={({ averageItemLength, index }) =>
+          listRef.current?.getScrollResponder()?.scrollTo({ y: averageItemLength * index, animated: false })
+        }
         viewabilityConfig={VIEWABILITY}
         onViewableItemsChanged={onViewableItemsChanged}
+        // A day's card is drawn by its rows: the first and last round its corners, the others continue it.
         renderSectionHeader={({ section }) => (
-          <View style={[styles.groupHeader, section.isFirst ? styles.groupHeaderFirst : styles.groupHeaderSpaced]}>
-            <Text style={styles.groupLabel}>{section.title}</Text>
-
-            {section.total !== null && (
-              <Text style={[styles.groupTotal, toCents(section.total) > 0 && styles.groupTotalPositive]}>
-                {formatSignedAmount(section.total, currencyCode)}
-              </Text>
-            )}
-          </View>
+          <DayHeader
+            style={styles.dayHeader}
+            name={section.name}
+            detail={section.detail}
+            total={section.total}
+            currencyCode={currencyCode}
+          />
         )}
-        renderItem={({ item }) => {
-          const card = (
-            <TransactionCard
-              transaction={item}
-              currencyCode={currencyCode}
-              isHighlighted={item.id === highlightId}
-              onPress={onPressTransaction}
-              onDelete={onDeleteTransaction}
-            />
-          );
-
-          return item.id === targetId ? <View onLayout={onRowLayout}>{card}</View> : card;
-        }}
+        renderItem={({ item, index, section }) => (
+          <TransactionCard
+            transaction={item}
+            currencyCode={currencyCode}
+            edges={{ top: index === 0, bottom: index === section.data.length - 1 }}
+            isHighlighted={item.id === highlightId}
+            onPress={onPressTransaction}
+            onDelete={onDeleteTransaction}
+          />
+        )}
       />
     </FramesProvider>
   );

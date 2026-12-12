@@ -75,16 +75,25 @@ const sameIds = (a: string[], b: string[]) => a.length === b.length && a.every((
 
 // Which rows show between the glass header and the list's bottom edge, and where to scroll to put one there. Rows the
 // list reports as viewable over its whole height are narrowed down to those the header leaves in sight.
-const useListGeometry = (contentTop: number, onVisibleChange: (ids: string[]) => void) => {
+const useListGeometry = (
+  contentTop: number,
+  onVisibleChange: (ids: string[]) => void,
+  // Called whenever a row reports where it now sits.
+  onRowMeasured?: (id: string) => void,
+) => {
   const framesRef = useRef(new Map<string, Frame>());
+  // Frames measured before what lies above their rows changed: a row may have moved since, until it reports again.
+  const staleRef = useRef(new Set<string>());
   const metricsRef = useRef<Metrics>({ scrollY: 0, viewport: 0, contentHeight: 0, contentTop });
   const viewableIdsRef = useRef<string[]>([]);
   const visibleIdsRef = useRef<string[]>([]);
   const onVisibleChangeRef = useRef(onVisibleChange);
+  const onRowMeasuredRef = useRef(onRowMeasured);
 
   useEffect(() => {
     onVisibleChangeRef.current = onVisibleChange;
-  }, [onVisibleChange]);
+    onRowMeasuredRef.current = onRowMeasured;
+  }, [onVisibleChange, onRowMeasured]);
 
   // The list keeps its first handlers, so all of these stay the same and read refs.
   const geometry = useMemo(() => {
@@ -98,28 +107,33 @@ const useListGeometry = (contentTop: number, onVisibleChange: (ids: string[]) =>
     };
 
     const reportFrame: ReportFrame = (id, frame) => {
+      staleRef.current.delete(id);
       if (frame) framesRef.current.set(id, frame);
       else framesRef.current.delete(id);
       update();
+      if (frame) onRowMeasuredRef.current?.(id);
     };
 
     return {
       update,
+      invalidate: (ids: string[]) => ids.forEach((id) => framesRef.current.has(id) && staleRef.current.add(id)),
       setViewable: (ids: string[]) => {
         viewableIdsRef.current = ids;
         update(true);
       },
       // Where to scroll so the row sits at `viewPosition` of the space under the header (0 its top, 1 its bottom); a
-      // row taller than that space starts right under the header. Null while the row is not measured.
+      // row taller than that space starts right under the header; `isAtEnd` when the list ends too soon to get it there.
+      // Null while the row is not measured since what lies above it changed.
       offsetFor: (id: string, viewPosition: number) => {
         const frame = framesRef.current.get(id);
         const { viewport, contentHeight, contentTop: top } = metricsRef.current;
-        if (!frame || !viewport) return null;
+        if (!frame || staleRef.current.has(id) || !viewport) return null;
 
         const space = viewport - top;
         const rowTop = frame.height > space ? top : top + viewPosition * (space - frame.height);
         const end = contentHeight ? Math.max(0, contentHeight - viewport) : Infinity;
-        return Math.min(Math.max(0, frame.y - rowTop), end);
+        const wanted = Math.max(0, frame.y - rowTop);
+        return { y: Math.min(wanted, end), isAtEnd: wanted > end };
       },
       onLayout: (event: LayoutChangeEvent) => {
         metricsRef.current.viewport = event.nativeEvent.layout.height;

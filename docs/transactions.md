@@ -56,8 +56,9 @@ are in `docs/server-data.md`, the sheet and editor route in
 
 - A transaction has a calendar `date`, no time of day. Every view shows it
   as stored (`formatTransactionDate`: Today, Yesterday, Aug 29, the year
-  only when it is not this one); History groups rows under day headers by
-  that date, and Home's preview names each row's own date.
+  only when it is not this one); History groups rows by that date into
+  day cards, each under a header with the day's name, its date and its net,
+  and Home's preview names each row's own date.
 - A new transaction is dated today, also when the form opens over an
   earlier month on Home (the form says which month is behind it). While no
   date is picked (`followsToday`), the draft moves onto the new today past
