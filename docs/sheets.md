@@ -47,6 +47,37 @@ reports `onDismiss`. A sheet whose content mounts a heavy native view (the
 date picker) can stall the UI thread while it opens; a timing animation
 then skips the stalled frames instead of slowing down.
 
+## Gestures
+
+Every sheet takes the iOS gestures through the wrapper; a caller adds no
+gesture of its own.
+
+- A backdrop tap closes a dismissible sheet. An owner that decides itself
+  whether it closes (the transaction flow, confirmations, Edit name) passes
+  `onBackdropPress`; the wrapper then draws `OwnedBackdrop`, which only
+  reports the tap. The library's backdrop attaches no tap at all with
+  `pressBehavior="none"`, so its `onPress` alone never runs.
+- A sheet drags down from its handle and from its content. A
+  `BottomSheetScrollView` inside scrolls first and drags the sheet only
+  from its top. Any drag puts the keyboard away first
+  (`enableBlurKeyboardOnGesture`): a content drag with the keyboard up
+  otherwise left the sheet halfway down beneath it.
+- Android Back does what a backdrop tap does. An owner that answers Back
+  itself with `useBackPress` (the flow, confirmations, the currency sheet,
+  limit inspection, the category and date sheets of the editor) passes
+  `handlesBackPress`.
+- While `isDismissible` is false (a write runs) no tap, drag or Back closes
+  the sheet; the owner hiding it still does.
+- Recorded exceptions: the editor's back swipe is off while there is
+  something to ask (see the transaction flow below), and the limit editor
+  fills the screen, so its backdrop lies under the status bar and it closes
+  by a drag or ✕, like a full-height iOS sheet.
+
+Screens: every pushed route goes back with the native edge swipe. Lists
+with a search field dismiss the keyboard when dragged
+(`keyboardDismissMode="on-drag"`); form screens (`FormLayout`, built on
+`RootLayout`) also dismiss it on a tap outside a field.
+
 ## Keyboard
 
 A sheet that rises with the keyboard stays risen if it renders as the
@@ -154,4 +185,7 @@ timing: a suite that renders the real wrapper mocks
 mocks. Mock the sheet with
 `@components/ConfirmationSheet/testing` (see its header); it tracks the
 open sheets, and `holdDismissals()` keeps a closing sheet on screen so a
-test can check that nothing opens before it has gone.
+test can check that nothing opens before it has gone. Its
+`pressSheetBackdrop()` / `tapBackdrop()` press the backdrop as a device
+does: the library's backdrop with `pressBehavior="none"` takes no tap, so
+a test cannot pass on an `onPress` that never runs.
