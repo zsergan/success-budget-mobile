@@ -9,15 +9,19 @@ const LINE_HEIGHT = 20;
 
 const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
   StyleSheet.create({
-    root: {
+    row: {
       minHeight: 24,
       flexDirection: 'row',
       alignItems: 'baseline',
       justifyContent: 'space-between',
       columnGap: scaleSpace(theme.spacing.md, layout),
     },
-    // Under large text the date drops below the name rather than push the total off the row.
+    rowWrapped: {
+      flexWrap: 'wrap',
+    },
+    // It fills the room beside the total: a row that hugs its text is measured a pixel short and wraps the date.
     heading: {
+      flexGrow: 1,
       flexShrink: 1,
       minWidth: 0,
       flexDirection: 'row',
@@ -39,6 +43,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
     },
     total: {
       flexShrink: 0,
+      marginLeft: 'auto',
       // Plus Jakarta Bold under-measures a hugging label and clips its last glyph (see cde3346).
       paddingRight: 2,
       fontFamily: theme.fonts.bold,

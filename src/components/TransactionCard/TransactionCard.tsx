@@ -162,7 +162,7 @@ const TransactionCard = ({
 
       <View style={styles.textColumn}>
         <View style={[styles.topLine, isLargeText && styles.lineStacked]}>
-          <View style={[styles.titleRow, isOverview && isLargeText && styles.titleRowWrapped]}>
+          <View style={[styles.titleRow, isLargeText && styles.titleRowWrapped]}>
             <Text style={[styles.category, !isOverview && styles.categoryList]} numberOfLines={isLargeText ? 2 : 1}>
               {transaction.category.name}
             </Text>

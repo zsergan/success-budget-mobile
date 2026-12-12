@@ -357,6 +357,16 @@ describe('TransactionCard in a day card', () => {
     expect(within(screen.getByTestId('swipe-clip')).getByLabelText('Delete')).toBeTruthy();
   });
 
+  it('drops a tag below a large name rather than break the name', () => {
+    jest.spyOn(ReactNative, 'useWindowDimensions').mockReturnValue({ width: 375, height: 667, scale: 2, fontScale: 2 });
+    renderCard({ author: { user_id: 7, name: 'Zakhar', status: 'member', source: 'imported' } });
+
+    let row = screen.getByText('Imported').parent;
+    while (row && typeof row.type !== 'string') row = row.parent;
+    expect(StyleSheet.flatten(row!.props.style)).toMatchObject({ flexWrap: 'wrap' });
+    jest.restoreAllMocks();
+  });
+
   it('draws the amount in bold, a starting balance’s muted', () => {
     renderCard();
     expect(StyleSheet.flatten(screen.getByText('−$12.00').props.style)).toMatchObject({ color: colors.text });
