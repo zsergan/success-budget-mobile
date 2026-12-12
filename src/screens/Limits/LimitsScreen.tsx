@@ -15,7 +15,14 @@ import {
   useTabBarInset,
   SectionError,
 } from '@components';
-import { useConfirmAction, useScreenRefresh, useSpaceRefresh, useTheme, useThemedStyles } from '@hooks';
+import {
+  useConfirmAction,
+  useRefreshFailure,
+  useScreenRefresh,
+  useSpaceRefresh,
+  useTheme,
+  useThemedStyles,
+} from '@hooks';
 import { getLoadState } from '@redux/api/loadState';
 import { useAppSelector, useSpaceArg } from '@redux/hooks';
 import { useGetLimitsQuery } from '@redux/state/limit/api';
@@ -28,7 +35,9 @@ import OverAllocationBanner from './components/OverAllocationBanner/OverAllocati
 import LimitsHeader from './components/LimitsHeader/LimitsHeader';
 import LimitsEmptyState from './components/LimitsEmptyState/LimitsEmptyState';
 import CategoryLimitsSection from './components/CategoryLimitsSection/CategoryLimitsSection';
+import LimitDetailsSheet from './components/LimitDetails/LimitDetailsSheet';
 import useLimitEditor from './hooks/useLimitEditor';
+import useLimitInspection from './hooks/useLimitInspection';
 
 import { FAB_GAP } from '@shared/constants';
 import createStyles from './style';
@@ -55,12 +64,20 @@ const LimitsScreen = () => {
     isBusy: limitsQuery.isFetching,
     progressViewOffset: header.contentTop,
   });
-  const { isLoading, hasError } = getLoadState(limitsQuery);
+  const { isLoading, hasError, hasRefreshError } = getLoadState(limitsQuery);
   const { total, categoryLimits, overAllocation } = currentData ?? EMPTY_LIMITS;
   const currencyCode = useAppSelector(selectCurrentSpaceCurrencyCode);
 
   const { editorTarget, editorKey, openEditor, editorRef } = useLimitEditor();
   const limitDeletion = useConfirmAction<LimitModel>();
+  const inspection = useLimitInspection({ limits: currentData, openEditor: (limit) => openEditor({ limit }) });
+  // Only the open inspection shows a failed refresh of the limits; the overview's own banner is a separate follow-up.
+  const refreshFailure = useRefreshFailure({
+    failed: hasRefreshError && inspection.inspection !== null,
+    isUpdating: limitsQuery.isFetching,
+    retry: refetch,
+    explains: inspection.explainsRefresh,
+  });
 
   const isFullyEmpty = !total && categoryLimits.length === 0;
 
@@ -74,6 +91,15 @@ const LimitsScreen = () => {
           onRequestDelete={limitDeletion.open}
         />
       </BottomModal>
+
+      <LimitDetailsSheet
+        inspection={inspection.inspection}
+        currencyCode={currencyCode}
+        refresh={refreshFailure}
+        onClose={inspection.close}
+        onEdit={inspection.edit}
+        onDismissed={inspection.onDismissed}
+      />
 
       <DeleteLimitDialog deletion={limitDeletion} currencyCode={currencyCode} />
 
@@ -130,7 +156,7 @@ const LimitsScreen = () => {
                     categoryLimits={categoryLimits}
                     currencyCode={currencyCode}
                     onAddLimit={() => openEditor({ scope: 'category' })}
-                    onSelectLimit={(limit) => openEditor({ limit })}
+                    onSelectLimit={inspection.open}
                   />
                 </>
               )}
