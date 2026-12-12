@@ -77,9 +77,10 @@ Edit limit leads to the editor (`useLimitInspection`).
   keeps it, under the refresh banner with Retry.
 - Edit limit waits for the search keyboard to go, closes the sheet and
   opens the editor from its `onDismiss`, for the latest version of the
-  limit and only in the same space, session and screen. Choosing another
-  limit meanwhile drops it. The editor's save, delete or close returns to
-  the overview; inspection does not reopen.
+  limit and only in the same space, session and screen. Leaving any of
+  them drops it for good, even if the user is back before the sheet has
+  gone; so does choosing another limit meanwhile. The editor's save,
+  delete or close returns to the overview; inspection does not reopen.
 
 ## The transaction flow: a sheet and a screen
 

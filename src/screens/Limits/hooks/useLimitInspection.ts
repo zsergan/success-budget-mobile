@@ -46,6 +46,12 @@ const useLimitInspection = ({ limits, openEditor }: Props) => {
   const queuedEditRef = useRef<Target | null>(null);
   const cancelKeyboardWaitRef = useRef<(() => void) | null>(null);
 
+  const cancelEdit = useCallback(() => {
+    queuedEditRef.current = null;
+    cancelKeyboardWaitRef.current?.();
+    cancelKeyboardWaitRef.current = null;
+  }, []);
+
   const contextRef = useRef(context);
   const targetRef = useRef(target);
   const openEditorRef = useRef(openEditor);
@@ -53,15 +59,11 @@ const useLimitInspection = ({ limits, openEditor }: Props) => {
     contextRef.current = context;
     targetRef.current = target;
     openEditorRef.current = openEditor;
+    // Gone for good once its context has ended, so a return before the sheet's late onDismiss cannot revive it.
+    if (queuedEditRef.current && !isIn(queuedEditRef.current, context)) cancelEdit();
   });
 
-  useEffect(
-    () => () => {
-      cancelKeyboardWaitRef.current?.();
-      queuedEditRef.current = null;
-    },
-    [],
-  );
+  useEffect(() => cancelEdit, [cancelEdit]);
 
   const isCurrent = target !== null && isIn(target, context);
   const limit = isCurrent ? findLimit(limits, target.limitId) : undefined;
@@ -74,8 +76,7 @@ const useLimitInspection = ({ limits, openEditor }: Props) => {
     if (spaceId === null || !isFocused) return;
 
     // Another choice replaces an edit still waiting for the sheet to close.
-    queuedEditRef.current = null;
-    cancelKeyboardWaitRef.current?.();
+    cancelEdit();
     keyRef.current += 1;
     setTarget({ key: keyRef.current, limitId: selected.id, spaceId, sessionKey });
   };

@@ -1,6 +1,7 @@
 import { Provider } from 'react-redux';
-import { NavigationContainer } from '@react-navigation/native';
-import { BackHandler } from 'react-native';
+import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { BackHandler, Keyboard } from 'react-native';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import type { GetLimitsResponse, LimitView, Space } from '@api/dto';
@@ -21,7 +22,8 @@ import { limitApi } from '@redux/state/limit/api';
 import { withProfile } from '@redux/state/profile/fixtures';
 import { spaceApi } from '@redux/state/space/api';
 import { activateSpace } from '@redux/state/space/thunks';
-import { AppColor, SpaceType } from '@shared/enums';
+import { AppColor, ScreenNames, SpaceType } from '@shared/enums';
+import type { MainTabParamList } from '@shared/types';
 import LimitsScreen from './LimitsScreen';
 
 jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/src/mock'));
@@ -95,7 +97,12 @@ const serve = () =>
       : Promise.resolve({ data: answer });
   });
 
-const renderLimits = () => {
+const Tab = createBottomTabNavigator<MainTabParamList>();
+const tabsRef = createNavigationContainerRef<MainTabParamList>();
+const OtherTab = () => null;
+
+// `inTabs`: Limits as a real tab beside another, so it can lose and regain focus.
+const renderLimits = ({ inTabs = false } = {}) => {
   const store = createAppStore();
   withProfile(store);
   store.dispatch(
@@ -110,8 +117,15 @@ const renderLimits = () => {
     <Provider store={store}>
       {withSheetHost(
         withToasts(
-          <NavigationContainer>
-            <LimitsScreen />
+          <NavigationContainer ref={tabsRef}>
+            {inTabs ? (
+              <Tab.Navigator initialRouteName={ScreenNames.LIMITS_TAB} screenOptions={{ headerShown: false }}>
+                <Tab.Screen name={ScreenNames.LIMITS_TAB} component={LimitsScreen} />
+                <Tab.Screen name={ScreenNames.HOME_TAB} component={OtherTab} />
+              </Tab.Navigator>
+            ) : (
+              <LimitsScreen />
+            )}
           </NavigationContainer>,
         ),
       )}
@@ -364,6 +378,100 @@ describe('Edit from inspection', () => {
 
     expect(editor()).toBeNull();
     expect(sheetTitle()).toBeNull();
+  });
+});
+
+describe('A waiting edit and its context', () => {
+  const leaveAndReturn = {
+    space: async (store: ReturnType<typeof createAppStore>) => {
+      act(() => {
+        store.dispatch(activateSpace(2));
+      });
+      await settle();
+      act(() => {
+        store.dispatch(activateSpace(1));
+      });
+      await settle();
+    },
+    screen: async () => {
+      act(() => tabsRef.navigate(ScreenNames.HOME_TAB));
+      await settle();
+      act(() => tabsRef.navigate(ScreenNames.LIMITS_TAB));
+      await settle();
+    },
+  };
+
+  const pressEdit = async () => {
+    fireEvent.press(screen.getByRole('button', { name: 'Edit limit' }));
+    await settle();
+  };
+
+  const expectFreshEditToWork = async () => {
+    await openCard(/^View Fun limit/);
+    await pressEdit();
+
+    expect(sheetTitle()).toBeNull();
+    expect(screen.getAllByText('Edit «Fun»')).toHaveLength(1);
+  };
+
+  it.each(['space', 'screen'] as const)(
+    'stays cancelled after leaving its %s and coming back before the sheet has gone',
+    async (left) => {
+      const store = renderLimits({ inTabs: true });
+      await settle();
+      await openCard(/^View Grocery limit/);
+
+      holdDismissals();
+      await pressEdit();
+      await leaveAndReturn[left](store);
+      finishDismissals();
+      await settle();
+
+      expect(editor()).toBeNull();
+      expect(sheetTitle()).toBeNull();
+      expect(writes()).toBe(0);
+
+      await expectFreshEditToWork();
+    },
+  );
+
+  it.each(['space', 'screen'] as const)(
+    'stays cancelled when it left its %s while waiting for the keyboard to go',
+    async (left) => {
+      const removeListener = jest.fn();
+      jest.spyOn(Keyboard, 'isVisible').mockReturnValue(true);
+      jest.spyOn(Keyboard, 'addListener').mockReturnValue({ remove: removeListener } as never);
+      const store = renderLimits({ inTabs: true });
+      await settle();
+      await openCard(/^View Grocery limit/);
+
+      holdDismissals();
+      await pressEdit();
+      await leaveAndReturn[left](store);
+      expect(removeListener).toHaveBeenCalled();
+
+      await act(async () => jest.advanceTimersByTimeAsync(1000));
+      finishDismissals();
+      await settle();
+
+      expect(editor()).toBeNull();
+      expect(sheetTitle()).toBeNull();
+    },
+  );
+
+  it('stops waiting for the keyboard once the screen has gone', async () => {
+    const removeListener = jest.fn();
+    jest.spyOn(Keyboard, 'isVisible').mockReturnValue(true);
+    jest.spyOn(Keyboard, 'addListener').mockReturnValue({ remove: removeListener } as never);
+    renderLimits();
+    await settle();
+    await openCard(/^View Grocery limit/);
+
+    await pressEdit();
+    screen.unmount();
+
+    expect(removeListener).toHaveBeenCalled();
+    await act(async () => jest.advanceTimersByTimeAsync(1000));
   });
 });
 
