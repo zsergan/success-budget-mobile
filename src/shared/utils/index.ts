@@ -13,3 +13,4 @@ export * from './timeZone';
 export * from './currency';
 export * from './amountInput';
 export * from './comparison';
+export * from './limitCategories';

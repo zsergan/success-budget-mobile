@@ -65,6 +65,23 @@ do: it dismisses the keyboard and shows the sheet once it has gone.
 - Anything else a sheet leads to (another sheet, a screen) waits until that
   sheet has gone: close it, then act from its `onDismiss`.
 
+## Limit inspection
+
+A category or group limit opens `LimitDetailsSheet`, read-only; only its
+Edit limit leads to the editor (`useLimitInspection`).
+
+- The open limit is a space, session and limit id, read from the limits
+  query's `currentData`, never a copy. A space switch, a logout or the
+  screen losing focus closes it for good; so does a successful result
+  without that limit (deleted, or now the monthly total). A failed refresh
+  keeps it, under the refresh banner with Retry.
+- Edit limit waits for the search keyboard to go, closes the sheet and
+  opens the editor from its `onDismiss`, for the latest version of the
+  limit and only in the same space, session and screen. Leaving any of
+  them drops it for good, even if the user is back before the sheet has
+  gone; so does choosing another limit meanwhile. The editor's save,
+  delete or close returns to the overview; inspection does not reopen.
+
 ## The transaction flow: a sheet and a screen
 
 `transactionFlow` decides what is on screen; nothing navigates on its own.
