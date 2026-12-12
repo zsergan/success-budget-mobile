@@ -7,6 +7,8 @@ import theme from '@shared/theme';
 import { hexToRgba } from '@shared/utils';
 import { chipLabel, EDGE, PILL, ROUND, TALL_PILL, TARGET } from '../metrics';
 
+export const PILL_BORDER = 1;
+
 const createStyles = ({ colors, glass }: ColorTheme, layout: Layout) => {
   const label = chipLabel(layout, 'free');
   const glassLabel = chipLabel(layout, 'header');
@@ -26,7 +28,7 @@ const createStyles = ({ colors, glass }: ColorTheme, layout: Layout) => {
       alignItems: 'center',
       justifyContent: 'center',
       columnGap: 6,
-      borderWidth: 1,
+      borderWidth: PILL_BORDER,
       borderColor: colors.hairline,
     },
     pillGlass: {

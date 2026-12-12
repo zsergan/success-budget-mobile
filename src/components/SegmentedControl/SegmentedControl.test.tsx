@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import { renderedContrast, renderWithTheme } from '@components/ThemeProvider/themeTestUtils';
 import { colorThemes } from '@shared/theme';
@@ -118,6 +118,69 @@ it('stacks the options at accessibility text sizes instead of breaking their wor
   expect(trackStyle().flexDirection).toBe('column');
 });
 
+describe('keyboard focus', () => {
+  const ringIn = (name: string) => within(segment(name)).queryByTestId('focus-ring');
+
+  it('rings the focused option alone and follows focus between options', () => {
+    render(<SegmentedControl options={OPTIONS} value="expense" onChange={jest.fn()} />);
+    expect(screen.queryByTestId('focus-ring')).toBeNull();
+
+    fireEvent(segment('Expense'), 'focus');
+    expect(ringIn('Expense')).toBeTruthy();
+    expect(ringIn('Income')).toBeNull();
+
+    // The next option may take focus before the previous one reports its blur.
+    fireEvent(segment('Income'), 'focus');
+    fireEvent(segment('Expense'), 'blur');
+    expect(ringIn('Income')).toBeTruthy();
+    expect(ringIn('Expense')).toBeNull();
+
+    fireEvent(segment('Income'), 'blur');
+    expect(screen.queryByTestId('focus-ring')).toBeNull();
+  });
+
+  it('changes neither the selection nor the layout on focus', () => {
+    const onChange = jest.fn();
+    render(<SegmentedControl options={OPTIONS} value="expense" onChange={onChange} />);
+    const before = [trackStyle(), flat('Expense'), flat('Income')];
+
+    fireEvent(segment('Income'), 'focus');
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(segment('Expense').props.accessibilityState).toMatchObject({ selected: true });
+    expect([trackStyle(), flat('Expense'), flat('Income')]).toEqual(before);
+  });
+
+  it('follows the thumb’s corners at either size', () => {
+    const { rerender } = render(<SegmentedControl options={OPTIONS} value="expense" onChange={jest.fn()} />);
+    fireEvent(segment('Expense'), 'focus');
+    expect(StyleSheet.flatten(ringIn('Expense')!.props.style)).toMatchObject({ top: -4, borderRadius: 15 });
+
+    rerender(<SegmentedControl options={OPTIONS} value="expense" onChange={jest.fn()} size="compact" />);
+    expect(StyleSheet.flatten(ringIn('Expense')!.props.style)).toMatchObject({ top: -4, borderRadius: 12 });
+  });
+
+  it('keeps stacked options in place at accessibility text sizes', () => {
+    mockFontScale = 2.35;
+    render(<SegmentedControl options={OPTIONS} value="expense" onChange={jest.fn()} />);
+    const before = flat('Income');
+
+    fireEvent(segment('Income'), 'focus');
+
+    expect(trackStyle().flexDirection).toBe('column');
+    expect(ringIn('Income')).toBeTruthy();
+    expect(flat('Income')).toEqual(before);
+  });
+
+  it('takes no focus while disabled', () => {
+    render(<SegmentedControl options={OPTIONS} value="expense" onChange={jest.fn()} disabled />);
+
+    expect(segment('Income').props.focusable).toBe(false);
+    fireEvent(segment('Income'), 'focus');
+    expect(screen.queryByTestId('focus-ring')).toBeNull();
+  });
+});
+
 describe.each(['light', 'dark'] as const)('in the %s theme', (scheme) => {
   it('keeps both labels readable on the track and the thumb', async () => {
     const { setTheme } = await renderWithTheme(
@@ -128,5 +191,19 @@ describe.each(['light', 'dark'] as const)('in the %s theme', (scheme) => {
     const page = colorThemes[scheme].colors.bg;
     expect(renderedContrast(screen.getByText('Expense'), page)).toBeGreaterThanOrEqual(AA_NORMAL);
     expect(renderedContrast(screen.getByText('Income'), page)).toBeGreaterThanOrEqual(AA_NORMAL);
+  });
+
+  it('rings a focused option in the text colour past a page-background gap', async () => {
+    const { colors } = colorThemes[scheme];
+    const { setTheme } = await renderWithTheme(
+      <SegmentedControl options={OPTIONS} value="expense" onChange={jest.fn()} />,
+    );
+    await setTheme(scheme);
+
+    fireEvent(segment('Expense'), 'focus');
+
+    const [ring, gap] = screen.getByTestId('focus-ring').findAll((node) => typeof node.type === 'string');
+    expect(StyleSheet.flatten(ring.props.style).borderColor).toBe(colors.text);
+    expect(StyleSheet.flatten(gap.props.style).borderColor).toBe(colors.bg);
   });
 });

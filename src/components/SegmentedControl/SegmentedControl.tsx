@@ -1,13 +1,15 @@
+import { useState } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { Pressable, Text, View } from 'react-native';
 
+import FocusRing from '@components/FocusRing/FocusRing';
 import Icon from '@components/Icon/Icon';
 import useTheme from '@hooks/useTheme';
 import useThemedStyles from '@hooks/useThemedStyles';
 import type { IconType } from '@shared/types';
 
 import type { SegmentedSize } from './style';
-import { createCompactStyles, createRegularStyles, ICON_SIZE } from './style';
+import { createCompactStyles, createRegularStyles, ICON_SIZE, THUMB_RADIUS } from './style';
 
 export interface SegmentOption<T extends string> {
   value: T;
@@ -40,6 +42,7 @@ const SegmentedControl = <T extends string>({
 }: Props<T>) => {
   const { colors } = useTheme().colorTheme;
   const styles = useThemedStyles(size === 'compact' ? createCompactStyles : createRegularStyles);
+  const [focused, setFocused] = useState<T | null>(null);
 
   return (
     <View
@@ -55,7 +58,10 @@ const SegmentedControl = <T extends string>({
             key={option.value}
             style={({ pressed }) => [styles.segment, isSelected ? styles.selected : pressed && styles.pressed]}
             onPress={() => onChange(option.value)}
+            onFocus={() => setFocused(option.value)}
+            onBlur={() => setFocused((current) => (current === option.value ? null : current))}
             disabled={disabled}
+            focusable={!disabled}
             accessibilityRole="tab"
             accessibilityState={{ selected: isSelected, disabled }}
           >
@@ -76,6 +82,8 @@ const SegmentedControl = <T extends string>({
                   <Text style={[styles.label, isActive && styles.labelActive]}>{option.label}</Text>
 
                   {option.count !== undefined && <Text style={styles.count}>{option.count}</Text>}
+
+                  {focused === option.value && !disabled && <FocusRing radius={THUMB_RADIUS[size]} />}
                 </>
               );
             }}

@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { ReactTestInstance } from 'react-test-renderer';
 import { fireEvent, render, screen } from '@testing-library/react-native';
@@ -118,7 +119,68 @@ describe('ChoiceChip', () => {
     expect(StyleSheet.flatten(chip.props.style).opacity).toBe(0.4);
   });
 
+  describe('keyboard focus', () => {
+    const chipNamed = (label: string) => screen.getByRole('radio', { name: label });
+    const ringStyle = () => StyleSheet.flatten(screen.getByTestId('focus-ring').props.style);
+
+    it.each<[string, Partial<ComponentProps<typeof ChoiceChip>>]>([
+      ['unselected', {}],
+      ['selected', { isSelected: true }],
+      ['glass', { isOnGlass: true }],
+      ['fixed-size', { isOnGlass: true, isFixedSize: true }],
+      ['avatar and detail', { avatar: <SchemeProbe />, detail: 'Left the space' }],
+    ])('rings the %s chip just outside its pill and drops the ring on blur', (_, variant) => {
+      const onPress = jest.fn();
+      render(<ChoiceChip label="Lena" isSelected={false} onPress={onPress} {...variant} />);
+      const before = [StyleSheet.flatten(chipNamed('Lena').props.style), pillStyle('Lena')];
+
+      fireEvent(chipNamed('Lena'), 'focus');
+
+      expect(ringStyle()).toMatchObject({ top: -5, right: -5, bottom: -5, left: -5, borderRadius: 1003 });
+      expect(screen.getByTestId('focus-ring').props.pointerEvents).toBe('none');
+      expect([StyleSheet.flatten(chipNamed('Lena').props.style), pillStyle('Lena')]).toEqual(before);
+      expect(onPress).not.toHaveBeenCalled();
+      expect(chipNamed('Lena').props.accessibilityState).toMatchObject({ selected: !!variant.isSelected });
+
+      fireEvent(chipNamed('Lena'), 'blur');
+      expect(screen.queryByTestId('focus-ring')).toBeNull();
+    });
+
+    it('keeps its size at accessibility text sizes', () => {
+      mockFontScale = 2.35;
+      render(<ChoiceChip label="Week" isSelected={false} onPress={jest.fn()} />);
+      const before = pillStyle('Week');
+
+      fireEvent(chipNamed('Week'), 'focus');
+
+      expect(screen.getByTestId('focus-ring')).toBeTruthy();
+      expect(pillStyle('Week')).toEqual(before);
+    });
+
+    it('takes no focus while disabled', () => {
+      render(<ChoiceChip label="Custom" isSelected={false} onPress={jest.fn()} disabled />);
+
+      expect(chipNamed('Custom').props.focusable).toBe(false);
+      fireEvent(chipNamed('Custom'), 'focus');
+      expect(screen.queryByTestId('focus-ring')).toBeNull();
+    });
+  });
+
   describe.each(['light', 'dark'] as const)('in the %s theme', (scheme) => {
+    it.each([false, true])('rings a focused chip in the text colour (selected: %s)', async (isSelected) => {
+      const { colors } = colorThemes[scheme];
+      const { setTheme } = await renderWithTheme(
+        <ChoiceChip label="Month" isSelected={isSelected} onPress={jest.fn()} />,
+      );
+      await setTheme(scheme);
+
+      fireEvent(screen.getByRole('radio', { name: 'Month' }), 'focus');
+
+      const [ring, gap] = screen.getByTestId('focus-ring').findAll((node) => typeof node.type === 'string');
+      expect(StyleSheet.flatten(ring.props.style).borderColor).toBe(colors.text);
+      expect(StyleSheet.flatten(gap.props.style).borderColor).toBe(colors.bg);
+    });
+
     it.each([false, true])('keeps the label readable on the page (selected: %s)', async (isSelected) => {
       const { setTheme } = await renderWithTheme(
         <ChoiceChip label="By category" isSelected={isSelected} onPress={jest.fn()} />,

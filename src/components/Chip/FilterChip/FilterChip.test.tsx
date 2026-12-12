@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import { renderWithTheme } from '@components/ThemeProvider/themeTestUtils';
 import useTheme from '@hooks/useTheme';
@@ -101,6 +101,108 @@ describe('FilterChip', () => {
       />,
     );
     expect(screen.getByTestId('avatar-dark')).toBeTruthy();
+  });
+
+  describe('keyboard focus', () => {
+    const body = () => screen.getByRole('button', { name: 'Income. Change filter' });
+    const clear = () => screen.getByRole('button', { name: 'Remove the Income filter' });
+    const rings = () => screen.queryAllByTestId('focus-ring');
+    const ringStyle = () => StyleSheet.flatten(screen.getByTestId('focus-ring').props.style);
+
+    const renderActive = (onPress = jest.fn(), onClear = jest.fn()) =>
+      render(
+        <FilterChip
+          label="Income"
+          isActive
+          onPress={onPress}
+          accessibilityLabel="Income. Change filter"
+          onClear={onClear}
+        />,
+      );
+
+    it('rings the whole pill while the chip itself has focus', () => {
+      const onPress = jest.fn();
+      render(<FilterChip label="All types" isActive={false} onPress={onPress} accessibilityLabel="All types" />);
+      const chip = screen.getByRole('button', { name: 'All types' });
+      const before = StyleSheet.flatten(chip.props.style);
+
+      fireEvent(chip, 'focus');
+
+      expect(ringStyle()).toMatchObject({ top: 2, right: -4, bottom: 2, left: -4 });
+      expect(screen.getByTestId('focus-ring').props.pointerEvents).toBe('none');
+      expect(StyleSheet.flatten(chip.props.style)).toEqual(before);
+      expect(onPress).not.toHaveBeenCalled();
+
+      fireEvent(chip, 'blur');
+      expect(rings()).toHaveLength(0);
+    });
+
+    it('tells the active chip’s two actions apart as focus moves between them', () => {
+      const onPress = jest.fn();
+      const onClear = jest.fn();
+      renderActive(onPress, onClear);
+      const clearStyle = StyleSheet.flatten(clear().props.style);
+
+      fireEvent(body(), 'focus');
+      expect(rings()).toHaveLength(1);
+      expect(within(clear()).queryByTestId('focus-ring')).toBeNull();
+      expect(ringStyle()).toMatchObject({ top: 2, right: -4, bottom: 2, left: -4 });
+
+      fireEvent(clear(), 'focus');
+      fireEvent(body(), 'blur');
+      expect(rings()).toHaveLength(1);
+      // A pill-high circle around the ×, inside the action's own 44-pt target.
+      expect(StyleSheet.flatten(within(clear()).getByTestId('focus-ring').props.style)).toMatchObject({
+        top: 2,
+        right: 0,
+        bottom: 2,
+        left: 4,
+      });
+      expect(StyleSheet.flatten(clear().props.style)).toEqual(clearStyle);
+
+      fireEvent(clear(), 'blur');
+      expect(rings()).toHaveLength(0);
+      expect(onPress).not.toHaveBeenCalled();
+      expect(onClear).not.toHaveBeenCalled();
+      expect(fillOf('Income').backgroundColor).toBe(colorThemes.light.colors.text);
+    });
+
+    it('still opens and clears from a focused action', () => {
+      const onPress = jest.fn();
+      const onClear = jest.fn();
+      renderActive(onPress, onClear);
+
+      fireEvent(body(), 'focus');
+      fireEvent.press(body());
+      fireEvent(clear(), 'focus');
+      fireEvent.press(clear());
+
+      expect(onPress).toHaveBeenCalledTimes(1);
+      expect(onClear).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['light', 'dark'] as const)(
+      'rings in the text colour past a page-background gap in the %s theme',
+      async (scheme) => {
+        const { colors } = colorThemes[scheme];
+        const { setTheme } = await renderWithTheme(
+          <FilterChip
+            label="Income"
+            isActive
+            onPress={jest.fn()}
+            accessibilityLabel="Income. Change filter"
+            onClear={jest.fn()}
+          />,
+        );
+        await setTheme(scheme);
+
+        fireEvent(clear(), 'focus');
+
+        const [ring, gap] = screen.getByTestId('focus-ring').findAll((node) => typeof node.type === 'string');
+        expect(StyleSheet.flatten(ring.props.style).borderColor).toBe(colors.text);
+        expect(StyleSheet.flatten(gap.props.style).borderColor).toBe(colors.bg);
+      },
+    );
   });
 
   it.each(['light', 'dark'] as const)(

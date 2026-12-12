@@ -1,15 +1,17 @@
 import type { ReactNode } from 'react';
+import { useState } from 'react';
 import type { AccessibilityRole, StyleProp, ViewStyle } from 'react-native';
 import { Pressable, Text, View } from 'react-native';
 
+import FocusRing from '@components/FocusRing/FocusRing';
 import Icon from '@components/Icon/Icon';
 import InverseTheme from '@components/ThemeProvider/InverseTheme';
 import useTheme from '@hooks/useTheme';
 import useThemedStyles from '@hooks/useThemedStyles';
 import type { IconType } from '@shared/types';
-import { ICON_SIZE } from '../metrics';
+import { ICON_SIZE, ROUND } from '../metrics';
 
-import createStyles from './style';
+import createStyles, { PILL_BORDER } from './style';
 
 interface Props {
   label: string;
@@ -49,6 +51,7 @@ const ChoiceChip = ({
 }: Props) => {
   const { colors } = useTheme().colorTheme;
   const styles = useThemedStyles(createStyles);
+  const [isFocused, setFocused] = useState(false);
   const isTall = !!avatar || !!detail;
   const labelColor = isSelected ? colors.bg : isOnGlass ? colors.text : colors.muted;
 
@@ -56,7 +59,10 @@ const ChoiceChip = ({
     <Pressable
       style={[styles.target, disabled && { opacity: 0.4 }, style]}
       onPress={onPress}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
       disabled={disabled}
+      focusable={!disabled}
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ selected: isSelected, disabled }}
@@ -95,6 +101,8 @@ const ChoiceChip = ({
               </Text>
             )}
           </View>
+
+          {isFocused && !disabled && <FocusRing radius={ROUND} inset={-PILL_BORDER} />}
         </View>
       )}
     </Pressable>

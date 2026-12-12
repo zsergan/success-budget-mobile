@@ -2,13 +2,16 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import FocusRing from '@components/FocusRing/FocusRing';
 import Icon from '@components/Icon/Icon';
 import InverseTheme from '@components/ThemeProvider/InverseTheme';
 import useTheme from '@hooks/useTheme';
 import useThemedStyles from '@hooks/useThemedStyles';
-import { ICON_SIZE } from '../metrics';
+import { ICON_SIZE, ROUND } from '../metrics';
 
-import createStyles from './style';
+import createStyles, { CLEAR_RING_INSET, FILL_INSET } from './style';
+
+type Action = 'body' | 'clear';
 
 interface Props {
   label: string;
@@ -37,6 +40,8 @@ const FilterChip = ({
   const { colors } = useTheme().colorTheme;
   const styles = useThemedStyles(createStyles);
   const [isPressed, setPressed] = useState(false);
+  const [focused, setFocused] = useState<Action | null>(null);
+  const blur = (action: Action) => setFocused((current) => (current === action ? null : current));
   const fg = isActive ? colors.bg : colors.text;
   const canClear = isActive && !!onClear;
 
@@ -57,6 +62,8 @@ const FilterChip = ({
         onPress={onPress}
         onPressIn={() => setPressed(true)}
         onPressOut={() => setPressed(false)}
+        onFocus={() => setFocused('body')}
+        onBlur={() => blur('body')}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
       >
@@ -73,11 +80,19 @@ const FilterChip = ({
         <Pressable
           style={styles.clear}
           onPress={onClear}
+          onFocus={() => setFocused('clear')}
+          onBlur={() => blur('clear')}
           accessibilityRole="button"
           accessibilityLabel={clearAccessibilityLabel ?? `Remove the ${label} filter`}
         >
           <Icon name="close" size={ICON_SIZE} color={fg} strokeWidth={2.2} />
+
+          {focused === 'clear' && <FocusRing radius={ROUND} inset={CLEAR_RING_INSET} />}
         </Pressable>
+      )}
+
+      {focused === 'body' && (
+        <FocusRing radius={ROUND} inset={{ top: FILL_INSET, right: 0, bottom: FILL_INSET, left: 0 }} />
       )}
     </View>
   );

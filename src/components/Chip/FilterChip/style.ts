@@ -4,10 +4,19 @@ import type { Layout } from '@shared/layout';
 import type { ColorTheme } from '@shared/theme';
 import theme from '@shared/theme';
 import { hexToRgba } from '@shared/utils';
-import { chipLabel, EDGE, PILL, ROUND, TARGET } from '../metrics';
+import { chipLabel, EDGE, ICON_SIZE, PILL, ROUND, TARGET } from '../metrics';
 
 // The fill is drawn behind the chip's actions, which take its whole 44-pt height: hitSlop past a 32-pt parent is lost.
-const FILL_INSET = (TARGET - PILL) / 2;
+export const FILL_INSET = (TARGET - PILL) / 2;
+
+// A focused × gets a pill-high circle of its own around the icon, inside its 44-pt target.
+const CLEAR_CIRCLE_RIGHT = EDGE + ICON_SIZE / 2 - PILL / 2;
+export const CLEAR_RING_INSET = {
+  top: FILL_INSET,
+  right: CLEAR_CIRCLE_RIGHT,
+  bottom: FILL_INSET,
+  left: TARGET - CLEAR_CIRCLE_RIGHT - PILL,
+};
 
 const createStyles = ({ colors, glass }: ColorTheme, layout: Layout) => {
   const label = chipLabel(layout, 'free');

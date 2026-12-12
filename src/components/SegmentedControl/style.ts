@@ -75,3 +75,8 @@ export const createCompactStyles = (colorTheme: ColorTheme, layout: Layout) =>
   sizeStyles(colorTheme, layout, 'compact');
 
 export const ICON_SIZE: Record<SegmentedSize, number> = { regular: 15, compact: 13 };
+
+export const THUMB_RADIUS: Record<SegmentedSize, number> = {
+  regular: SIZES.regular.thumbRadius,
+  compact: SIZES.compact.thumbRadius,
+};

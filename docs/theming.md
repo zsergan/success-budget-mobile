@@ -75,7 +75,10 @@ and is stored under `THEME_PREFERENCE_KEY`. Startup and native surfaces:
   filter is solid `colors.text` with `colors.bg` text, its avatar drawn by
   `InverseTheme`; a selected category tile has a 2-pt `colors.text` ring and
   `SelectionCheck`. Amber never marks a selection, except the calendar's
-  selected day.
+  selected day. Keyboard focus draws `FocusRing` (a 2-pt `colors.text` ring
+  past a 2-pt `colors.bg` gap) around the focused option or action, outside
+  layout. iOS sends no focus events to JS outside tvOS, so there Full Keyboard
+  Access keeps its system highlight.
 - The default `theme` export (fonts, sizes, spacing, radii) is the same in
   both schemes and stays static.
 - `ThemeProvider` resolves the preference and the device appearance into the
