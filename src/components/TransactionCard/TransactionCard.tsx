@@ -32,14 +32,24 @@ const LARGE_FONT_SCALE = 1.3;
 // One swiped row at a time across every list: opening another closes it.
 let openRow: SwipeableMethods | null = null;
 
+interface CardEdges {
+  top: boolean;
+  bottom: boolean;
+}
+
+const ONLY_ROW: CardEdges = { top: true, bottom: true };
+
 interface Props {
   transaction: TransactionModel;
   currencyCode?: string;
   isHighlighted?: boolean;
   // Home's hidden amounts: the row says what it is, not how much.
   isAmountHidden?: boolean;
-  // `overview` is Home's Recent row: a round icon, and the amount over its day in a column of their own.
+  // `list` is a row inside a day's card; `overview` is Home's Recent row: a round icon, and the amount over its day in
+  // a column of their own.
   layout?: 'list' | 'overview';
+  // Which of its card's edges a list row meets: their corners are rounded, and only a row above another has a separator.
+  edges?: CardEdges;
   // Names a list row's own date where no day header above it does; an overview row always names it.
   showsDay?: boolean;
   onPress?: (transaction: TransactionModel) => void;
@@ -53,6 +63,7 @@ const TransactionCard = ({
   isHighlighted = false,
   isAmountHidden = false,
   layout = 'list',
+  edges = ONLY_ROW,
   showsDay = false,
   onPress,
   onDelete,
@@ -101,8 +112,9 @@ const TransactionCard = ({
     <Text
       style={[
         styles.amount,
-        isOverview && styles.amountOverview,
+        isOverview ? styles.amountOverview : styles.amountList,
         isIncome && (isOverview ? styles.incomeOverview : styles.income),
+        isSystem && !isOverview && styles.amountSystem,
       ]}
     >
       {amount}
@@ -122,9 +134,9 @@ const TransactionCard = ({
     <Pressable
       style={({ pressed }) => [
         styles.root,
-        isOverview && styles.rootOverview,
+        isOverview ? styles.rootOverview : styles.rootList,
         isHighlighted && styles.rootHighlighted,
-        pressed && styles.rootPressed,
+        pressed && (isOverview ? styles.rootPressed : styles.rootHighlighted),
         isDeleting && styles.rootBusy,
       ]}
       onPress={onPress && (() => onPress(transaction))}
@@ -142,20 +154,20 @@ const TransactionCard = ({
       >
         <Icon
           name={isSystem ? 'archive' : transaction.category.icon}
-          size={isOverview ? 19 : 20}
+          size={19}
           color={isSystem ? colors.text : categoryLook.stroke}
-          strokeWidth={isOverview ? 1.7 : 1.9}
+          strokeWidth={1.7}
         />
       </View>
 
       <View style={styles.textColumn}>
         <View style={[styles.topLine, isLargeText && styles.lineStacked]}>
           <View style={[styles.titleRow, isOverview && isLargeText && styles.titleRowWrapped]}>
-            <Text style={styles.category} numberOfLines={isLargeText ? 2 : 1}>
+            <Text style={[styles.category, !isOverview && styles.categoryList]} numberOfLines={isLargeText ? 2 : 1}>
               {transaction.category.name}
             </Text>
 
-            {tag && <Text style={styles.tag}>{tag}</Text>}
+            {tag && <Text style={[styles.tag, !isOverview && styles.tagList]}>{tag}</Text>}
           </View>
 
           {!isOverview && amountText}
@@ -200,38 +212,52 @@ const TransactionCard = ({
     </Pressable>
   );
 
-  if (!onDelete || isSystem) return card;
+  if (isOverview) return card;
+
+  // The row's own part of its card. The clip sits inside the border, so a swiped row and its Delete keep the card's
+  // hairline and corners.
+  const clip = [styles.clip, edges.top && styles.clipTop, edges.bottom && styles.clipBottom];
+  const content = [styles.content, edges.top && styles.contentTop, edges.bottom && styles.contentBottom];
 
   return (
-    <ReanimatedSwipeable
-      ref={swipeRef}
-      enabled={!isDeleting}
-      friction={2}
-      rightThreshold={40}
-      overshootRight={false}
-      childrenContainerStyle={styles.swipeContent}
-      onSwipeableWillOpen={() => {
-        if (openRow !== swipeRef.current) openRow?.close();
-        openRow = swipeRef.current;
-      }}
-      onSwipeableClose={() => {
-        if (openRow === swipeRef.current) openRow = null;
-      }}
-      renderRightActions={() => (
-        <TouchableOpacity
-          style={styles.deleteAction}
-          onPress={() => onDelete(transaction, () => swipeRef.current?.close())}
-          activeOpacity={0.8}
-          accessibilityRole="button"
-          accessibilityLabel="Delete"
+    <View style={[styles.segment, edges.top && styles.segmentTop, edges.bottom && styles.segmentBottom]}>
+      {!onDelete || isSystem ? (
+        <View style={[clip, content]}>{card}</View>
+      ) : (
+        <ReanimatedSwipeable
+          ref={swipeRef}
+          enabled={!isDeleting}
+          friction={2}
+          rightThreshold={40}
+          overshootRight={false}
+          containerStyle={clip}
+          childrenContainerStyle={content}
+          onSwipeableWillOpen={() => {
+            if (openRow !== swipeRef.current) openRow?.close();
+            openRow = swipeRef.current;
+          }}
+          onSwipeableClose={() => {
+            if (openRow === swipeRef.current) openRow = null;
+          }}
+          renderRightActions={() => (
+            <TouchableOpacity
+              style={styles.deleteAction}
+              onPress={() => onDelete(transaction, () => swipeRef.current?.close())}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Delete"
+            >
+              <Icon name="trash" size={18} color={colors.onDanger} strokeWidth={2} />
+              <Text style={styles.deleteActionText}>Delete</Text>
+            </TouchableOpacity>
+          )}
         >
-          <Icon name="trash" size={18} color={colors.onDanger} strokeWidth={2} />
-          <Text style={styles.deleteActionText}>Delete</Text>
-        </TouchableOpacity>
+          {card}
+        </ReanimatedSwipeable>
       )}
-    >
-      {card}
-    </ReanimatedSwipeable>
+
+      {!edges.bottom && <View style={styles.separator} />}
+    </View>
   );
 };
 

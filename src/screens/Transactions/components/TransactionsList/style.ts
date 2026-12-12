@@ -5,8 +5,7 @@ import type { ColorTheme } from '@shared/theme';
 import { scaleFont, scaleSpace, screenPadding } from '@shared/layout';
 import theme from '@shared/theme';
 
-// SectionList has no group wrapper for gaps: days use groupHeaderSpaced.marginTop,
-// header to row groupHeader.marginBottom, rows itemSeparator.
+// SectionList has no group wrapper: the gaps between days and from a day to its card are the header's margins.
 const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
   StyleSheet.create({
     body: {
@@ -15,34 +14,9 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
     container: {
       paddingHorizontal: screenPadding(layout),
     },
-    groupHeader: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
+    dayHeader: {
+      marginTop: scaleSpace(18, layout),
       marginBottom: scaleSpace(theme.spacing.sm, layout),
-    },
-    groupHeaderFirst: {
-      marginTop: scaleSpace(theme.spacing.md, layout),
-    },
-    groupHeaderSpaced: {
-      marginTop: scaleSpace(theme.spacing.lg, layout),
-    },
-    groupLabel: {
-      fontFamily: theme.fonts.semiBold,
-      fontSize: scaleFont(theme.fontSizes.micro, layout),
-      lineHeight: scaleFont(theme.lineHeights.micro, layout),
-      letterSpacing: theme.letterSpacing.micro,
-      textTransform: 'uppercase',
-      color: colors.muted,
-    },
-    groupTotal: {
-      fontFamily: theme.fonts.semiBold,
-      fontSize: scaleFont(theme.fontSizes.micro, layout),
-      lineHeight: scaleFont(theme.lineHeights.micro, layout),
-      color: colors.muted,
-    },
-    groupTotalPositive: {
-      color: colors.ok,
     },
     pageStatus: {
       flexDirection: 'row',
@@ -64,9 +38,6 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       fontSize: scaleFont(theme.fontSizes.micro, layout),
       lineHeight: scaleFont(theme.lineHeights.micro, layout),
       color: colors.accentText,
-    },
-    itemSeparator: {
-      height: scaleSpace(theme.spacing.md, layout),
     },
   });
 

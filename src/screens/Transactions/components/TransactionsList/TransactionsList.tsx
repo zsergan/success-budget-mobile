@@ -8,26 +8,19 @@ import { TransactionCard, useTabBarInset } from '@components';
 import { useScreenRefresh, useTheme, useThemedStyles } from '@hooks';
 import type { TransactionModel } from '@api/models';
 import type { DayGroup } from '@shared/utils';
-import { formatSignedAmount, toCents } from '@shared/utils';
 import { FAB_SCROLL_CLEARANCE } from '@shared/constants';
+import DayHeader from '../DayHeader/DayHeader';
 
 import createStyles from './style';
 import useListGeometry, { FramesProvider, MeasuredCell, VISIBLE_PERCENT } from './useListGeometry';
 
 interface Section {
   key: string;
-  title: string;
+  name: string;
+  detail: string;
   total: Money | null;
-  /** The first header sits right under the filter bar and takes a smaller gap above it. */
-  isFirst: boolean;
   data: TransactionModel[];
 }
-
-const ItemSeparator = () => {
-  const styles = useThemedStyles(createStyles);
-
-  return <View style={styles.itemSeparator} />;
-};
 
 type Group = DayGroup & { total: Money | null };
 
@@ -171,11 +164,11 @@ const TransactionsList = ({
   }, []);
   const geometry = useListGeometry(contentTop, onVisibleChange);
   const { visibleIdsRef, setViewable, offsetFor } = geometry;
-  const sections: Section[] = groups.map((group, index) => ({
+  const sections: Section[] = groups.map((group) => ({
     key: group.key,
-    title: group.label,
+    name: group.name,
+    detail: group.detail,
     total: group.total,
-    isFirst: index === 0,
     data: group.items,
   }));
 
@@ -256,7 +249,6 @@ const TransactionsList = ({
         // Scrolling the results puts the keyboard away; a tap on a row still opens it at once.
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
-        ItemSeparatorComponent={ItemSeparator}
         // The clearance is in the header (child 0), not the container's padding, which the position keeping below would
         // cancel at the top: there a taller glass header pushes the rows down instead of covering them.
         ListHeaderComponent={
@@ -292,22 +284,22 @@ const TransactionsList = ({
         }}
         viewabilityConfig={VIEWABILITY}
         onViewableItemsChanged={onViewableItemsChanged}
+        // A day's card is drawn by its rows: the first and last round its corners, the others continue it.
         renderSectionHeader={({ section }) => (
-          <View style={[styles.groupHeader, section.isFirst ? styles.groupHeaderFirst : styles.groupHeaderSpaced]}>
-            <Text style={styles.groupLabel}>{section.title}</Text>
-
-            {section.total !== null && (
-              <Text style={[styles.groupTotal, toCents(section.total) > 0 && styles.groupTotalPositive]}>
-                {formatSignedAmount(section.total, currencyCode)}
-              </Text>
-            )}
-          </View>
+          <DayHeader
+            style={styles.dayHeader}
+            name={section.name}
+            detail={section.detail}
+            total={section.total}
+            currencyCode={currencyCode}
+          />
         )}
-        renderItem={({ item }) => {
+        renderItem={({ item, index, section }) => {
           const card = (
             <TransactionCard
               transaction={item}
               currencyCode={currencyCode}
+              edges={{ top: index === 0, bottom: index === section.data.length - 1 }}
               isHighlighted={item.id === highlightId}
               onPress={onPressTransaction}
               onDelete={onDeleteTransaction}

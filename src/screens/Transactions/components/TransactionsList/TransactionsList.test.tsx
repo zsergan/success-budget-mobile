@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { Provider } from 'react-redux';
 import { RefreshControl, SectionList, StyleSheet, View, VirtualizedList } from 'react-native';
 import type { ReactTestInstance } from 'react-test-renderer';
@@ -7,6 +8,7 @@ import { mapTransaction } from '@api/models';
 import { renderedContrast, renderWithTheme } from '@components/ThemeProvider/themeTestUtils';
 import { createAppStore } from '@redux/Store';
 import { transactionDto } from '@redux/state/transaction/fixtures';
+import TransactionCard from '@components/TransactionCard/TransactionCard';
 import { colorThemes } from '@shared/theme';
 import { AA_NORMAL } from '@shared/utils/contrast';
 import TransactionsList from './TransactionsList';
@@ -18,11 +20,13 @@ jest.mock('expo-secure-store');
 
 const row = (id: string) => mapTransaction(transactionDto({ id, description: id }));
 const groups = [
-  { key: '2026-01-05', label: 'Mon, Jan 5', total: '-30.00', items: ['a', 'b', 'c'].map(row) },
-  { key: '2026-01-04', label: 'Sun, Jan 4', total: '-20.00', items: ['d', 'e'].map(row) },
+  { key: '2026-01-05', name: 'Mon', detail: 'Jan 5', total: '-30.00', items: ['a', 'b', 'c'].map(row) },
+  { key: '2026-01-04', name: 'Sun', detail: 'Jan 4', total: '-20.00', items: ['d', 'e'].map(row) },
 ];
 
 const renderList = (props: {
+  groups?: ComponentProps<typeof TransactionsList>['groups'];
+  currencyCode?: string;
   selectionKey?: string;
   restoreId?: string | null;
   onRestored?: () => void;
@@ -49,6 +53,42 @@ const renderList = (props: {
 
   return { rerender: (next: typeof props) => view.rerender(element(next)) };
 };
+
+describe('TransactionsList day blocks', () => {
+  it('heads each day with its name, its date and its net, never with a plus', () => {
+    renderList({
+      currencyCode: 'USD',
+      groups: [
+        { key: '2026-01-05', name: 'Today', detail: 'Mon, Jan 5', total: '-30.00', items: [row('a')] },
+        { key: '2026-01-04', name: 'Sun', detail: 'Jan 4', total: '15.50', items: [row('b')] },
+        { key: '2026-01-03', name: 'Sat', detail: 'Jan 3', total: null, items: [row('c')] },
+      ],
+    });
+
+    expect(screen.getByText('Today')).toBeTruthy();
+    expect(screen.getByText('Mon, Jan 5')).toBeTruthy();
+    expect(screen.getByText('−$30.00')).toBeTruthy();
+    expect(screen.getByText('$15.50')).toBeTruthy();
+    expect(StyleSheet.flatten(screen.getByText('$15.50').props.style).color).toBe(colorThemes.light.colors.text);
+    expect(screen.getByText('Sat')).toBeTruthy();
+    expect(screen.getAllByRole('header')).toHaveLength(3);
+  });
+
+  it('draws a day’s rows as one card: the first opens it, the last closes it', () => {
+    renderList({
+      groups: [groups[0], { key: '2026-01-03', name: 'Sat', detail: 'Jan 3', total: '-1.00', items: [row('f')] }],
+    });
+
+    expect(screen.UNSAFE_getAllByType(TransactionCard).map(({ props }) => [props.transaction.id, props.edges])).toEqual(
+      [
+        ['a', { top: true, bottom: false }],
+        ['b', { top: false, bottom: false }],
+        ['c', { top: false, bottom: true }],
+        ['f', { top: true, bottom: true }],
+      ],
+    );
+  });
+});
 
 describe('TransactionsList restore', () => {
   // Where each scroll lands, read through SectionList's own index arithmetic: a row's id, or a day's header.
@@ -203,6 +243,17 @@ describe('TransactionsList rows under a glass header', () => {
 
     scrollList(0);
     expect(onVisibleRowsChange).toHaveBeenLastCalledWith(['a', 'b', 'c']);
+  });
+
+  it('takes the top row of a day’s card as first on screen once its header is under the glass', () => {
+    const onVisibleRowsChange = jest.fn();
+    renderList({ contentTop: 166, onVisibleRowsChange });
+    // d opens the second day's card under its header, which ends at 296.
+    measure({ c: 230, d: 296, e: 366 });
+    reportViewable(['c', 'd', 'e']);
+
+    scrollList(130);
+    expect(onVisibleRowsChange).toHaveBeenLastCalledWith(['d', 'e']);
   });
 
   it('passes on rows only, never a day’s header the list also counts as viewable', () => {

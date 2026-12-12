@@ -30,11 +30,15 @@ jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
   const React = jest.requireActual('react');
   const { View } = jest.requireActual('react-native');
   return React.forwardRef(function OpenSwipeable(
-    { children, renderRightActions }: { children: React.ReactNode; renderRightActions: () => React.ReactNode },
+    {
+      children,
+      renderRightActions,
+      containerStyle,
+    }: { children: React.ReactNode; renderRightActions: () => React.ReactNode; containerStyle?: unknown },
     ref: React.ForwardedRef<unknown>,
   ) {
     React.useImperativeHandle(ref, () => ({ close: jest.fn() }));
-    return React.createElement(View, null, children, renderRightActions());
+    return React.createElement(View, { style: containerStyle, testID: 'swipe-clip' }, children, renderRightActions());
   });
 });
 
@@ -57,7 +61,13 @@ const renderCard = (
     showsDay = false,
     isAmountHidden = false,
     layout = 'list',
-  }: { showsDay?: boolean; isAmountHidden?: boolean; layout?: 'list' | 'overview' } = {},
+    edges,
+  }: {
+    showsDay?: boolean;
+    isAmountHidden?: boolean;
+    layout?: 'list' | 'overview';
+    edges?: { top: boolean; bottom: boolean };
+  } = {},
 ) => {
   const store = createAppStore();
   stores.push(store);
@@ -95,6 +105,7 @@ const renderCard = (
         currencyCode="USD"
         isAmountHidden={isAmountHidden}
         layout={layout}
+        edges={edges}
         showsDay={showsDay}
         onPress={onPress}
         onDelete={onDelete}
@@ -274,7 +285,7 @@ describe('TransactionCard overview layout', () => {
 
     screen.unmount();
     renderCard();
-    expect(iconBoxRadius()).toMatchObject({ width: 42, borderRadius: 14 });
+    expect(iconBoxRadius()).toMatchObject({ width: 40, borderRadius: 12 });
   });
 
   it('moves the amount and its day under the name together under large text, and lets a tag wrap', () => {
@@ -298,6 +309,61 @@ describe('TransactionCard overview layout', () => {
 
     expect(screen.getByText(' · Today')).toBeTruthy();
     expect(screen.getByText('−$12.00')).toBeTruthy();
+  });
+});
+
+describe('TransactionCard in a day card', () => {
+  const { colors } = colorThemes.light;
+  // The host view around the swipeable: the row's part of its card.
+  const segment = () => {
+    let node = screen.getByTestId('swipe-clip').parent;
+    while (node && (typeof node.type !== 'string' || node.props.testID === 'swipe-clip')) node = node.parent;
+    return StyleSheet.flatten(node!.props.style);
+  };
+  const clip = () => StyleSheet.flatten(screen.getByTestId('swipe-clip').props.style);
+  const separators = () =>
+    screen.UNSAFE_getAllByType(ReactNative.View).filter((view) => {
+      const style = StyleSheet.flatten(view.props.style);
+      return style?.height === 1 && style.backgroundColor === colors.hairline;
+    });
+
+  it('opens the card at the day’s first row, with a separator to the row below', () => {
+    renderCard({}, undefined, { edges: { top: true, bottom: false } });
+
+    expect(segment()).toMatchObject({
+      backgroundColor: colors.surface,
+      borderLeftWidth: 1,
+      borderRightWidth: 1,
+      borderTopWidth: 1,
+      borderTopLeftRadius: 20,
+      borderColor: colors.hairline,
+    });
+    expect(segment().borderBottomWidth).toBeUndefined();
+    expect(separators()).toHaveLength(1);
+  });
+
+  it('closes the card at the day’s last row, with no separator after it', () => {
+    renderCard({}, undefined, { edges: { top: false, bottom: true } });
+
+    expect(segment()).toMatchObject({ borderBottomWidth: 1, borderBottomRightRadius: 20 });
+    expect(segment().borderTopWidth).toBeUndefined();
+    expect(separators()).toHaveLength(0);
+  });
+
+  it('keeps a swiped row and its Delete inside the card’s border and corners', () => {
+    renderCard({}, undefined, { edges: { top: true, bottom: true } });
+
+    expect(clip()).toMatchObject({ overflow: 'hidden', borderTopLeftRadius: 19, borderBottomRightRadius: 19 });
+    expect(within(screen.getByTestId('swipe-clip')).getByLabelText('Delete')).toBeTruthy();
+  });
+
+  it('draws the amount in bold, a starting balance’s muted', () => {
+    renderCard();
+    expect(StyleSheet.flatten(screen.getByText('−$12.00').props.style)).toMatchObject({ color: colors.text });
+
+    screen.unmount();
+    renderCard({ kind: TransactionKind.INITIAL_BALANCE, transaction_type: TransactionType.INCOME });
+    expect(StyleSheet.flatten(screen.getByText('$12.00').props.style)).toMatchObject({ color: colors.muted });
   });
 });
 
