@@ -1,3 +1,5 @@
+import { formatCurrencyAmount } from './transform';
+
 export type LimitStatusLevel = 'ok' | 'near' | 'over';
 
 export interface LimitStatus {
@@ -11,6 +13,15 @@ export const getLimitStatus = (spent: number, amount: number): LimitStatus => {
   const level: LimitStatusLevel = pctActual > 100 ? 'over' : pctActual >= 80 ? 'near' : 'ok';
 
   return { level, pctActual, pctClamped: Math.min(100, pctActual) };
+};
+
+// The money left, with the share once near the cap, or the overrun.
+export const getLimitStatusText = (spent: number, amount: number, currencyCode?: string) => {
+  const { level, pctActual } = getLimitStatus(spent, amount);
+  if (level === 'over') return `Over by ${formatCurrencyAmount(spent - amount, currencyCode)}`;
+
+  const left = `${formatCurrencyAmount(amount - spent, currencyCode)} left`;
+  return level === 'near' ? `${left} · ${pctActual}%` : left;
 };
 
 // Calendar month, resets on the 1st, no rollover — inclusive of today.

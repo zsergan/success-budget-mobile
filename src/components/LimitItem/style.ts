@@ -52,31 +52,11 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       minWidth: 0,
       rowGap: scaleSpace(3, layout),
     },
-    nameRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      columnGap: scaleSpace(theme.spacing.xs, layout) + 3,
-    },
     name: {
-      flexShrink: 1,
       fontFamily: theme.fonts.semiBold,
       fontSize: scaleFont(theme.fontSizes.bodySm, layout),
       letterSpacing: -0.1,
       color: colors.text,
-    },
-    groupBadge: {
-      minHeight: 18,
-      paddingHorizontal: scaleSpace(6, layout),
-      borderRadius: 6,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: colors.track,
-    },
-    groupBadgeText: {
-      fontFamily: theme.fonts.semiBold,
-      fontSize: scaleFont(10, layout),
-      letterSpacing: 0.3,
-      color: colors.muted,
     },
     sub: {
       fontFamily: theme.fonts.medium,
@@ -96,6 +76,10 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       fontFamily: theme.fonts.semiBold,
       fontSize: scaleFont(theme.fontSizes.micro, layout),
       color: colors.muted,
+    },
+    chevron: {
+      flexShrink: 0,
+      alignSelf: 'center',
     },
     bottomRow: {
       flexDirection: 'row',

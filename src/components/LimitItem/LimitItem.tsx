@@ -2,9 +2,21 @@ import { Text, TouchableOpacity, View } from 'react-native';
 
 import type { LimitModel } from '@api/models';
 import useCategoryAppearance from '@hooks/useCategoryAppearance';
+import useLayout from '@hooks/useLayout';
 import useTheme from '@hooks/useTheme';
 import useThemedStyles from '@hooks/useThemedStyles';
-import { formatCurrencyAmount, getDailyPace, getDaysLeftInMonth, getLimitStatus, hexToRgba } from '@shared/utils';
+import {
+  categoryCountText,
+  categoryPreview,
+  formatCurrencyAmount,
+  getDailyPace,
+  getDaysLeftInMonth,
+  getLimitStatus,
+  getLimitStatusText,
+  hexToRgba,
+  limitDisplayName,
+  sortLimitCategories,
+} from '@shared/utils';
 import Icon from '../Icon/Icon';
 import ProgressBar from '../ProgressBar/ProgressBar';
 
@@ -19,7 +31,9 @@ interface Props {
 const LimitItem = ({ limit, currencyCode, onPress }: Props) => {
   const { colors } = useTheme().colorTheme;
   const styles = useThemedStyles(createStyles);
-  const { name, amount, spent, categories } = limit;
+  const { isLargeText } = useLayout();
+  const { amount, spent } = limit;
+  const categories = sortLimitCategories(limit.categories);
   const amountNumber = Number(amount);
   const status = getLimitStatus(spent, amountNumber);
   const daysLeft = getDaysLeftInMonth();
@@ -41,18 +55,20 @@ const LimitItem = ({ limit, currencyCode, onPress }: Props) => {
         : (single?.tint ?? colors.track);
   const glyphColor = (index: number) => warning ?? appearanceOf(categories[index].color).stroke;
 
-  const displayName = name ?? categories[0]?.name ?? 'Limit';
-  const subtitle = isGroup ? categories.map((category) => category.name).join(' · ') : 'Single category';
-  const statusText =
-    status.level === 'over'
-      ? `Over by ${formatCurrencyAmount(spent - amountNumber, currencyCode)}`
-      : status.level === 'near'
-        ? `${formatCurrencyAmount(amountNumber - spent, currencyCode)} left · ${status.pctActual}%`
-        : `${formatCurrencyAmount(amountNumber - spent, currencyCode)} left`;
+  const displayName = limitDisplayName(limit);
+  const countText = categoryCountText(categories.length);
+  const subtitle = isGroup ? `${countText} · ${categoryPreview(categories)}` : countText;
+  const statusText = getLimitStatusText(spent, amountNumber, currencyCode);
   const paceText =
     status.level === 'over'
       ? `Day ${new Date().getDate()} of the month`
       : `${formatCurrencyAmount(pace, currencyCode)}/day`;
+
+  const chevron = onPress && (
+    <View style={styles.chevron}>
+      <Icon name="chevron-right" size={14} color={colors.muted} strokeWidth={2} />
+    </View>
+  );
 
   return (
     <TouchableOpacity
@@ -60,6 +76,8 @@ const LimitItem = ({ limit, currencyCode, onPress }: Props) => {
       onPress={onPress}
       activeOpacity={0.7}
       disabled={!onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`View ${displayName} limit. ${countText}. ${statusText}`}
     >
       <View style={styles.topRow}>
         <View style={[styles.iconBox, { backgroundColor: iconBg }]}>
@@ -82,26 +100,25 @@ const LimitItem = ({ limit, currencyCode, onPress }: Props) => {
         </View>
 
         <View style={styles.textBlock}>
-          <View style={styles.nameRow}>
-            <Text style={styles.name}>{displayName}</Text>
+          <Text style={styles.name} numberOfLines={2}>
+            {displayName}
+          </Text>
 
-            {isGroup && (
-              <View style={styles.groupBadge}>
-                <Text style={styles.groupBadgeText}>{`${categories.length} CATS`}</Text>
-              </View>
-            )}
-          </View>
-
-          <Text style={styles.sub} numberOfLines={1}>
+          <Text style={styles.sub} numberOfLines={2}>
             {subtitle}
           </Text>
         </View>
+
+        {/* Under large text the amounts take a row of their own, so the chevron stays beside the name. */}
+        {isLargeText && chevron}
 
         <View style={styles.amountBlock}>
           <Text style={styles.spent}>{formatCurrencyAmount(spent, currencyCode)}</Text>
 
           <Text style={styles.cap}>{`of ${formatCurrencyAmount(amountNumber, currencyCode)}`}</Text>
         </View>
+
+        {!isLargeText && chevron}
       </View>
 
       <ProgressBar percentage={status.pctClamped} color={barColor} />
