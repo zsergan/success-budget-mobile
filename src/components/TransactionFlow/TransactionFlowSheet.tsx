@@ -184,6 +184,7 @@ const TransactionFlowSheet = () => {
         isDismissible={!flow?.isSaving}
         shouldKeepOpen={keepOpen}
         onBackdropPress={requestClose}
+        handlesBackPress
         onDismiss={handleDismiss}
       >
         {renderView()}

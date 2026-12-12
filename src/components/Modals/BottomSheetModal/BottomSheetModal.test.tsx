@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactElement } from 'react';
-import { Dimensions, StyleSheet, Text } from 'react-native';
+import { BackHandler, Dimensions, StyleSheet, Text } from 'react-native';
 import { Easing, ReduceMotion } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
@@ -29,7 +29,8 @@ const mockSheet: {
   onDismiss?: () => void;
   backdrop?: () => ReactElement<BackdropProps>;
   snapToIndex: jest.Mock;
-} = { snapToIndex: jest.fn() };
+  dismiss: jest.Mock;
+} = { snapToIndex: jest.fn(), dismiss: jest.fn() };
 
 // The sheet's way back into place runs on the UI thread; here a test says when it got there.
 const mockReturn: { finish?: () => void } = {};
@@ -54,7 +55,7 @@ jest.mock('@gorhom/bottom-sheet', () => {
     },
     ref: unknown,
   ) {
-    React.useImperativeHandle(ref, () => ({ snapToIndex: mockSheet.snapToIndex }));
+    React.useImperativeHandle(ref, () => ({ snapToIndex: mockSheet.snapToIndex, dismiss: mockSheet.dismiss }));
     mockSheet.snapPoints = props.snapPoints;
     mockSheet.enableDynamicSizing = props.enableDynamicSizing;
     mockSheet.maxDynamicContentSize = props.maxDynamicContentSize;
@@ -99,7 +100,8 @@ describe('BottomModal fitted to its content', () => {
   it('snaps to the height of the whole content, measured outside the library', () => {
     renderSheet('content');
     expect(mockSheet.enableDynamicSizing).toBe(false);
-    expect(mockSheet.enableContentPanningGesture).toBe(false);
+    // The content drags the sheet too; its BottomSheetScrollViews scroll first.
+    expect(mockSheet.enableContentPanningGesture).not.toBe(false);
     expect(mockSheet.keyboardBlurBehavior).toBe('restore');
 
     layOut(420.4);
@@ -164,7 +166,7 @@ describe('BottomModal sized by the library', () => {
     expect(mockSheet.enableDynamicSizing).toBe(true);
     expect(mockSheet.snapPoints).toBeUndefined();
     expect(mockSheet.maxDynamicContentSize).toBe(WINDOW_HEIGHT - TOP_INSET - 8);
-    expect(mockSheet.enableContentPanningGesture).toBe(true);
+    expect(mockSheet.enableContentPanningGesture).not.toBe(false);
   });
 
   it('shows the handle only when asked', () => {
@@ -202,6 +204,7 @@ const renderPlain = (props: Partial<ComponentProps<typeof BottomModal>> = {}) =>
 describe('BottomModal presentation', () => {
   beforeEach(() => {
     mockSheet.snapToIndex.mockClear();
+    mockSheet.dismiss.mockClear();
     mockReturn.finish = undefined;
   });
 
@@ -271,5 +274,69 @@ describe('BottomModal presentation', () => {
 
     expect(mockReturn.finish).toBeUndefined();
     expect(onKeptOpen).not.toHaveBeenCalled();
+  });
+});
+
+describe('BottomModal and Android Back', () => {
+  let backHandlers: ((event: never) => boolean | null | undefined)[] = [];
+  const pressBack = () => act(() => void [...backHandlers].reverse().some((handler) => handler({} as never)));
+
+  beforeEach(() => {
+    backHandlers = [];
+    mockSheet.dismiss.mockClear();
+    jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler) => {
+      backHandlers.push(handler);
+      return { remove: () => void backHandlers.splice(backHandlers.indexOf(handler), 1) };
+    });
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  const renderBack = (props: Partial<ComponentProps<typeof BottomModal>> = {}) =>
+    render(
+      <SafeAreaProvider
+        initialMetrics={{
+          frame: { x: 0, y: 0, width: 400, height: WINDOW_HEIGHT },
+          insets: { top: TOP_INSET, right: 0, bottom: 0, left: 0 },
+        }}
+      >
+        <BottomModal {...props}>
+          <Text>content</Text>
+        </BottomModal>
+      </SafeAreaProvider>,
+    );
+
+  it('closes a sheet as a swipe would while it is up', () => {
+    const view = renderBack();
+
+    pressBack();
+    expect(mockSheet.dismiss).toHaveBeenCalledTimes(1);
+
+    view.unmount();
+    expect(backHandlers).toEqual([]);
+  });
+
+  it("hands Back to the owner's backdrop handler, and to nobody while the sheet is locked", () => {
+    const onBackdropPress = jest.fn();
+    const view = renderBack({ onBackdropPress });
+
+    pressBack();
+    expect(onBackdropPress).toHaveBeenCalledTimes(1);
+
+    view.rerender(
+      <SafeAreaProvider>
+        <BottomModal onBackdropPress={onBackdropPress} isDismissible={false}>
+          <Text>content</Text>
+        </BottomModal>
+      </SafeAreaProvider>,
+    );
+    pressBack();
+    expect(onBackdropPress).toHaveBeenCalledTimes(1);
+    expect(mockSheet.dismiss).not.toHaveBeenCalled();
+  });
+
+  it('leaves Back alone for an owner that answers it itself', () => {
+    renderBack({ handlesBackPress: true });
+
+    expect(backHandlers).toEqual([]);
   });
 });

@@ -8,6 +8,7 @@ import { BottomSheetBackdrop, BottomSheetModal, BottomSheetView } from '@gorhom/
 import { Easing, ReduceMotion } from 'react-native-reanimated';
 
 import { ToastSheetPresence } from '@components/Toast/ToastProvider';
+import useBackPress from '@hooks/useBackPress';
 import useThemedStyles from '@hooks/useThemedStyles';
 import theme from '@shared/theme';
 
@@ -52,6 +53,8 @@ interface Props {
   topInset?: number;
   /** Called on a backdrop tap instead of the backdrop's own close, for a sheet that decides itself whether it closes. */
   onBackdropPress?: () => void;
+  /** The owner answers Android Back itself; otherwise Back does what a backdrop tap does. */
+  handlesBackPress?: boolean;
   /** On a sheet already open: 'push' keeps that one in place beneath it. Defaults to the library's 'switch'. */
   stackBehavior?: BottomSheetModalProps['stackBehavior'];
   /** False while the sheet waits on its action: no swipe or backdrop press closes it, only its owner hiding it. */
@@ -74,6 +77,7 @@ const CustomBottomSheetModal = forwardRef<Ref, Props>(function CustomBottomSheet
     snapPoint = '85%',
     topInset,
     onBackdropPress,
+    handlesBackPress = false,
     stackBehavior,
     isDismissible = true,
     shouldKeepOpen,
@@ -129,6 +133,12 @@ const CustomBottomSheetModal = forwardRef<Ref, Props>(function CustomBottomSheet
     [onHandleTouch, styles, isDismissible],
   );
 
+  const handleBackPress = useCallback(() => {
+    if (!isDismissible) return;
+    if (onBackdropPress) onBackdropPress();
+    else sheetRef.current?.dismiss();
+  }, [isDismissible, onBackdropPress]);
+
   const renderBackdrop = useCallback(
     (backdropProps: BottomSheetBackdropProps) => {
       const props = {
@@ -164,17 +174,19 @@ const CustomBottomSheetModal = forwardRef<Ref, Props>(function CustomBottomSheet
       backdropComponent={renderBackdrop}
       backgroundStyle={styles.background}
       handleComponent={showHandle ? renderHandle : null}
-      enableContentPanningGesture={!fitContent}
       enablePanDownToClose={isDismissible}
       onDismiss={handleDismiss}
       onAnimate={handleAnimate}
       topInset={topInset}
       keyboardBehavior="interactive"
+      // A drag from the content with the keyboard up would leave the sheet under it; any drag puts the keyboard away first.
+      enableBlurKeyboardOnGesture
       keyboardBlurBehavior="restore"
       android_keyboardInputMode="adjustResize"
     >
       {/* Mounted with the sheet's content: from its presentation until its closing animation ends. */}
       <ToastSheetPresence />
+      {!handlesBackPress && <SheetBackPress onBack={handleBackPress} />}
       <SheetPresentationContext.Provider value={presentation}>
         {dynamicSizing ? (
           // Dynamic sizing needs the content itself as the measured root; an extra BottomSheetView here would compete with it.
@@ -195,5 +207,11 @@ const CustomBottomSheetModal = forwardRef<Ref, Props>(function CustomBottomSheet
     </BottomSheetModal>
   );
 });
+
+// Mounted with the sheet's content, so it takes Back only while the sheet is up.
+function SheetBackPress({ onBack }: { onBack: () => void }) {
+  useBackPress(true, onBack);
+  return null;
+}
 
 export default CustomBottomSheetModal;

@@ -101,7 +101,7 @@ const InputPicker = ({
 
   return (
     <>
-      <BottomModal ref={sheetRef} fitContent onDismiss={handleDismiss}>
+      <BottomModal ref={sheetRef} fitContent handlesBackPress onDismiss={handleDismiss}>
         <View style={[styles.sheet, { paddingBottom: Math.max(bottom, 16) }]} accessibilityViewIsModal>
           {label && (
             <Text style={styles.sheetTitle} accessibilityRole="header">

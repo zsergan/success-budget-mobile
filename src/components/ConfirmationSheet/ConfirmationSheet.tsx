@@ -109,6 +109,7 @@ const ConfirmationSheet = ({ confirmation }: Props) => {
       stackBehavior="push"
       isDismissible={canDismiss}
       onBackdropPress={cancel}
+      handlesBackPress
       onDismiss={handleDismiss}
     >
       {current && (

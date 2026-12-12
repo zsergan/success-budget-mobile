@@ -17,7 +17,7 @@ const CategoryCreationSheet = ({ creation: { opening, sheetRef, handleDismiss, h
   const shown = opening ?? lastOpening;
 
   return (
-    <BottomModal ref={sheetRef} fitContent onDismiss={handleDismiss}>
+    <BottomModal ref={sheetRef} fitContent handlesBackPress onDismiss={handleDismiss}>
       {shown && (
         <CategoryEditorSheet
           key={shown.id}
