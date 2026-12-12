@@ -5,6 +5,8 @@ import { BottomSheetScrollView, BottomSheetTextInput, useBottomSheet } from '@go
 
 import Banner from '@components/Banner/Banner';
 import Icon from '@components/Icon/Icon';
+import type { SegmentOption } from '@components/SegmentedControl/SegmentedControl';
+import SegmentedControl from '@components/SegmentedControl/SegmentedControl';
 import type { CategoryModel } from '@api/models';
 import { toBackendIcon } from '@api/models';
 import useTheme from '@hooks/useTheme';
@@ -21,6 +23,11 @@ import IconPicker from './IconPicker/IconPicker';
 import useCategoryEditorForm, { NAME_MAX_LENGTH } from './useCategoryEditorForm';
 
 import createStyles from './style';
+
+const TYPE_OPTIONS: SegmentOption<TransactionType>[] = [
+  { value: TransactionType.EXPENSE, label: 'Expense', icon: 'expense' },
+  { value: TransactionType.INCOME, label: 'Income', icon: 'income' },
+];
 
 const TYPE_LABEL: Record<TransactionType, string> = {
   [TransactionType.EXPENSE]: 'Expense',
@@ -143,31 +150,12 @@ const CategoryEditorSheet = ({ category, defaultTransactionType, onRequestDelete
               name="transactionType"
               control={control}
               render={({ field: { onChange, value } }) => (
-                <View style={styles.typeSwitch}>
-                  {([TransactionType.EXPENSE, TransactionType.INCOME] as const).map((type) => {
-                    const active = value === type;
-
-                    return (
-                      <TouchableOpacity
-                        key={type}
-                        style={[styles.typeTab, active && styles.typeTabActive]}
-                        onPress={() => onChange(type)}
-                        activeOpacity={0.7}
-                      >
-                        <Icon
-                          name={type === TransactionType.EXPENSE ? 'expense' : 'income'}
-                          size={15}
-                          color={active ? colors.text : colors.muted}
-                          strokeWidth={2.1}
-                        />
-
-                        <Text style={[styles.typeTabText, { color: active ? colors.text : colors.muted }]}>
-                          {TYPE_LABEL[type]}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
+                <SegmentedControl
+                  options={TYPE_OPTIONS}
+                  value={value}
+                  onChange={onChange}
+                  accessibilityLabel="Category type"
+                />
               )}
             />
 

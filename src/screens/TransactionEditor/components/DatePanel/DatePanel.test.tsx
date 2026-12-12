@@ -74,7 +74,7 @@ describe('DatePanel', () => {
     fireEvent.press(screen.getByText('Yesterday'));
     expect(pending()).toBe('2026-10-06');
     rerender();
-    expect(screen.getByRole('button', { name: 'Yesterday' }).props.accessibilityState).toMatchObject({
+    expect(screen.getByRole('radio', { name: 'Yesterday' }).props.accessibilityState).toMatchObject({
       selected: true,
     });
 

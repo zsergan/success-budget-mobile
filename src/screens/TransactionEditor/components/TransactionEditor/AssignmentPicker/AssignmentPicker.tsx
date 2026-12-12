@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
 
 import AssignmentAvatar from '@components/AssignmentAvatar/AssignmentAvatar';
+import ChoiceChip from '@components/Chip/ChoiceChip/ChoiceChip';
 import Icon from '@components/Icon/Icon';
 import SectionError from '@components/SectionError/SectionError';
 import useTheme from '@hooks/useTheme';
 import useThemedStyles from '@hooks/useThemedStyles';
 import type { DraftAssignment } from '@redux/state/transactionFlow/draft';
 import { isSameAssignment } from '@redux/state/transactionFlow/draft';
-import { hexToRgba } from '@shared/utils';
 import type { ListLoad } from '../../SectionLoad/SectionLoad';
 import type { AssignmentOption } from './assignmentOptions';
 import { visibleOptions } from './assignmentOptions';
@@ -32,22 +32,11 @@ interface Props {
   // The server refused a member who had left; the draft waits for a new pick.
   error?: string;
   selfId?: number;
-  typeColor: string;
   onSelect: (assignment: DraftAssignment) => void;
   onRetry: () => void;
 }
 
-const AssignmentPicker = ({
-  load,
-  options,
-  selected,
-  authorNote,
-  error,
-  selfId,
-  typeColor,
-  onSelect,
-  onRetry,
-}: Props) => {
+const AssignmentPicker = ({ load, options, selected, authorNote, error, selfId, onSelect, onRetry }: Props) => {
   const { colors } = useTheme().colorTheme;
   const styles = useThemedStyles(createStyles);
   const [isExpanded, setExpanded] = useState(false);
@@ -57,7 +46,6 @@ const AssignmentPicker = ({
   // With nobody else in the space, the user's own pick stays one row until they ask for the other two values.
   const isCompact = !isOpened && load === 'ready' && people.length === 1 && picked === people[0] && !picked.isGone;
   const { shown, hidden, moreAt } = visibleOptions(options, selected, isExpanded);
-  const selectedStyle = { backgroundColor: hexToRgba(typeColor, 0.09), borderColor: typeColor };
 
   const note = picked?.isGone
     ? picked.value.kind === 'member' && picked.value.userId === null
@@ -66,34 +54,19 @@ const AssignmentPicker = ({
     : selected && NOTES[selected.kind];
   const spelledOut = picked && (picked.detail || picked.label.length > LONG_LABEL) ? picked.fullName : undefined;
 
-  const chip = (option: AssignmentOption) => {
-    const isSelected = option === picked;
-
-    return (
-      <TouchableOpacity
-        key={option.key}
-        style={[styles.chip, option.isGone && styles.chipGone, isSelected && selectedStyle]}
-        onPress={() => onSelect(option.value)}
-        activeOpacity={0.6}
-        accessibilityRole="button"
-        accessibilityLabel={option.fullName}
-        accessibilityState={{ selected: isSelected }}
-      >
-        <AssignmentAvatar subject={option.subject} selfId={selfId} size={22} />
-
-        <View style={styles.chipTexts}>
-          <Text style={[styles.chipText, option.isGone && !isSelected && styles.mutedText]} numberOfLines={1}>
-            {option.label}
-          </Text>
-          {option.detail && (
-            <Text style={styles.chipDetail} numberOfLines={1}>
-              {option.detail}
-            </Text>
-          )}
-        </View>
-      </TouchableOpacity>
-    );
-  };
+  const chip = (option: AssignmentOption) => (
+    <ChoiceChip
+      key={option.key}
+      label={option.label}
+      detail={option.detail}
+      avatar={<AssignmentAvatar subject={option.subject} selfId={selfId} size={22} />}
+      isSelected={option === picked}
+      isDashed={option.isGone}
+      onPress={() => onSelect(option.value)}
+      accessibilityLabel={option.fullName}
+      style={styles.chip}
+    />
+  );
 
   const chips = (
     <View style={styles.chips}>
@@ -107,16 +80,14 @@ const AssignmentPicker = ({
       )}
 
       {hidden > 0 && (
-        <TouchableOpacity
-          style={[styles.chip, styles.moreChip]}
+        <ChoiceChip
+          label={`${hidden} more`}
+          icon="chevron-down"
+          isSelected={false}
           onPress={() => setExpanded(true)}
-          activeOpacity={0.6}
           accessibilityRole="button"
           accessibilityLabel={`Show ${hidden} more people`}
-        >
-          <Icon name="chevron-down" size={13} color={colors.muted} strokeWidth={2.2} />
-          <Text style={[styles.chipText, styles.mutedText]}>{`${hidden} more`}</Text>
-        </TouchableOpacity>
+        />
       )}
 
       {shown.slice(moreAt).map(chip)}
@@ -134,7 +105,7 @@ const AssignmentPicker = ({
 
       {isCompact && picked ? (
         <TouchableOpacity
-          style={[styles.compact, selectedStyle]}
+          style={styles.compact}
           onPress={() => setOpened(true)}
           activeOpacity={0.7}
           accessibilityRole="button"
@@ -143,7 +114,7 @@ const AssignmentPicker = ({
           <AssignmentAvatar subject={picked.subject} selfId={selfId} size={30} />
 
           <View style={styles.compactTexts}>
-            <Text style={styles.chipText}>{picked.label}</Text>
+            <Text style={styles.compactLabel}>{picked.label}</Text>
             <Text style={styles.compactHint}>Tap to assign to Whole space or No member assigned</Text>
           </View>
 

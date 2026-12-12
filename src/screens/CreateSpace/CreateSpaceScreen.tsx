@@ -1,10 +1,11 @@
-import { Text, TouchableOpacity, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Controller } from 'react-hook-form';
 
-import { Banner, Button, Icon, Input, RootLayout, TextLink } from '@components';
+import { Banner, Button, Input, RootLayout, SegmentedControl, TextLink } from '@components';
 import CurrencyField from '@components/Form/CurrencyField/CurrencyField';
-import { useCurrencyOptions, useTheme, useThemedStyles } from '@hooks';
-import type { IconType, RootStackScreenProps } from '@shared/types';
+import { useCurrencyOptions, useThemedStyles } from '@hooks';
+import type { SegmentOption } from '@components';
+import type { RootStackScreenProps } from '@shared/types';
 import type { ScreenNames } from '@shared/enums';
 import { SpaceType } from '@shared/enums';
 import InviteChips from './InviteChips';
@@ -12,7 +13,7 @@ import useCreateSpaceForm from './useCreateSpaceForm';
 
 import createStyles from './style';
 
-const SPACE_TYPES: { value: SpaceType; label: string; icon: IconType }[] = [
+const SPACE_TYPES: SegmentOption<SpaceType>[] = [
   { value: SpaceType.PERSONAL, label: 'Personal', icon: 'user' },
   { value: SpaceType.GROUP, label: 'Group', icon: 'users' },
 ];
@@ -20,7 +21,6 @@ const SPACE_TYPES: { value: SpaceType; label: string; icon: IconType }[] = [
 interface Props extends RootStackScreenProps<ScreenNames.CREATE_SPACE_SCREEN> {}
 
 const CreateSpaceScreen = ({ navigation }: Props) => {
-  const { colors } = useTheme().colorTheme;
   const styles = useThemedStyles(createStyles);
   const { control, watch, willInvite, onSubmit, isSubmitDisabled, submitError, pendingNotice } = useCreateSpaceForm({
     navigation,
@@ -40,23 +40,12 @@ const CreateSpaceScreen = ({ navigation }: Props) => {
             name="type"
             control={control}
             render={({ field: { onChange, value } }) => (
-              <View style={styles.typeSwitch}>
-                {SPACE_TYPES.map((item) => {
-                  const active = value === item.value;
-
-                  return (
-                    <TouchableOpacity
-                      key={item.value}
-                      style={[styles.typeTab, active && styles.typeTabActive]}
-                      onPress={() => onChange(item.value)}
-                      activeOpacity={0.7}
-                    >
-                      <Icon name={item.icon} size={16} color={active ? colors.text : colors.muted} strokeWidth={1.9} />
-                      <Text style={[styles.typeTabText, active && styles.typeTabTextActive]}>{item.label}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
+              <SegmentedControl
+                options={SPACE_TYPES}
+                value={value}
+                onChange={onChange}
+                accessibilityLabel="Space type"
+              />
             )}
           />
         </View>

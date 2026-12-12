@@ -1,5 +1,5 @@
 import { Provider } from 'react-redux';
-import { StyleSheet, TouchableOpacity } from 'react-native';
+import { StyleSheet } from 'react-native';
 import type { ReactTestInstance } from 'react-test-renderer';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
@@ -39,8 +39,9 @@ const renderFilters = () => {
   return handlers;
 };
 
-const touchableOf = (label: string) =>
-  screen.UNSAFE_getAllByType(TouchableOpacity).find(({ props }) => props.accessibilityLabel === label)!;
+const touchableOf = (label: string) => screen.getByLabelText(label);
+const isAction = (node: ReactTestInstance) =>
+  typeof node.type === 'string' && node.props.accessibilityRole === 'button';
 
 // Nothing between the action and its chip may cut its target: no box shorter than 44 pt and no clipping.
 const ancestorsUpToChip = (node: ReactTestInstance) => {
@@ -76,7 +77,7 @@ describe('HistoryFilters', () => {
       }
 
       // The main action is a sibling that gives way to a long name, never a parent of the ✕.
-      const main = chip.findAll((node) => node.type === TouchableOpacity && node !== clear);
+      const main = chip.findAll((node) => isAction(node) && node !== clear);
       expect(main).toHaveLength(1);
       expect(StyleSheet.flatten(main[0].props.style).flexShrink).toBe(1);
       expect(StyleSheet.flatten(main[0].props.style).minHeight).toBeGreaterThanOrEqual(TARGET);

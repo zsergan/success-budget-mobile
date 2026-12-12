@@ -13,7 +13,7 @@ const ConnectedThemeRow = () => {
 };
 
 const selected = () =>
-  ['Light', 'Dark', 'System'].filter((name) => screen.getByRole('button', { name }).props.accessibilityState?.selected);
+  ['Light', 'Dark', 'System'].filter((name) => screen.getByRole('tab', { name }).props.accessibilityState?.selected);
 
 it('marks the chosen preference, not the appearance it resolves to', async () => {
   jest.spyOn(Appearance, 'getColorScheme').mockReturnValue('dark');
@@ -21,9 +21,9 @@ it('marks the chosen preference, not the appearance it resolves to', async () =>
 
   expect(selected()).toEqual(['System']);
 
-  fireEvent.press(screen.getByRole('button', { name: 'Light' }));
+  fireEvent.press(screen.getByRole('tab', { name: 'Light' }));
   expect(selected()).toEqual(['Light']);
 
-  fireEvent.press(screen.getByRole('button', { name: 'System' }));
+  fireEvent.press(screen.getByRole('tab', { name: 'System' }));
   expect(selected()).toEqual(['System']);
 });

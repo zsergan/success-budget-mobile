@@ -4,6 +4,7 @@ import { Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomSheetScrollView, useBottomSheet } from '@gorhom/bottom-sheet';
 
+import ChoiceChip from '@components/Chip/ChoiceChip/ChoiceChip';
 import Icon from '@components/Icon/Icon';
 import useTheme from '@hooks/useTheme';
 import useThemedStyles from '@hooks/useThemedStyles';
@@ -115,26 +116,14 @@ const RangePickerSheet = ({ period, onApply, renderRangeNote }: Props) => {
       </View>
 
       <View style={styles.quickRow} accessibilityLabel="Period presets">
-        {QUICK_PRESETS.map((preset) => {
-          const active = activeQuick === preset.value;
-
-          return (
-            <TouchableOpacity
-              key={preset.value}
-              style={styles.quickTarget}
-              onPress={() => handleQuickPreset(preset.value)}
-              activeOpacity={0.7}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
-            >
-              <View style={[styles.quickChip, active && styles.quickChipActive]}>
-                <Text style={[styles.quickText, active && styles.quickTextActive]} numberOfLines={1}>
-                  {preset.label}
-                </Text>
-              </View>
-            </TouchableOpacity>
-          );
-        })}
+        {QUICK_PRESETS.map((preset) => (
+          <ChoiceChip
+            key={preset.value}
+            label={preset.label}
+            isSelected={activeQuick === preset.value}
+            onPress={() => handleQuickPreset(preset.value)}
+          />
+        ))}
       </View>
 
       {draft.kind === 'custom' ? (

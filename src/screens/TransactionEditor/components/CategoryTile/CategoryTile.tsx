@@ -1,6 +1,7 @@
 import { Text, TouchableOpacity, View } from 'react-native';
 
 import Icon from '@components/Icon/Icon';
+import SelectionCheck from '@components/SelectionCheck/SelectionCheck';
 import useCategoryAppearance from '@hooks/useCategoryAppearance';
 import useLayout from '@hooks/useLayout';
 import useTheme from '@hooks/useTheme';
@@ -47,11 +48,7 @@ const CategoryTile = ({ name, icon, columns, color, isSelected = false, isArchiv
       >
         <Icon name={icon} size={22} color={look?.stroke ?? colors.muted} strokeWidth={1.8} />
 
-        {isSelected && (
-          <View style={styles.check}>
-            <Icon name="check" size={11} color={colors.bg} strokeWidth={3} />
-          </View>
-        )}
+        {isSelected && <SelectionCheck />}
 
         {isArchived && (
           <View style={styles.badge}>

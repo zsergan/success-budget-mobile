@@ -5,12 +5,10 @@ import type { ColorTheme } from '@shared/theme';
 import { capRole, fitHeight, scaleFont } from '@shared/layout';
 import theme from '@shared/theme';
 
-// Rows of the glass header (Stats.dc.html, ST-RULE-HEADER): the range field and Reset are 36 pt fills and the presets
-// 32 pt fills, each in a 44 pt row; a selected preset is solid text colour. The text stops at the headings' cap, as
-// the pinned header must not cover the report.
+// Rows of the glass header (Stats.dc.html, ST-RULE-HEADER): the range field and Reset are 36 pt fills in a 44 pt row,
+// over the preset choice chips. The text stops at the headings' cap, as the pinned header must not cover the report.
 const TARGET = 44;
 export const RANGE_FILL = 36;
-export const PRESET_FILL = 32;
 
 const createStyles = ({ colors, glass }: ColorTheme, layout: Layout) => {
   const size = (value: number) => capRole('titleMd', scaleFont(value, layout), layout);
@@ -64,31 +62,6 @@ const createStyles = ({ colors, glass }: ColorTheme, layout: Layout) => {
       flexWrap: 'wrap',
       alignItems: 'center',
       columnGap: 8,
-    },
-    presetTarget: {
-      minHeight: TARGET,
-      justifyContent: 'center',
-    },
-    presetChip: {
-      ...fitHeight(PRESET_FILL, size(theme.lineHeights.caption)),
-      paddingHorizontal: 14,
-      borderRadius: 11,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: glass.chip,
-    },
-    presetChipActive: {
-      backgroundColor: colors.text,
-    },
-    presetText: {
-      fontFamily: theme.fonts.bold,
-      fontSize: size(12.5),
-      lineHeight: size(theme.lineHeights.caption),
-      letterSpacing: 0.1,
-      color: colors.text,
-    },
-    presetTextActive: {
-      color: colors.bg,
     },
   });
 };

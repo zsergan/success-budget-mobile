@@ -1,9 +1,10 @@
-import { Text, TouchableOpacity, View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { useThemedStyles } from '@hooks';
+import ChoiceChip from '@components/Chip/ChoiceChip/ChoiceChip';
+import SegmentedControl from '@components/SegmentedControl/SegmentedControl';
+import { useTheme, useThemedStyles } from '@hooks';
 import type { BreakdownMode } from '@screens/Stats/statsItems';
 import { TransactionType } from '@shared/enums';
-import BreakdownTypeToggle from '../BreakdownTypeToggle/BreakdownTypeToggle';
 
 import createStyles from './style';
 
@@ -19,7 +20,9 @@ interface Props {
   onModeChange: (mode: BreakdownMode) => void;
 }
 
+// The block's content type is its one segmented control; the grouping, a second choice, is choice chips under it.
 const BreakdownHeader = ({ type, mode, onTypeChange, onModeChange }: Props) => {
+  const { colors } = useTheme().colorTheme;
   const styles = useThemedStyles(createStyles);
 
   return (
@@ -28,25 +31,26 @@ const BreakdownHeader = ({ type, mode, onTypeChange, onModeChange }: Props) => {
         {`${type === TransactionType.INCOME ? 'Income' : 'Spending'} by ${mode}`}
       </Text>
 
-      <BreakdownTypeToggle value={type} onChange={onTypeChange} />
+      <SegmentedControl
+        size="compact"
+        options={[
+          { value: TransactionType.EXPENSE, label: 'Expense', icon: 'expense', iconColor: colors.danger },
+          { value: TransactionType.INCOME, label: 'Income', icon: 'income', iconColor: colors.ok },
+        ]}
+        value={type}
+        onChange={(next) => next !== type && onTypeChange(next)}
+        accessibilityLabel="Breakdown type"
+      />
 
       <View style={styles.modes}>
-        {MODES.map((option) => {
-          const active = option.value === mode;
-
-          return (
-            <TouchableOpacity
-              key={option.value}
-              style={[styles.chip, active && styles.chipActive]}
-              onPress={() => !active && onModeChange(option.value)}
-              activeOpacity={0.7}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: active }}
-            >
-              <Text style={[styles.chipText, active && styles.chipTextActive]}>{option.label}</Text>
-            </TouchableOpacity>
-          );
-        })}
+        {MODES.map((option) => (
+          <ChoiceChip
+            key={option.value}
+            label={option.label}
+            isSelected={option.value === mode}
+            onPress={() => option.value !== mode && onModeChange(option.value)}
+          />
+        ))}
       </View>
     </View>
   );

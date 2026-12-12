@@ -143,8 +143,8 @@ describe('RangePickerSheet', () => {
     const { onApply } = renderSheet(CURRENT_MONTH);
 
     expect(screen.getByRole('header', { name: 'Select period' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Month' }).props.accessibilityState).toMatchObject({ selected: true });
-    expect(screen.getByRole('button', { name: 'Week' }).props.accessibilityState).toMatchObject({ selected: false });
+    expect(screen.getByRole('radio', { name: 'Month' }).props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.getByRole('radio', { name: 'Week' }).props.accessibilityState).toMatchObject({ selected: false });
 
     fireEvent.press(screen.getByText('Custom'));
     expect(screen.getByRole('button', { name: /^From, / }).props.accessibilityState).toMatchObject({ selected: true });

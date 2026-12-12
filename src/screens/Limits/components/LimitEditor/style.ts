@@ -44,6 +44,9 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       justifyContent: 'center',
       backgroundColor: colors.track,
     },
+    scope: {
+      marginHorizontal: scaleSpace(theme.spacing.xl, layout),
+    },
     body: {
       flex: 1,
       marginTop: scaleSpace(theme.spacing.md, layout),

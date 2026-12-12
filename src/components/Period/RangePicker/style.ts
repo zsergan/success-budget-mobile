@@ -52,37 +52,8 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
     quickRow: {
       marginTop: scaleSpace(6, layout),
       flexDirection: 'row',
+      flexWrap: 'wrap',
       columnGap: scaleSpace(7, layout),
-    },
-    // A 36-pt chip in a 44-pt target.
-    quickTarget: {
-      flex: 1,
-      minWidth: 0,
-      minHeight: 44,
-      justifyContent: 'center',
-    },
-    quickChip: {
-      minHeight: 36,
-      paddingHorizontal: 4,
-      borderRadius: 12,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderWidth: 1,
-      borderColor: colors.hairline,
-    },
-    // Inverted like the sheet's main action: `secondary` is the sheet's own colour in the dark theme.
-    quickChipActive: {
-      backgroundColor: colors.text,
-      borderColor: colors.text,
-    },
-    quickText: {
-      paddingRight: 2,
-      fontFamily: theme.fonts.bold,
-      fontSize: scaleFont(theme.fontSizes.caption, layout),
-      color: colors.muted,
-    },
-    quickTextActive: {
-      color: colors.bg,
     },
     fromToRow: {
       marginTop: scaleSpace(10, layout),

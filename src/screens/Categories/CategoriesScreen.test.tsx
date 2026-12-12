@@ -2,7 +2,7 @@ import { Provider } from 'react-redux';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { FlatList, RefreshControl } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import type { Category, GetCategoriesResponse } from '@api/dto';
@@ -10,6 +10,7 @@ import { REFRESH_COOLDOWN_MS } from '@hooks/useScreenRefresh';
 import { createAppStore } from '@redux/Store';
 import { activateSpace } from '@redux/state/space/thunks';
 import { AppColor, ScreenNames, TransactionType } from '@shared/enums';
+import { colorThemes } from '@shared/theme';
 import type { RootStackParamList } from '@shared/types';
 import CategoriesScreen from './CategoriesScreen';
 
@@ -245,4 +246,17 @@ it('submits the complete order after a drag, a search typed in the manual order 
   expect(writes()).toEqual([
     expect.objectContaining({ url: '/spaces/1/categories/reorder', data: { category_ids: [5, 1, 2] } }),
   ]);
+});
+
+it('shows Manual order as the selected sort chip, a text fill rather than amber', async () => {
+  await renderScreen(all({ expenses: [food] }));
+  const sortChip = () => screen.getByRole('button', { name: /^Sort: / });
+  expect(sortChip().props.accessibilityState).toMatchObject({ selected: false });
+
+  fireEvent.press(screen.getByText('Most used'));
+
+  expect(sortChip().props.accessibilityLabel).toBe('Sort: Manual order');
+  expect(sortChip().props.accessibilityState).toMatchObject({ selected: true });
+  const pill = sortChip().findAll((node) => typeof node.type === 'string' && node !== sortChip())[0];
+  expect(StyleSheet.flatten(pill.props.style).backgroundColor).toBe(colorThemes.light.colors.text);
 });

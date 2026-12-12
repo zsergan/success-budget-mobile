@@ -2794,10 +2794,10 @@ describe('TransactionFlowSheet', () => {
 
       expect(flow()?.draft?.assignment).toEqual({ kind: 'member', userId: 1 });
       fireEvent.press(screen.getByText('Tap to assign to Whole space or No member assigned'));
-      expect(screen.getByRole('button', { name: 'You (Anna)' }).props.accessibilityState).toMatchObject({
+      expect(screen.getByRole('radio', { name: 'You (Anna)' }).props.accessibilityState).toMatchObject({
         selected: true,
       });
-      const chips = screen.getAllByRole('button', { name: /^(Whole space|You \(Anna\)|No member assigned)$/ });
+      const chips = screen.getAllByRole('radio', { name: /^(Whole space|You \(Anna\)|No member assigned)$/ });
       expect(chips.map(({ props }) => props.accessibilityLabel)).toEqual([
         'Whole space',
         'You (Anna)',
@@ -2820,7 +2820,7 @@ describe('TransactionFlowSheet', () => {
       fireEvent.press(screen.getByLabelText('Retry loading members'));
       await settle();
 
-      expect(screen.getByRole('button', { name: 'Mark' })).toBeTruthy();
+      expect(screen.getByRole('radio', { name: 'Mark' })).toBeTruthy();
       expect(flow()?.draft?.assignment).toEqual({ kind: 'member', userId: 1 });
     });
 
@@ -2833,7 +2833,7 @@ describe('TransactionFlowSheet', () => {
       fireEvent.press(screen.getByText('Income'));
       expect(flow()?.draft?.assignment).toEqual({ kind: 'member', userId: 1 });
 
-      fireEvent.press(screen.getByRole('button', { name: 'Lena' }));
+      fireEvent.press(screen.getByRole('radio', { name: 'Lena' }));
       fireEvent.press(screen.getByText('Expense'));
       expect(flow()?.draft?.assignment).toEqual({ kind: 'member', userId: 31 });
     });
@@ -2949,19 +2949,19 @@ describe('TransactionFlowSheet', () => {
       await settle();
 
       expect(screen.getByText('You’re the author')).toBeTruthy();
-      expect(screen.getByRole('button', { name: 'You (Anna)' }).props.accessibilityState).toMatchObject({
+      expect(screen.getByRole('radio', { name: 'You (Anna)' }).props.accessibilityState).toMatchObject({
         selected: true,
       });
-      expect(screen.getByRole('button', { name: 'Lena' })).toBeTruthy();
+      expect(screen.getByRole('radio', { name: 'Lena' })).toBeTruthy();
       expect(screen.queryByText('anna@example.com')).toBeNull();
 
-      fireEvent.press(screen.getByRole('button', { name: 'Whole space' }));
+      fireEvent.press(screen.getByRole('radio', { name: 'Whole space' }));
       expect(
         screen.getByText('Counts once in the space total. Not included in anyone’s personal amount.'),
       ).toBeTruthy();
-      fireEvent.press(screen.getByRole('button', { name: 'No member assigned' }));
+      fireEvent.press(screen.getByRole('radio', { name: 'No member assigned' }));
       expect(screen.getByText('Counted in the space total, shown apart from Whole space.')).toBeTruthy();
-      fireEvent.press(screen.getByRole('button', { name: 'Lena' }));
+      fireEvent.press(screen.getByRole('radio', { name: 'Lena' }));
       fillExpense();
       fireEvent.press(screen.getByText('Save expense'));
       await act(async () => answerWrite({ data: createTransactionResponseDto() }));
@@ -2977,9 +2977,9 @@ describe('TransactionFlowSheet', () => {
       await settle();
 
       expect(screen.getByText('Tap to assign to Whole space or No member assigned')).toBeTruthy();
-      expect(screen.queryByRole('button', { name: 'Whole space' })).toBeNull();
+      expect(screen.queryByRole('radio', { name: 'Whole space' })).toBeNull();
       fireEvent.press(screen.getByText('Tap to assign to Whole space or No member assigned'));
-      fireEvent.press(screen.getByRole('button', { name: 'Whole space' }));
+      fireEvent.press(screen.getByRole('radio', { name: 'Whole space' }));
 
       expect(flow()?.draft?.assignment).toEqual({ kind: 'space' });
     });
@@ -3001,7 +3001,7 @@ describe('TransactionFlowSheet', () => {
       failMembers = false;
       fireEvent.press(screen.getByLabelText('Retry loading members'));
       await settle();
-      expect(screen.getByRole('button', { name: 'Mark' })).toBeTruthy();
+      expect(screen.getByRole('radio', { name: 'Mark' })).toBeTruthy();
     });
 
     it('tells two members of one name apart', async () => {
@@ -3014,7 +3014,7 @@ describe('TransactionFlowSheet', () => {
 
       open();
       await settle();
-      fireEvent.press(screen.getByRole('button', { name: 'Lena · lena@work.com' }));
+      fireEvent.press(screen.getByRole('radio', { name: 'Lena · lena@work.com' }));
 
       expect(flow()?.draft?.assignment).toEqual({ kind: 'member', userId: 32 });
       expect(screen.getByText('Assigned to Lena · lena@work.com')).toBeTruthy();
@@ -3026,7 +3026,7 @@ describe('TransactionFlowSheet', () => {
 
       open();
       await settle();
-      fireEvent.press(screen.getByRole('button', { name: 'Lena' }));
+      fireEvent.press(screen.getByRole('radio', { name: 'Lena' }));
       fillExpense();
       fireEvent.press(screen.getByText('Save expense'));
       membersResponse = [memberRow(1, 'Anna'), memberRow(40, 'Mark')];
@@ -3039,10 +3039,10 @@ describe('TransactionFlowSheet', () => {
         ),
       ).toBeTruthy();
       expect(flow()?.draft).toMatchObject({ amount: '12', categoryId: 1, assignment: null });
-      expect(screen.queryByRole('button', { name: 'Lena' })).toBeNull();
+      expect(screen.queryByRole('radio', { name: 'Lena' })).toBeNull();
       expect(screen.getByText('Save expense')).toBeDisabled();
 
-      fireEvent.press(screen.getByRole('button', { name: 'Mark' }));
+      fireEvent.press(screen.getByRole('radio', { name: 'Mark' }));
       expect(screen.getByText('Save expense')).toBeEnabled();
     });
 
@@ -3063,9 +3063,9 @@ describe('TransactionFlowSheet', () => {
       expect(
         screen.getByText('Mark left this space. You can keep this assignment or choose someone else.'),
       ).toBeTruthy();
-      fireEvent.press(screen.getByRole('button', { name: 'Lena' }));
+      fireEvent.press(screen.getByRole('radio', { name: 'Lena' }));
       expect(screen.getByText('Save changes')).toBeEnabled();
-      fireEvent.press(screen.getByRole('button', { name: 'Mark · Former member' }));
+      fireEvent.press(screen.getByRole('radio', { name: 'Mark · Former member' }));
       expect(screen.getByText('No changes yet')).toBeTruthy();
 
       fireEvent.changeText(screen.getByLabelText('Amount'), '92');
@@ -3164,7 +3164,7 @@ describe('TransactionFlowSheet', () => {
       await settle();
       fireEvent.press(screen.getByText('Edit'));
       await settle();
-      fireEvent.press(screen.getByRole('button', { name: 'Whole space' }));
+      fireEvent.press(screen.getByRole('radio', { name: 'Whole space' }));
       fireEvent.press(screen.getByText('Save changes'));
       stored = transactionDto({ version: 2, assignment: { kind: 'space', user_id: null, name: null, status: null } });
       await act(async () => answerWrite({ data: { transaction: stored } }));

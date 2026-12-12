@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Keyboard, ScrollView, Text, View } from 'react-native';
 
 import Icon from '@components/Icon/Icon';
+import SegmentedControl from '@components/SegmentedControl/SegmentedControl';
 import { FieldRevealProvider, useFieldRevealScroll } from '@components/RootLayout/FieldReveal';
 import { useScreenTopInset } from '@components/ScreenFrame/ScreenFrame';
 import useKeyboardHeight from '@hooks/useKeyboardHeight';
@@ -38,7 +39,6 @@ import { buildCategoryGrid } from './CategoryGrid/categoryLayout';
 import DetailsCard from './DetailsCard/DetailsCard';
 import { forecastLimit } from './LimitHint/limitForecast';
 import LimitHint from './LimitHint/LimitHint';
-import TypeToggle from './TypeToggle/TypeToggle';
 
 import createStyles from './style';
 
@@ -322,7 +322,15 @@ const TransactionEditor = ({
           onLayout={fieldReveal.onLayout}
         >
           <FieldRevealProvider value={fieldReveal.value}>
-            <TypeToggle value={draft.transactionType} onChange={changeType} />
+            <SegmentedControl
+              options={[
+                { value: TransactionType.EXPENSE, label: 'Expense', icon: 'expense', iconColor: colors.danger },
+                { value: TransactionType.INCOME, label: 'Income', icon: 'income', iconColor: colors.ok },
+              ]}
+              value={draft.transactionType}
+              onChange={changeType}
+              accessibilityLabel="Transaction type"
+            />
 
             <AmountField
               value={draft.amount}
@@ -372,7 +380,6 @@ const TransactionEditor = ({
               authorNote={authorNote}
               error={assigneeError}
               selfId={selfId}
-              typeColor={typeColor}
               onSelect={(assignment) => change({ assignment })}
               onRetry={membersQuery.refetch}
             />

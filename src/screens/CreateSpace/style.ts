@@ -5,7 +5,7 @@ import type { ColorTheme } from '@shared/theme';
 import { scaleFont, scaleSpace } from '@shared/layout';
 import theme from '@shared/theme';
 
-const createStyles = ({ colors, elevation }: ColorTheme, layout: Layout) =>
+const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
   StyleSheet.create({
     root: {
       flex: 1,
@@ -21,34 +21,6 @@ const createStyles = ({ colors, elevation }: ColorTheme, layout: Layout) =>
       fontFamily: theme.fonts.semiBold,
       fontSize: scaleFont(theme.fontSizes.caption, layout),
       color: colors.muted,
-    },
-    typeSwitch: {
-      minHeight: 46,
-      borderRadius: 15,
-      padding: scaleSpace(4, layout),
-      flexDirection: 'row',
-      columnGap: scaleSpace(4, layout),
-      backgroundColor: colors.track,
-    },
-    typeTab: {
-      flex: 1,
-      borderRadius: 11,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      columnGap: scaleSpace(theme.spacing.xs, layout) + 3,
-    },
-    typeTabActive: {
-      backgroundColor: colors.elevated,
-      ...elevation.segment,
-    },
-    typeTabText: {
-      fontFamily: theme.fonts.semiBold,
-      fontSize: scaleFont(theme.fontSizes.bodySm, layout),
-      color: colors.muted,
-    },
-    typeTabTextActive: {
-      color: colors.text,
     },
     retryCurrencies: {
       flexDirection: 'row',

@@ -1,7 +1,8 @@
 import { Text, TouchableOpacity, View } from 'react-native';
 
 import type { CategoryModel } from '@api/models';
-import { Icon } from '@components';
+import Icon from '@components/Icon/Icon';
+import SelectionCheck from '@components/SelectionCheck/SelectionCheck';
 import { useCategoryAppearance, useTheme, useThemedStyles } from '@hooks';
 
 import createStyles from './style';
@@ -42,21 +43,20 @@ const CategoryPicker = ({ categories, categoryIds, claimedElsewhere, isGroup, er
               onPress={() => !taken && onToggleCategory(category.id)}
               disabled={taken}
               activeOpacity={0.6}
+              accessibilityRole="button"
+              accessibilityLabel={category.name}
+              accessibilityState={{ selected, disabled: taken }}
             >
               <View
                 style={[
                   styles.categoryIconBox,
                   look && { backgroundColor: look.tint, borderColor: 'transparent' },
-                  selected && { borderColor: colors.accent },
+                  selected && styles.categoryIconBoxSelected,
                 ]}
               >
                 <Icon name={category.icon} size={22} color={look?.stroke ?? colors.muted} strokeWidth={1.8} />
 
-                {selected && (
-                  <View style={styles.selectedBadge}>
-                    <Icon name="check" size={10} color={colors.onAccent} strokeWidth={3.4} />
-                  </View>
-                )}
+                {selected && <SelectionCheck gapColor={colors.elevated} />}
 
                 {taken && !selected && (
                   <View style={styles.takenBadge}>

@@ -2,34 +2,13 @@ import { StyleSheet } from 'react-native';
 
 import type { Layout } from '@shared/layout';
 import type { ColorTheme } from '@shared/theme';
-import { cappedSize, scaleFont, scaleSpace, screenPadding } from '@shared/layout';
+import { scaleFont, scaleSpace, screenPadding } from '@shared/layout';
 import theme from '@shared/theme';
 
 const createStyles = ({ colors, elevation }: ColorTheme, layout: Layout) =>
   StyleSheet.create({
     root: {
       flex: 1,
-    },
-    sortChip: {
-      minHeight: 32,
-      paddingHorizontal: scaleSpace(theme.spacing.sm, layout) + 2,
-      borderRadius: theme.radius.md - 2,
-      flexDirection: 'row',
-      alignItems: 'center',
-      columnGap: scaleSpace(5, layout),
-      backgroundColor: colors.track,
-    },
-    sortChipActive: {
-      backgroundColor: colors.accent,
-    },
-    // The pushed header's trailing item keeps its size; only the title grows with the text size.
-    sortChipText: {
-      fontFamily: theme.fonts.semiBold,
-      fontSize: cappedSize(scaleFont(theme.fontSizes.micro, layout), 1, layout),
-      color: colors.text,
-    },
-    sortChipTextActive: {
-      color: colors.onAccent,
     },
     searchRow: {
       marginTop: scaleSpace(theme.spacing.sm, layout),

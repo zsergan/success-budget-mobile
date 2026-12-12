@@ -25,66 +25,36 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       lineHeight: scaleFont(theme.lineHeights.caption, layout),
       color: colors.muted,
     },
-    // Chips wrap onto new lines, so every choice is in view without scrolling sideways.
+    // Chips wrap onto new lines, so every choice is in view without scrolling sideways. Each 40-pt pill sits in a
+    // 44-pt target, so the rows keep 8 pt between pills.
     chips: {
       flexDirection: 'row',
       flexWrap: 'wrap',
-      gap: scaleSpace(theme.spacing.sm, layout),
+      columnGap: scaleSpace(theme.spacing.sm, layout),
+      rowGap: scaleSpace(theme.spacing.xs, layout),
     },
     expanded: {
       maxHeight: 220,
     },
     chip: {
       maxWidth: 200,
-      minHeight: 40,
-      borderRadius: 13,
-      paddingLeft: scaleSpace(7, layout),
-      paddingRight: scaleSpace(12, layout),
-      paddingVertical: scaleSpace(5, layout),
-      flexDirection: 'row',
-      alignItems: 'center',
-      columnGap: scaleSpace(7, layout),
-      backgroundColor: colors.surface,
-      borderWidth: 1.5,
-      borderColor: colors.hairline,
-    },
-    chipGone: {
-      borderStyle: 'dashed',
-      borderColor: colors.muted,
-    },
-    moreChip: {
-      paddingLeft: scaleSpace(12, layout),
-      backgroundColor: 'transparent',
-      borderStyle: 'dashed',
-    },
-    chipTexts: {
-      flexShrink: 1,
-      minWidth: 0,
     },
     // Plus Jakarta Sans under-measures its own width and clips the last glyph (see cde3346).
-    chipText: {
+    compactLabel: {
       paddingRight: 2,
       fontFamily: theme.fonts.bold,
       fontSize: scaleFont(theme.fontSizes.bodySm, layout),
       color: colors.text,
     },
-    chipDetail: {
-      paddingRight: 2,
-      fontFamily: theme.fonts.medium,
-      fontSize: scaleFont(theme.fontSizes.micro, layout),
-      lineHeight: scaleFont(theme.lineHeights.micro, layout),
-      color: colors.muted,
-    },
-    mutedText: {
-      color: colors.muted,
-    },
     ghostRow: {
+      minHeight: 44,
+      alignItems: 'center',
       flexDirection: 'row',
       columnGap: scaleSpace(theme.spacing.sm, layout),
     },
     ghostChip: {
       height: 40,
-      borderRadius: 13,
+      borderRadius: 20,
       backgroundColor: colors.track,
     },
     compact: {
@@ -95,7 +65,8 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       flexDirection: 'row',
       alignItems: 'center',
       columnGap: scaleSpace(theme.spacing.md, layout),
-      borderWidth: 1.5,
+      borderWidth: 1,
+      borderColor: colors.hairline,
     },
     compactTexts: {
       flex: 1,

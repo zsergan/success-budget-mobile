@@ -319,7 +319,7 @@ describe('StatsScreen', () => {
     renderStats();
     await settle();
 
-    fireEvent.press(screen.getByRole('tab', { name: 'By assignment' }));
+    fireEvent.press(screen.getByRole('radio', { name: 'By assignment' }));
 
     expect(screen.getByText('Whole space')).toBeTruthy();
     expect(screen.getByText('No member assigned')).toBeTruthy();
@@ -399,7 +399,7 @@ describe('StatsScreen', () => {
 
     mockedRequest.mockClear();
     fireEvent.press(screen.getByRole('tab', { name: 'Income' }));
-    fireEvent.press(screen.getByRole('tab', { name: 'By category' }));
+    fireEvent.press(screen.getByRole('radio', { name: 'By category' }));
     await settle();
 
     expect(statsRequests()).toHaveLength(0);
@@ -412,16 +412,16 @@ describe('StatsScreen', () => {
 
     expect(screen.getByText('No expenses in this period')).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'Income' })).toBeTruthy();
-    expect(screen.getByRole('tab', { name: 'By assignment' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'By assignment' })).toBeTruthy();
 
     fail.breakdown = failure(500);
-    fireEvent.press(screen.getByRole('tab', { name: 'By assignment' }));
+    fireEvent.press(screen.getByRole('radio', { name: 'By assignment' }));
     fireEvent.press(screen.getByRole('tab', { name: 'Income' }));
     await settle();
 
     expect(screen.getByText('Couldn’t load the breakdown')).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'Expense' })).toBeTruthy();
-    expect(screen.getByRole('tab', { name: 'By category' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'By category' })).toBeTruthy();
 
     delete fail.breakdown;
     mockedRequest.mockClear();
@@ -444,7 +444,7 @@ describe('StatsScreen', () => {
     expect(donut.props.accessibilityValue.text).toBe('Income · September, $4,050.00, 2 categories');
     expect(screen.getByText('Freelance')).toBeTruthy();
 
-    fireEvent.press(screen.getByRole('tab', { name: 'By assignment' }));
+    fireEvent.press(screen.getByRole('radio', { name: 'By assignment' }));
     expect(screen.getByRole('adjustable').props.accessibilityValue.text).toBe(
       'Income · September, $4,050.00, 2 assignments',
     );
@@ -456,11 +456,11 @@ describe('StatsScreen', () => {
     await settle();
     fireEvent.press(screen.getByRole('tab', { name: 'Income' }));
     await settle();
-    fireEvent.press(screen.getByRole('tab', { name: 'By assignment' }));
+    fireEvent.press(screen.getByRole('radio', { name: 'By assignment' }));
     fireEvent.press(screen.getByRole('tab', { name: 'Expense' }));
     await settle();
 
-    expect(screen.getByRole('tab', { name: 'By assignment' }).props.accessibilityState).toMatchObject({
+    expect(screen.getByRole('radio', { name: 'By assignment' }).props.accessibilityState).toMatchObject({
       selected: true,
     });
     expect(screen.getByRole('adjustable').props.accessibilityLabel).toBe('Expenses by assignment');
@@ -488,7 +488,7 @@ describe('StatsScreen', () => {
     fixture = STATS_FIXTURES.deletedMembers;
     renderStats();
     await settle();
-    fireEvent.press(screen.getByRole('tab', { name: 'By assignment' }));
+    fireEvent.press(screen.getByRole('radio', { name: 'By assignment' }));
 
     fireEvent.press(screen.getByText('Deleted member'));
     await settle();
@@ -499,7 +499,7 @@ describe('StatsScreen', () => {
     fixture = STATS_FIXTURES.archived;
     fireEvent.press(screen.getByText('Week'));
     await settle();
-    fireEvent.press(screen.getByRole('tab', { name: 'By category' }));
+    fireEvent.press(screen.getByRole('radio', { name: 'By category' }));
     fireEvent.press(screen.getByText('Show all categories'));
     expect(screen.getByText('Archived')).toBeTruthy();
 
@@ -911,7 +911,7 @@ describe('StatsScreen', () => {
     await settle();
     fireEvent.press(screen.getByRole('tab', { name: 'Income' }));
     await settle();
-    fireEvent.press(screen.getByRole('tab', { name: 'By assignment' }));
+    fireEvent.press(screen.getByRole('radio', { name: 'By assignment' }));
     mockedRequest.mockClear();
 
     const { period, by_assignment: byAssignment } = fixture.breakdown.income;
@@ -935,7 +935,7 @@ describe('StatsScreen', () => {
     await backToStats();
 
     expect(screen.getByRole('tab', { name: 'Income' }).props.accessibilityState).toMatchObject({ selected: true });
-    expect(screen.getByRole('tab', { name: 'By assignment' }).props.accessibilityState).toMatchObject({
+    expect(screen.getByRole('radio', { name: 'By assignment' }).props.accessibilityState).toMatchObject({
       selected: true,
     });
     expect(screen.getByRole('adjustable').props.accessibilityValue.text).toBe(
