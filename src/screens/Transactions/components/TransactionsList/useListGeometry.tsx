@@ -82,7 +82,7 @@ const useListGeometry = (
   onRowMeasured?: (id: string) => void,
 ) => {
   const framesRef = useRef(new Map<string, Frame>());
-  // Frames measured before the rows were last replaced: a row may have moved since, until it reports again.
+  // Frames measured before what lies above their rows changed: a row may have moved since, until it reports again.
   const staleRef = useRef(new Set<string>());
   const metricsRef = useRef<Metrics>({ scrollY: 0, viewport: 0, contentHeight: 0, contentTop });
   const viewableIdsRef = useRef<string[]>([]);
@@ -116,14 +116,14 @@ const useListGeometry = (
 
     return {
       update,
-      invalidate: () => framesRef.current.forEach((_frame, id) => staleRef.current.add(id)),
+      invalidate: (ids: string[]) => ids.forEach((id) => framesRef.current.has(id) && staleRef.current.add(id)),
       setViewable: (ids: string[]) => {
         viewableIdsRef.current = ids;
         update(true);
       },
       // Where to scroll so the row sits at `viewPosition` of the space under the header (0 its top, 1 its bottom); a
-      // row taller than that space starts right under the header. Null while the row is not measured since the rows
-      // were last replaced.
+      // row taller than that space starts right under the header; `isAtEnd` when the list ends too soon to get it there.
+      // Null while the row is not measured since what lies above it changed.
       offsetFor: (id: string, viewPosition: number) => {
         const frame = framesRef.current.get(id);
         const { viewport, contentHeight, contentTop: top } = metricsRef.current;
@@ -132,7 +132,8 @@ const useListGeometry = (
         const space = viewport - top;
         const rowTop = frame.height > space ? top : top + viewPosition * (space - frame.height);
         const end = contentHeight ? Math.max(0, contentHeight - viewport) : Infinity;
-        return Math.min(Math.max(0, frame.y - rowTop), end);
+        const wanted = Math.max(0, frame.y - rowTop);
+        return { y: Math.min(wanted, end), isAtEnd: wanted > end };
       },
       onLayout: (event: LayoutChangeEvent) => {
         metricsRef.current.viewport = event.nativeEvent.layout.height;

@@ -89,34 +89,54 @@ interface ScrollTarget {
   id: string;
   // Where in the space under the header the row goes: 0 its top, 1 its bottom.
   viewPosition: number;
+  // A lit row is scrolled to; a restored one is put back at once, before pages loading above can shift it mid-scroll.
+  animated: boolean;
 }
 
 interface Placement {
   contentTop: number;
-  offsetFor: (id: string, viewPosition: number) => number | null;
+  offsetFor: (id: string, viewPosition: number) => { y: number; isAtEnd: boolean } | null;
+  // More rows may still load below, so a list that ends too soon now may not later.
+  canGrow: boolean;
 }
+
+// The rows from the first place where the list's days and rows differ on: only these can have moved.
+export const rowsFromFirstChange = (previous: Group[], next: Group[]) => {
+  const sequence = (groups: Group[]) =>
+    groups.flatMap(({ key, items }) => [`day:${key}`, ...items.map(({ id }) => id)]);
+  const [before, after] = [sequence(previous), sequence(next)];
+  const changed = after.findIndex((entry, index) => entry !== before[index]);
+
+  return changed < 0 ? [] : after.slice(changed).filter((entry) => !entry.startsWith('day:'));
+};
 
 // Whether the row is in the list, and whether the scroll lands on it or only near it.
 const scrollToRow = (
   list: SectionList<TransactionModel, Section> | null,
   groups: Group[],
   target: ScrollTarget,
-  { contentTop, offsetFor }: Placement,
+  { contentTop, offsetFor, canGrow }: Placement,
 ): 'missing' | 'exact' | 'near' => {
   const sectionIndex = groups.findIndex((group) => group.items.some(({ id }) => id === target.id));
   if (sectionIndex < 0) return 'missing';
 
-  const offset = offsetFor(target.id, target.viewPosition);
-  if (offset !== null) {
-    list?.getScrollResponder()?.scrollTo({ y: offset, animated: true });
-    return 'exact';
+  const place = offsetFor(target.id, target.viewPosition);
+  if (place) {
+    list?.getScrollResponder()?.scrollTo({ y: place.y, animated: target.animated });
+    return place.isAtEnd && canGrow ? 'near' : 'exact';
   }
 
   // Not measured: the list estimates the row's place, the header's height taken off its viewport, maybe from cells
   // measured before the rows were replaced. SectionList counts the section's header as its item 0.
   const itemIndex = groups[sectionIndex].items.findIndex(({ id }) => id === target.id) + 1;
-  const { viewPosition } = target;
-  list?.scrollToLocation({ sectionIndex, itemIndex, viewPosition, viewOffset: contentTop * (1 - viewPosition) });
+  const { viewPosition, animated } = target;
+  list?.scrollToLocation({
+    sectionIndex,
+    itemIndex,
+    viewPosition,
+    viewOffset: contentTop * (1 - viewPosition),
+    animated,
+  });
   return 'near';
 };
 
@@ -166,6 +186,7 @@ const TransactionsList = ({
   const onRowMeasured = useCallback((id: string) => landOnAwaitedRef.current(id), []);
   const geometry = useListGeometry(contentTop, onVisibleChange, onRowMeasured);
   const { visibleIdsRef, setViewable, offsetFor, invalidate } = geometry;
+  const canGrow = !!older?.hasMore && !older.hasError;
   const sections: Section[] = groups.map((group) => ({
     key: group.key,
     name: group.name,
@@ -177,7 +198,11 @@ const TransactionsList = ({
   // A lit row is brought to the middle; a restored one to the top of the list.
   const target = useMemo<ScrollTarget | null>(
     () =>
-      highlightId ? { id: highlightId, viewPosition: 0.4 } : restoreId ? { id: restoreId, viewPosition: 0 } : null,
+      highlightId
+        ? { id: highlightId, viewPosition: 0.4, animated: true }
+        : restoreId
+          ? { id: restoreId, viewPosition: 0, animated: false }
+          : null,
     [highlightId, restoreId],
   );
 
@@ -189,8 +214,12 @@ const TransactionsList = ({
     listRef.current?.getScrollResponder()?.scrollTo({ y: 0, animated: false });
   }, [selectionKey]);
 
-  // Before any row of the new commit reports, so only reports from now on count as where rows sit.
-  useLayoutEffect(invalidate, [groups, invalidate]);
+  // Before any row of the new commit reports, so only reports from now on count as where moved rows sit.
+  const shownGroupsRef = useRef(groups);
+  useLayoutEffect(() => {
+    invalidate(rowsFromFirstChange(shownGroupsRef.current, groups));
+    shownGroupsRef.current = groups;
+  }, [groups, invalidate]);
 
   useEffect(() => {
     if (!target) {
@@ -201,24 +230,26 @@ const TransactionsList = ({
     if (scrolledToRef.current === target.id) return;
 
     // The header's height is read at the moment of the scroll; a later change alone doesn't move the list again.
-    const landing = scrollToRow(listRef.current, groups, target, { contentTop, offsetFor });
+    const landing = scrollToRow(listRef.current, groups, target, { contentTop, offsetFor, canGrow });
     if (landing === 'missing') return;
 
     scrolledToRef.current = target.id;
     awaitedRef.current = landing === 'near' ? target.id : null;
     if (landing === 'exact' && target.id === restoreId) onRestored?.();
-  }, [groups, target, restoreId, onRestored, contentTop, offsetFor]);
+  }, [groups, target, restoreId, onRestored, contentTop, offsetFor, canGrow]);
 
   useEffect(() => {
     landOnAwaitedRef.current = (id) => {
-      const offset = target && awaitedRef.current === id ? offsetFor(id, target.viewPosition) : null;
-      if (offset === null) return;
+      const place = target && awaitedRef.current === id ? offsetFor(id, target.viewPosition) : null;
+      if (!target || !place) return;
+
+      listRef.current?.getScrollResponder()?.scrollTo({ y: place.y, animated: target.animated });
+      if (place.isAtEnd && canGrow) return;
 
       awaitedRef.current = null;
-      listRef.current?.getScrollResponder()?.scrollTo({ y: offset, animated: true });
       if (id === restoreId) onRestored?.();
     };
-  }, [target, restoreId, onRestored, offsetFor]);
+  }, [target, restoreId, onRestored, offsetFor, canGrow]);
 
   // The user took over: the row is not chased any further, and a restore is over.
   const onScrollBeginDrag = () => {
@@ -257,7 +288,11 @@ const TransactionsList = ({
           // A row can report before the list knows its own height, which its exact place depends on.
           if (awaitedRef.current) landOnAwaitedRef.current(awaitedRef.current);
         }}
-        onContentSizeChange={geometry.onContentSizeChange}
+        onContentSizeChange={(width, height) => {
+          geometry.onContentSizeChange(width, height);
+          // Rows loaded below may let a row the list ended too soon for reach its place.
+          if (awaitedRef.current) landOnAwaitedRef.current(awaitedRef.current);
+        }}
         CellRendererComponent={MeasuredCell}
         style={styles.body}
         contentContainerStyle={[styles.container, { paddingBottom: obstruction + FAB_SCROLL_CLEARANCE }]}

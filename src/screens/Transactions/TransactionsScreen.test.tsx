@@ -1307,7 +1307,7 @@ describe('TransactionsScreen', () => {
         nativeEvent: { layout: { x: 0, y: 900, width: 375, height: 70 } },
       });
       expect(scrollTo).toHaveBeenCalledTimes(1);
-      expect(scrollTo).toHaveBeenCalledWith({ y: 900 - contentTop, animated: true });
+      expect(scrollTo).toHaveBeenCalledWith({ y: 900 - contentTop, animated: false });
       getScrollResponder.mockRestore();
       scrollToLocation.mockRestore();
     });

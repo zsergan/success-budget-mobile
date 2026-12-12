@@ -11,7 +11,7 @@ import { transactionDto } from '@redux/state/transaction/fixtures';
 import TransactionCard from '@components/TransactionCard/TransactionCard';
 import { colorThemes } from '@shared/theme';
 import { AA_NORMAL } from '@shared/utils/contrast';
-import TransactionsList from './TransactionsList';
+import TransactionsList, { rowsFromFirstChange } from './TransactionsList';
 import { MeasuredCell } from './useListGeometry';
 
 jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/src/mock'));
@@ -35,6 +35,7 @@ const renderList = (props: {
   onVisibleRowsChange?: (ids: string[]) => void;
   contentTop?: number;
   refresh?: () => void;
+  older?: ComponentProps<typeof TransactionsList>['older'];
 }) => {
   const element = (next: typeof props) => (
     <Provider store={createAppStore()}>
@@ -87,6 +88,32 @@ describe('TransactionsList day blocks', () => {
         ['f', { top: true, bottom: true }],
       ],
     );
+  });
+});
+
+describe('rowsFromFirstChange', () => {
+  const older = { key: '2026-01-03', name: 'Sat', detail: 'Jan 3', total: '-1.00', items: [row('f')] };
+
+  it('leaves the rows above a page loaded below where they were measured', () => {
+    expect(rowsFromFirstChange(groups, [...groups, older])).toEqual(['f']);
+  });
+
+  it('takes every row after a change above as moved', () => {
+    expect(rowsFromFirstChange(groups, [older, ...groups])).toEqual(['f', 'a', 'b', 'c', 'd', 'e']);
+    expect(rowsFromFirstChange(groups, [{ ...groups[0], items: [row('a'), row('c')] }, groups[1]])).toEqual([
+      'c',
+      'd',
+      'e',
+    ]);
+  });
+
+  it('finds nothing moved in the same rows', () => {
+    expect(
+      rowsFromFirstChange(
+        groups,
+        groups.map((group) => ({ ...group })),
+      ),
+    ).toEqual([]);
   });
 });
 
@@ -275,7 +302,7 @@ describe('TransactionsList rows under a glass header', () => {
 
     rerender({ contentTop: 166, restoreId: 'b', onRestored });
 
-    expect(scrollTo).toHaveBeenLastCalledWith({ y: 270 - 166, animated: true });
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 270 - 166, animated: false });
     expect(onRestored).toHaveBeenCalledTimes(1);
   });
 
@@ -326,7 +353,7 @@ describe('TransactionsList rows under a glass header', () => {
     rerender({ contentTop: 200, restoreId: 'e', onRestored });
     layoutRow('e', 1000);
 
-    expect(scrollTo).toHaveBeenLastCalledWith({ y: 1000 - 200, animated: true });
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 1000 - 200, animated: false });
     expect(onRestored).toHaveBeenCalledTimes(1);
 
     const calls = scrollTo.mock.calls.length;
@@ -351,7 +378,7 @@ describe('TransactionsList rows under a glass header', () => {
       expect(onRestored).not.toHaveBeenCalled();
 
       layoutRow('d', 1300);
-      expect(scrollTo).toHaveBeenLastCalledWith({ y: 1300 - 166, animated: true });
+      expect(scrollTo).toHaveBeenLastCalledWith({ y: 1300 - 166, animated: false });
       expect(onRestored).toHaveBeenCalledTimes(1);
 
       // Later layout or data changes leave the list where the user takes it.
@@ -373,7 +400,7 @@ describe('TransactionsList rows under a glass header', () => {
       expect(onRestored).not.toHaveBeenCalled();
 
       layoutRow('d', 466);
-      expect(scrollTo).toHaveBeenLastCalledWith({ y: 466 - 166, animated: true });
+      expect(scrollTo).toHaveBeenLastCalledWith({ y: 466 - 166, animated: false });
       expect(onRestored).toHaveBeenCalledTimes(1);
     });
 
@@ -386,8 +413,53 @@ describe('TransactionsList rows under a glass header', () => {
       expect(scrollTo).not.toHaveBeenCalled();
 
       layoutList();
-      expect(scrollTo).toHaveBeenLastCalledWith({ y: 466 - 166, animated: true });
+      expect(scrollTo).toHaveBeenLastCalledWith({ y: 466 - 166, animated: false });
       expect(onRestored).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps landing a row the list ends too soon for while rows load below, and says so once it is there', () => {
+      const onRestored = jest.fn();
+      const older = { hasMore: true, isLoading: true, hasError: false, onReached: jest.fn() };
+      const { rerender } = renderList({ contentTop: 166, older });
+      layoutList();
+      rerender({ contentTop: 166, older, groups: results });
+      rerender({ contentTop: 166, older, groups: plain, restoreId: 'e', onRestored });
+      act(() => list().props.onContentSizeChange(375, 900));
+
+      // e's top belongs 370 pt down, but the content so far ends 233 pt down.
+      layoutRow('e', 536);
+      expect(scrollTo).toHaveBeenLastCalledWith({ y: 900 - VIEWPORT, animated: false });
+      expect(onRestored).not.toHaveBeenCalled();
+
+      act(() => list().props.onContentSizeChange(375, 1500));
+      expect(scrollTo).toHaveBeenLastCalledWith({ y: 536 - 166, animated: false });
+      expect(onRestored).toHaveBeenCalledTimes(1);
+    });
+
+    it('says a row near the end of the whole history is in place where the list ends', () => {
+      const onRestored = jest.fn();
+      const older = { hasMore: false, isLoading: false, hasError: false, onReached: jest.fn() };
+      const { rerender } = renderList({ contentTop: 166, older });
+      layoutList();
+      rerender({ contentTop: 166, older, groups: results });
+      rerender({ contentTop: 166, older, groups: plain, restoreId: 'e', onRestored });
+      act(() => list().props.onContentSizeChange(375, 900));
+
+      layoutRow('e', 536);
+      expect(scrollTo).toHaveBeenLastCalledWith({ y: 900 - VIEWPORT, animated: false });
+      expect(onRestored).toHaveBeenCalledTimes(1);
+    });
+
+    it('lands a lit row measured above a page loaded since at once', () => {
+      const { rerender } = renderList({ contentTop: 166 });
+      measure({ a: 200, b: 270, c: 340, d: 466, e: 536 });
+      const older = { key: '2026-01-03', name: 'Sat', detail: 'Jan 3', total: '-1.00', items: [row('f')] };
+
+      rerender({ contentTop: 166, groups: [...plain, older] });
+      rerender({ contentTop: 166, groups: [...plain, older], highlightId: 'd' });
+
+      expect(scrollToIndex).not.toHaveBeenCalled();
+      expect(scrollTo).toHaveBeenCalledTimes(1);
     });
 
     it('drops a landing still due once the restore is dropped, and never moves the list later', () => {
@@ -448,7 +520,7 @@ describe('TransactionsList rows under a glass header', () => {
     expect(onVisibleRowsChange).toHaveBeenLastCalledWith(['a', 'b']);
 
     rerender({ restoreId: 'b', onVisibleRowsChange });
-    expect(scrollTo).toHaveBeenLastCalledWith({ y: 170, animated: true });
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 170, animated: false });
   });
 });
 
