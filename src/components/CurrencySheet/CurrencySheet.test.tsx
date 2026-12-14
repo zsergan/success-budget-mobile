@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { BackHandler, Text } from 'react-native';
+import { BackHandler, FlatList, StyleSheet, Text, View } from 'react-native';
 import { Provider } from 'react-redux';
+import type { ReactTestInstance } from 'react-test-renderer';
+import { BottomSheetModal, BottomSheetView } from '@gorhom/bottom-sheet';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import {
@@ -20,7 +22,11 @@ import CurrencySheet from './CurrencySheet';
 
 jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/src/mock'));
 jest.mock('react-native-reanimated', () => jest.requireActual('react-native-reanimated/mock'));
-jest.mock('@gorhom/bottom-sheet', () => jest.requireActual('@components/ConfirmationSheet/testing').bottomSheetMock);
+// Its own BottomSheetView, so a test can tell content the library lays out apart from the sheet's height.
+jest.mock('@gorhom/bottom-sheet', () => ({
+  ...jest.requireActual('@components/ConfirmationSheet/testing').bottomSheetMock,
+  BottomSheetView: jest.fn(({ children }) => children),
+}));
 jest.mock(
   '@components/Modals/BottomSheetModal/useReturnToRest',
   () => jest.requireActual('@components/ConfirmationSheet/testing').useReturnToRestMock,
@@ -144,6 +150,25 @@ it('opens again after Back, with the search cleared', () => {
   expect(onClose).toHaveBeenCalledTimes(2);
 });
 
+it('bounds the list by the sheet, so a long list scrolls inside it', () => {
+  renderSheet();
+  show();
+
+  const between: ReactTestInstance[] = [];
+  for (
+    let node = screen.UNSAFE_getByType(FlatList).parent;
+    node && node.type !== BottomSheetModal;
+    node = node.parent
+  ) {
+    between.push(node);
+  }
+
+  expect(between.some((node) => node.type === BottomSheetView)).toBe(false);
+  const views = between.filter((node) => node.type === View);
+  expect(views.length).toBeGreaterThan(0);
+  views.forEach((view) => expect(StyleSheet.flatten(view.props.style)).toMatchObject({ flex: 1 }));
+});
+
 it('reports a pick alone, with no close after it', () => {
   renderSheet();
   show();
@@ -196,7 +221,8 @@ describe('what it offers', () => {
     selectedId,
     mark,
     spaces = [],
-  }: { selectedId?: number; mark?: 'Current' | 'Selected'; spaces?: Space[] } = {}) => {
+    onRetry,
+  }: { selectedId?: number; mark?: 'Current' | 'Selected'; spaces?: Space[]; onRetry?: () => void } = {}) => {
     const store = createAppStore();
     if (spaces.length > 0) {
       store.dispatch(spaceApi.util.upsertQueryEntries([{ endpointName: 'getSpaces', arg: undefined, value: spaces }]));
@@ -207,10 +233,12 @@ describe('what it offers', () => {
           withToasts(
             <CurrencySheet
               isVisible
-              currencies={CATALOGUE}
+              currencies={onRetry ? [] : CATALOGUE}
               selectedId={selectedId}
               selectedMark={mark}
               title="Space currency"
+              hasError={onRetry !== undefined}
+              onRetry={onRetry ?? jest.fn()}
               onSelect={onSelect}
               onClose={onClose}
             />,
@@ -283,13 +311,34 @@ describe('what it offers', () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
-  it('says when nothing matches and clears back to the short list', () => {
+  it('says when nothing matches, with one tertiary Clear search back to the list it came from', () => {
     openWith();
 
     search('xyz');
     expect(screen.getByText('No currency matches “xyz”')).toBeTruthy();
+    expect(screen.getByText('Try a currency name, a code like EUR or a symbol like €.')).toBeTruthy();
+    const clearButtons = screen.getAllByRole('button', { name: 'Clear search' });
+    expect(clearButtons).toHaveLength(2);
 
-    fireEvent.press(screen.getAllByRole('button', { name: 'Clear search' }).at(-1)!);
+    fireEvent.press(clearButtons[1]);
     expect(screen.getByText('Suggested')).toBeTruthy();
+
+    fireEvent.press(screen.getByRole('button', { name: /Browse all currencies/ }));
+    search('xyz');
+    fireEvent.press(screen.getAllByRole('button', { name: 'Clear search' })[1]);
+    expect(screen.getByText('All currencies')).toBeTruthy();
+    expect(rowCodes()[0]).toBe('AUD');
+  });
+
+  it('says it couldn’t load, with its own Retry and no search, until the list loads', () => {
+    const onRetry = jest.fn();
+    openWith({ onRetry });
+
+    expect(screen.getByText('Couldn’t load currencies. Check your connection and try again.')).toBeTruthy();
+    expect(screen.queryByLabelText('Search all currencies')).toBeNull();
+    expect(screen.queryByText('Suggested')).toBeNull();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Retry loading currencies' }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 });

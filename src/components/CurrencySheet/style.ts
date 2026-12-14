@@ -10,10 +10,9 @@ const CARD_RADIUS = theme.radius.lg;
 
 const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
   StyleSheet.create({
-    // The sheet's container centres its content; the list takes the full width.
+    // Fills the sheet, so the list below the header takes the rest of its height and scrolls.
     root: {
       flex: 1,
-      alignSelf: 'stretch',
       rowGap: scaleSpace(theme.spacing.md, layout),
       paddingTop: scaleSpace(theme.spacing.sm, layout),
     },
@@ -174,16 +173,6 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       textAlign: 'center',
       fontFamily: theme.fonts.semiBold,
       color: colors.text,
-    },
-    messageText: {
-      ...textRole('bodySm', layout),
-      textAlign: 'center',
-      fontFamily: theme.fonts.medium,
-      color: colors.muted,
-    },
-    messageButton: {
-      marginTop: scaleSpace(theme.spacing.sm, layout),
-      alignSelf: 'stretch',
     },
   });
 
