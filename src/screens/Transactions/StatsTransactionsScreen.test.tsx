@@ -1,5 +1,5 @@
 import type { ReactNode, Ref } from 'react';
-import { SectionList } from 'react-native';
+import { SectionList, StyleSheet } from 'react-native';
 import { Provider } from 'react-redux';
 import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -431,20 +431,24 @@ describe('StatsTransactionsScreen', () => {
     expect(within(screen.UNSAFE_getByType(SectionList)).queryByText('Transactions')).toBeNull();
   });
 
-  it('starts the list and its refresh spinner below the header as last measured', async () => {
+  it('starts the list, its applied filter and its refresh spinner 4 pt past the header’s fade as last measured', async () => {
     renderScreen();
     await settle();
     const list = () => screen.UNSAFE_getByType(SectionList);
+    // The clearance is the list header's first child, above the applied filter.
+    const spacerHeight = () =>
+      StyleSheet.flatten(list().props.ListHeaderComponent.props.children[0].props.style).height;
 
-    // The status bar, 5 pt, the 44-pt row, 5 pt, then the glass headers' gap.
-    expect(list().props.scrollIndicatorInsets).toEqual({ top: 59 + 5 + 44 + 5 + 4 });
+    // The status bar, 5 pt, the 44-pt row, 5 pt, the 18-pt fade below the rows, then 4 pt clear.
+    expect(list().props.scrollIndicatorInsets).toEqual({ top: 59 + 5 + 44 + 5 + 18 + 4 });
+    expect(spacerHeight()).toBe(59 + 5 + 44 + 5 + 18 + 4);
 
     fireEvent(screen.getByTestId('pushed-header-rows'), 'layout', {
       nativeEvent: { layout: { x: 0, y: 0, width: 393, height: 59 + 2 + 3 + 84 + 5 } },
     });
 
-    expect(list().props.scrollIndicatorInsets).toEqual({ top: 59 + 2 + 3 + 84 + 5 + 4 });
-    expect(list().props.refreshControl.props.progressViewOffset).toBe(59 + 2 + 3 + 84 + 5 + 4);
+    expect(spacerHeight()).toBe(59 + 2 + 3 + 84 + 5 + 18 + 4);
+    expect(list().props.refreshControl.props.progressViewOffset).toBe(59 + 2 + 3 + 84 + 5 + 18 + 4);
   });
 
   it('goes back to Stats from a button that stays outside the scrolled list', async () => {

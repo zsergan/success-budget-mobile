@@ -66,8 +66,9 @@ lineHeight, border)` gives the same box at the default size and lets it grow
   root stack have no panel and get zero. The glass header of Home, History,
   Stats and Limits is measured the same way (`useGlassHeader`): the content
   starts 4 pt below its rows (`contentTop`), refresh spinner and scroll
-  indicators included, so wrapped filters, an open search or larger text move
-  it by exactly the header's growth. In a list that keeps its position, the
+  indicators included, so an open search or larger text move it by exactly
+  the header's growth. The Stats drill-down, whose first line is a context
+  rather than a card, starts 4 pt past the pinned header's 18-pt fade. In a list that keeps its position, the
   clearance is a spacer in the list header rather than the container's
   padding. Text in the pinned header stops at the headings' 1.6× cap so it
   never covers the content; tab labels at 1.5×.
