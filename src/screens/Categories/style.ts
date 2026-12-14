@@ -32,6 +32,8 @@ const createStyles = ({ colors, elevation }: ColorTheme, layout: Layout) =>
       flex: 1,
       fontFamily: theme.fonts.medium,
       fontSize: scaleFont(theme.fontSizes.bodySm, layout),
+      // Plus Jakarta Sans Medium collapses its spacing in a TextInput, as in Form/Input.
+      letterSpacing: 0.2,
       color: colors.text,
       padding: 0,
     },
