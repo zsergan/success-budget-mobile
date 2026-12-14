@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { CategoryModel } from '@api/models';
 import { toBackendIcon } from '@api/models';
 import Banner from '@components/Banner/Banner';
+import { Button } from '@components/Buttons';
 import CategoryIconBox from '@components/CategoryIconBox/CategoryIconBox';
 import ConfirmationSheet from '@components/ConfirmationSheet/ConfirmationSheet';
 import Icon from '@components/Icon/Icon';
@@ -203,17 +204,13 @@ const CategoryEditorForm = ({
     <View style={[styles.footer, { paddingBottom: isKeyboardUp ? FOOTER_TOP : Math.max(bottom, FOOTER_TOP) }]}>
       {submitError && <Banner tone="danger" text={submitError} />}
 
-      <TouchableOpacity
-        style={[styles.saveButton, isSubmitDisabled && styles.saveButtonDisabled]}
+      <Button
+        title={isNewCategory ? 'Create category' : 'Save changes'}
+        busyTitle="Saving…"
+        isLoading={isSubmitting}
+        disabled={isSubmitDisabled && !isSubmitting}
         onPress={onSubmit}
-        disabled={isSubmitDisabled}
-        activeOpacity={0.8}
-        accessibilityRole="button"
-      >
-        <Text style={[styles.saveButtonText, isSubmitDisabled && styles.saveButtonTextDisabled]}>
-          {isNewCategory ? 'Create category' : 'Save changes'}
-        </Text>
-      </TouchableOpacity>
+      />
     </View>
   );
 

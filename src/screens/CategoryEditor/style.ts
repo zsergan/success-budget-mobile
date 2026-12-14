@@ -69,6 +69,7 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       paddingHorizontal: scaleSpace(theme.spacing.lg, layout),
       flexDirection: 'row',
       alignItems: 'center',
+      columnGap: scaleSpace(theme.spacing.sm, layout),
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.hairline,
@@ -176,24 +177,6 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       backgroundColor: colors.bg,
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: colors.hairline,
-    },
-    saveButton: {
-      minHeight: 52,
-      borderRadius: theme.radius.md,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: colors.accent,
-    },
-    saveButtonDisabled: {
-      backgroundColor: colors.track,
-    },
-    saveButtonText: {
-      fontFamily: theme.fonts.semiBold,
-      fontSize: scaleFont(theme.fontSizes.bodyLg, layout),
-      color: colors.onAccent,
-    },
-    saveButtonTextDisabled: {
-      color: colors.muted,
     },
   });
 
