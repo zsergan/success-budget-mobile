@@ -1,4 +1,6 @@
-import { assigneeOptions } from './historyFilterOptions';
+import { TransactionType } from '@shared/enums';
+import { activeFilterCount, assigneeOptions } from './historyFilterOptions';
+import type { HistoryFilters } from './hooks/useTransactionsData';
 
 describe('assigneeOptions', () => {
   it('offers all, the user, members, the two special values, then former and deleted members', () => {
@@ -28,5 +30,16 @@ describe('assigneeOptions', () => {
 
   it('keeps the whole space and nobody on offer before the list loads', () => {
     expect(assigneeOptions(undefined, 7).map(({ key }) => key)).toEqual(['all', 'space', 'unassigned']);
+  });
+});
+
+describe('activeFilterCount', () => {
+  it.each<[string, HistoryFilters, number]>([
+    ['nothing set', {}, 0],
+    ['a type', { transactionType: TransactionType.EXPENSE }, 1],
+    ['an assignment', { assignment: 'space', assignmentName: 'Whole space' }, 1],
+    ['both', { transactionType: TransactionType.INCOME, assignment: 'member:31' }, 2],
+  ])('counts the Type and Assigned to filters only: %s', (_name, filters, count) => {
+    expect(activeFilterCount(filters)).toBe(count);
   });
 });

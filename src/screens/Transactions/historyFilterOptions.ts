@@ -1,6 +1,8 @@
 import type { AssignmentKey, TransactionAssigneesModel } from '@api/models';
 import type { AvatarSubject } from '@components/AssignmentAvatar/AssignmentAvatar';
+import type { SegmentOption } from '@components/SegmentedControl/SegmentedControl';
 import { TransactionType } from '@shared/enums';
+import type { HistoryFilters } from './hooks/useTransactionsData';
 import { DELETED_MEMBER_LABEL, FORMER_MEMBER_LABEL, UNASSIGNED_LABEL, WHOLE_SPACE_LABEL } from '@shared/utils';
 
 export interface FilterOption<Value> {
@@ -13,11 +15,17 @@ export interface FilterOption<Value> {
   subject?: AvatarSubject;
 }
 
-export const TYPE_OPTIONS: FilterOption<TransactionType>[] = [
-  { key: 'all', value: undefined, label: 'All types' },
-  { key: TransactionType.EXPENSE, value: TransactionType.EXPENSE, label: 'Expenses' },
-  { key: TransactionType.INCOME, value: TransactionType.INCOME, label: 'Income' },
+export type TypeChoice = TransactionType | 'all';
+
+export const TYPE_OPTIONS: SegmentOption<TypeChoice>[] = [
+  { value: 'all', label: 'All' },
+  { value: TransactionType.EXPENSE, label: 'Expenses' },
+  { value: TransactionType.INCOME, label: 'Income' },
 ];
+
+// What the Filters chip counts: Type other than All and Assigned to other than All transactions; the period is apart.
+export const activeFilterCount = ({ transactionType, assignment }: HistoryFilters) =>
+  Number(transactionType !== undefined) + Number(assignment !== undefined);
 
 // History's "Assigned to" choices: all, the user, the other members, the whole space and nobody (always valid), then
 // people who have left with records here, and deleted accounts when any record is theirs.
@@ -30,7 +38,7 @@ export const assigneeOptions = (
   );
 
   return [
-    { key: 'all', value: undefined, label: 'All transactions', sub: 'Everything in this period' },
+    { key: 'all', value: undefined, label: 'All transactions', sub: 'Everyone, shared and unassigned' },
     ...members.map(({ key, userId, name, status }) => ({
       key,
       value: key,

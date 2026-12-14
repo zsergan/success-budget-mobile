@@ -1,12 +1,18 @@
 import { StyleSheet } from 'react-native';
 
-// Header chips (Transactions.dc.html, tx-rules): filter chips on the glass that wrap to more rows instead of being cut.
+// Header chips (Transactions → History, tx-rules): one row that never wraps; the period label truncates first.
 const createStyles = () =>
   StyleSheet.create({
     row: {
       flexDirection: 'row',
-      flexWrap: 'wrap',
       columnGap: 6,
+    },
+    period: {
+      flexShrink: 1,
+      minWidth: 0,
+    },
+    filters: {
+      flexShrink: 0,
     },
   });
 
