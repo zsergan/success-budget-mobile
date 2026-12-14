@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { BackHandler, Text } from 'react-native';
+import { BackHandler, FlatList, StyleSheet, Text, View } from 'react-native';
 import { Provider } from 'react-redux';
+import type { ReactTestInstance } from 'react-test-renderer';
+import { BottomSheetModal, BottomSheetView } from '@gorhom/bottom-sheet';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import {
@@ -20,7 +22,11 @@ import CurrencySheet from './CurrencySheet';
 
 jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/src/mock'));
 jest.mock('react-native-reanimated', () => jest.requireActual('react-native-reanimated/mock'));
-jest.mock('@gorhom/bottom-sheet', () => jest.requireActual('@components/ConfirmationSheet/testing').bottomSheetMock);
+// Its own BottomSheetView, so a test can tell content the library lays out apart from the sheet's height.
+jest.mock('@gorhom/bottom-sheet', () => ({
+  ...jest.requireActual('@components/ConfirmationSheet/testing').bottomSheetMock,
+  BottomSheetView: jest.fn(({ children }) => children),
+}));
 jest.mock(
   '@components/Modals/BottomSheetModal/useReturnToRest',
   () => jest.requireActual('@components/ConfirmationSheet/testing').useReturnToRestMock,
@@ -142,6 +148,25 @@ it('opens again after Back, with the search cleared', () => {
 
   expect(pressBack()).toBe(true);
   expect(onClose).toHaveBeenCalledTimes(2);
+});
+
+it('bounds the list by the sheet, so a long list scrolls inside it', () => {
+  renderSheet();
+  show();
+
+  const between: ReactTestInstance[] = [];
+  for (
+    let node = screen.UNSAFE_getByType(FlatList).parent;
+    node && node.type !== BottomSheetModal;
+    node = node.parent
+  ) {
+    between.push(node);
+  }
+
+  expect(between.some((node) => node.type === BottomSheetView)).toBe(false);
+  const views = between.filter((node) => node.type === View);
+  expect(views.length).toBeGreaterThan(0);
+  views.forEach((view) => expect(StyleSheet.flatten(view.props.style)).toMatchObject({ flex: 1 }));
 });
 
 it('reports a pick alone, with no close after it', () => {

@@ -38,7 +38,8 @@ Pick the sizing by the shape of the content:
   grew about 20 pt a frame before it settled.
 - Neither: a fixed `snapPoint`. The library lays its content out apart from
   the sheet's height, so it can run past the screen; `fillContent` bounds it
-  to what is visible, above the keyboard too (the limit editor).
+  to what is visible, above the keyboard too (the limit editor, the
+  currency sheet, whose list scrolls inside it).
 
 Every sheet opens and closes with `SHEET_ANIMATION`: 250 ms, cubic
 ease-out, no bounce. Don't pass other timings from a screen. With Reduce
