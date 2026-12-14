@@ -174,16 +174,6 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       fontFamily: theme.fonts.semiBold,
       color: colors.text,
     },
-    messageText: {
-      ...textRole('bodySm', layout),
-      textAlign: 'center',
-      fontFamily: theme.fonts.medium,
-      color: colors.muted,
-    },
-    messageButton: {
-      marginTop: scaleSpace(theme.spacing.sm, layout),
-      alignSelf: 'stretch',
-    },
   });
 
 export default createStyles;

@@ -4,9 +4,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomSheetFlatList, BottomSheetTextInput } from '@gorhom/bottom-sheet';
 
 import type { Currency } from '@api/dto';
-import Button from '@components/Buttons/Button/Button';
+import EmptyState from '@components/EmptyState/EmptyState';
 import Icon from '@components/Icon/Icon';
 import BottomModal from '@components/Modals/BottomSheetModal/BottomSheetModal';
+import SectionError from '@components/SectionError/SectionError';
 import useBackPress from '@hooks/useBackPress';
 import useSheetPresence from '@hooks/useSheetPresence';
 import useTheme from '@hooks/useTheme';
@@ -30,7 +31,10 @@ type Entry =
   | { kind: 'currency'; key: string; currency: Currency; position: Position }
   | { kind: 'browse'; key: string };
 
-interface Props {
+// A sheet that can fail to load its list says so with its own Retry.
+type LoadFailure = { hasError?: false; onRetry?: undefined } | { hasError: boolean; onRetry: () => void };
+
+type Props = LoadFailure & {
   isVisible: boolean;
   currencies: Currency[];
   selectedId?: number;
@@ -40,12 +44,10 @@ interface Props {
   description?: string;
   // The first load of the list, or its failure; a list already loaded stays through a refetch.
   isLoading?: boolean;
-  hasError?: boolean;
-  onRetry?: () => void;
   onSelect: (currency: Currency) => void;
   // A swipe, the backdrop or Android Back; not called after a pick.
   onClose: () => void;
-}
+};
 
 const positionOf = (index: number, count: number): Position =>
   count === 1 ? 'only' : index === 0 ? 'first' : index === count - 1 ? 'last' : 'middle';
@@ -128,25 +130,27 @@ const CurrencySheet = ({
       );
     }
 
-    if (hasError) {
+    if (hasError && onRetry) {
       return (
-        <View style={styles.message} accessibilityRole="alert">
-          <Icon name="offline" size={22} color={colors.muted} strokeWidth={2} />
-          <Text style={styles.messageTitle}>Couldn’t load currencies</Text>
-          <Text style={styles.messageText}>Check your connection and try again.</Text>
-          {onRetry && <Button title="Retry" variant="outline" onPress={onRetry} style={styles.messageButton} />}
-        </View>
+        <SectionError
+          text="Couldn’t load currencies. Check your connection and try again."
+          onRetry={onRetry}
+          retryAccessibilityLabel="Retry loading currencies"
+        />
       );
     }
 
     if (isSearching) {
       return (
-        <View style={styles.message}>
-          <Icon name="alert" size={22} color={colors.muted} strokeWidth={2} />
-          <Text style={styles.messageTitle}>No currency matches “{query.trim()}”</Text>
-          <Text style={styles.messageText}>Try a currency name, a code like EUR or a symbol like €.</Text>
-          <Button title="Clear search" variant="outline" onPress={() => setQuery('')} style={styles.messageButton} />
-        </View>
+        <EmptyState
+          variant="solid"
+          icon="search"
+          title={`No currency matches “${query.trim()}”`}
+          description="Try a currency name, a code like EUR or a symbol like €."
+          actionLabel="Clear search"
+          actionVariant="tertiary"
+          onActionPress={() => setQuery('')}
+        />
       );
     }
 

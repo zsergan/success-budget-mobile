@@ -155,7 +155,6 @@ export type IconType =
   | 'archive'
   | 'users'
   | 'logout'
-  | 'transfer'
   | 'home'
   | 'list'
   | 'limit'

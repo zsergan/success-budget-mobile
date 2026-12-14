@@ -87,7 +87,7 @@ const renderRow = async (role: Space['role']) => {
 // RTK Query tells its subscribers on timers.
 const settle = () => act(() => jest.advanceTimersByTimeAsync(50));
 const openPicker = () => act(async () => void fireEvent.press(screen.getByText('Space currency')));
-const retryButton = () => screen.queryByRole('button', { name: 'Retry' });
+const retryButton = () => screen.queryByRole('button', { name: 'Retry loading currencies' });
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -245,13 +245,13 @@ describe('the list of currencies', () => {
     expect(screen.getByRole('button', { name: 'Euro (EUR)' })).toBeTruthy();
   });
 
-  it('recovers from a failed load inside the open picker, asking once however often Try again is pressed', async () => {
+  it('recovers from a failed load inside the open picker, asking once however often Retry is pressed', async () => {
     answerCurrencies = failure;
     await renderRow('owner');
     await settle();
     await openPicker();
 
-    expect(screen.getByText('Couldn’t load currencies')).toBeTruthy();
+    expect(screen.getByText(/^Couldn’t load currencies/)).toBeTruthy();
     expect(screen.queryByText(/No currency matches/)).toBeNull();
 
     let release: () => void = () => {};
@@ -287,7 +287,7 @@ describe('the list of currencies', () => {
     await settle();
 
     expect(currencyRequests()).toBe(2);
-    expect(screen.getByText('Couldn’t load currencies')).toBeTruthy();
+    expect(screen.getByText(/^Couldn’t load currencies/)).toBeTruthy();
     expect(retryButton()).toBeTruthy();
     expect(patches()).toEqual([]);
   });
@@ -304,7 +304,7 @@ describe('the list of currencies', () => {
 
     expect(currencyRequests()).toBe(2);
     expect(screen.getByRole('button', { name: 'Euro (EUR)' })).toBeTruthy();
-    expect(screen.queryByText('Couldn’t load currencies')).toBeNull();
+    expect(screen.queryByText(/^Couldn’t load currencies/)).toBeNull();
   });
 
   it('keeps the search-empty text for a loaded list nothing in matches', async () => {
