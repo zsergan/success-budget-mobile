@@ -94,6 +94,32 @@ describe('FilterChip', () => {
     expect(fillOf('Most used')).toMatchObject({ borderWidth: 1.5, borderColor: colors.text });
   });
 
+  it('shows how many filters it holds in a badge of the opposite colours, from one', () => {
+    const { colors } = colorThemes.light;
+    const chip = (count: number) => (
+      <FilterChip
+        label="Filters"
+        icon="filter"
+        count={count}
+        isActive={count > 0}
+        onPress={jest.fn()}
+        accessibilityLabel="Filters. Change filter"
+      />
+    );
+    const { rerender } = render(chip(0));
+
+    expect(screen.queryByTestId('filter-chip-count')).toBeNull();
+
+    rerender(chip(2));
+
+    const badge = screen.getByTestId('filter-chip-count');
+    expect(within(badge).getByText('2')).toBeTruthy();
+    expect(StyleSheet.flatten(badge.props.style).backgroundColor).toBe(colors.bg);
+    expect(labelColor('2')).toBe(colors.text);
+    expect(fillOf('Filters').backgroundColor).toBe(colors.text);
+    expect(screen.queryByRole('button', { name: /Remove/ })).toBeNull();
+  });
+
   it('keeps the chevron on an active filter that cannot be cleared here', () => {
     render(
       <FilterChip label="March 2026" isActive onPress={jest.fn()} accessibilityLabel="March 2026. Change filter" />,
