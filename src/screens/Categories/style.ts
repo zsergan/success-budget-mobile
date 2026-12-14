@@ -5,6 +5,9 @@ import type { ColorTheme } from '@shared/theme';
 import { scaleFont, scaleSpace, screenPadding } from '@shared/layout';
 import theme from '@shared/theme';
 
+// Clears the add button; the screen adds the bottom inset, as the list runs under the bottom edge.
+export const listBottomGap = (layout: Pick<Layout, 'width'>) => scaleSpace(120, layout);
+
 const createStyles = ({ colors, elevation }: ColorTheme, layout: Layout) =>
   StyleSheet.create({
     root: {
@@ -53,12 +56,10 @@ const createStyles = ({ colors, elevation }: ColorTheme, layout: Layout) =>
     },
     listContent: {
       paddingHorizontal: screenPadding(layout),
-      paddingBottom: scaleSpace(120, layout),
       rowGap: scaleSpace(theme.spacing.sm, layout) + 2,
     },
     emptyContent: {
       flexGrow: 1,
-      paddingBottom: scaleSpace(120, layout),
     },
     archiveFootnoteRow: {
       marginTop: scaleSpace(theme.spacing.sm, layout),

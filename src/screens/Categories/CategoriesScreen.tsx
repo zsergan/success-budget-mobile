@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { ActivityIndicator, FlatList, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import DraggableFlatList from 'react-native-draggable-flatlist';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   BottomSheetModal as BottomModal,
@@ -12,7 +13,7 @@ import {
   SegmentedControl,
   useScreenTopInset,
 } from '@components';
-import { useConfirmAction, useScreenRefresh, useSpaceRefresh, useTheme, useThemedStyles } from '@hooks';
+import { useConfirmAction, useLayout, useScreenRefresh, useSpaceRefresh, useTheme, useThemedStyles } from '@hooks';
 import type { CategoryModel } from '@api/models';
 import type { RootStackScreenProps } from '@shared/types';
 import type { ScreenNames } from '@shared/enums';
@@ -23,7 +24,7 @@ import useCategoryEditor from './hooks/useCategoryEditor';
 import type { CategorySegment } from './hooks/useCategoryList';
 import useCategoryList from './hooks/useCategoryList';
 
-import createStyles from './style';
+import createStyles, { listBottomGap } from './style';
 
 interface Props extends RootStackScreenProps<ScreenNames.CATEGORIES_SCREEN> {}
 
@@ -37,6 +38,8 @@ const CategoriesScreen = ({ navigation }: Props) => {
   const { scheme, colorTheme } = useTheme();
   const { colors } = colorTheme;
   const styles = useThemedStyles(createStyles);
+  const layout = useLayout();
+  const { bottom } = useSafeAreaInsets();
   useSpaceRefresh();
   const categoryDeletion = useConfirmAction<CategoryModel>();
 
@@ -68,7 +71,10 @@ const CategoriesScreen = ({ navigation }: Props) => {
 
   // Inside the list, so an empty result can be pulled to refresh too.
   const isEmpty = list.length === 0;
-  const contentStyle = isEmpty ? styles.emptyContent : styles.listContent;
+  const contentStyle = [
+    isEmpty ? styles.emptyContent : styles.listContent,
+    { paddingBottom: bottom + listBottomGap(layout) },
+  ];
   const emptyState = <CategoriesEmptyState segment={segment} isSearching={isSearching} />;
 
   const handleRequestDelete = (category: CategoryModel) => {
@@ -112,6 +118,7 @@ const CategoriesScreen = ({ navigation }: Props) => {
 
       <ScreenFrame
         style={styles.root}
+        edges={['top', 'left', 'right']}
         header={{ title: 'Categories', onBack: () => navigation.goBack(), trailing: sortChip }}
       >
         <HeaderClearance />

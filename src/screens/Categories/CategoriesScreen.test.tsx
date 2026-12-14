@@ -2,10 +2,11 @@ import { Provider } from 'react-redux';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { FlatList, RefreshControl, StyleSheet } from 'react-native';
+import { Dimensions, FlatList, RefreshControl, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import type { Category, GetCategoriesResponse } from '@api/dto';
+import ScreenFrame from '@components/ScreenFrame/ScreenFrame';
 import { REFRESH_COOLDOWN_MS } from '@hooks/useScreenRefresh';
 import { createAppStore } from '@redux/Store';
 import { activateSpace } from '@redux/state/space/thunks';
@@ -13,6 +14,7 @@ import { AppColor, ScreenNames, TransactionType } from '@shared/enums';
 import { colorThemes } from '@shared/theme';
 import type { RootStackParamList } from '@shared/types';
 import CategoriesScreen from './CategoriesScreen';
+import { listBottomGap } from './style';
 
 jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/src/mock'));
 jest.mock('react-native-reanimated', () => jest.requireActual('react-native-reanimated/mock'));
@@ -89,7 +91,7 @@ const wait = (ms: number) => act(async () => jest.advanceTimersByTimeAsync(ms));
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
-const renderScreen = async (data: GetCategoriesResponse) => {
+const renderScreen = async (data: GetCategoriesResponse, bottomInset = 0) => {
   answerWith(data);
   const store = createAppStore();
   store.dispatch(activateSpace(1));
@@ -99,7 +101,7 @@ const renderScreen = async (data: GetCategoriesResponse) => {
       <SafeAreaProvider
         initialMetrics={{
           frame: { x: 0, y: 0, width: 400, height: 800 },
-          insets: { top: 0, right: 0, bottom: 0, left: 0 },
+          insets: { top: 0, right: 0, bottom: bottomInset, left: 0 },
         }}
       >
         <NavigationContainer>
@@ -268,4 +270,17 @@ it('lets the manual list fill the screen below its controls', async () => {
 
   expect(mockDraggable.props?.data.map(({ id }) => id)).toEqual([1, 2]);
   expect(StyleSheet.flatten(mockDraggable.props?.containerStyle)).toMatchObject({ flex: 1 });
+});
+
+it.each([
+  ['Most used', null],
+  ['Manual order', 'Most used'],
+  ['Archived', 'Archived'],
+])('runs the %s list under the bottom edge, its end clear of the inset', async (_, tap) => {
+  await renderScreen(all({ expenses: [food], archived: [gym] }), 34);
+  if (tap) fireEvent.press(screen.getByText(tap));
+
+  expect(screen.UNSAFE_getByType(ScreenFrame).props.edges).not.toContain('bottom');
+  const content = StyleSheet.flatten(screen.UNSAFE_getByType(FlatList).props.contentContainerStyle);
+  expect(content.paddingBottom).toBe(34 + listBottomGap(Dimensions.get('window')));
 });
