@@ -2,41 +2,14 @@ import { StyleSheet } from 'react-native';
 
 import type { Layout } from '@shared/layout';
 import type { ColorTheme } from '@shared/theme';
-import { scaleFont, scaleSpace, screenPadding, textRole } from '@shared/layout';
+import { scaleFont, scaleSpace, screenPadding } from '@shared/layout';
 import theme from '@shared/theme';
+
+export const FOOTER_TOP = 14;
 
 const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
   StyleSheet.create({
-    root: {
-      width: '100%',
-    },
-    topBlock: {
-      paddingTop: scaleSpace(theme.spacing.sm, layout),
-      rowGap: scaleSpace(theme.spacing.md, layout) + 2,
-    },
-    header: {
-      paddingHorizontal: screenPadding(layout),
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-    },
-    headerTitle: {
-      flex: 1,
-      fontFamily: theme.fonts.semiBold,
-      ...textRole('titleSm', layout),
-      letterSpacing: theme.letterSpacing.titleSm,
-      color: colors.text,
-    },
-    closeButton: {
-      width: 32,
-      height: 32,
-      borderRadius: 11,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: colors.track,
-    },
     preview: {
-      marginHorizontal: scaleSpace(theme.spacing.xl, layout),
       borderRadius: theme.radius.lg - 2,
       padding: scaleSpace(theme.spacing.md, layout) + 2,
       flexDirection: 'row',
@@ -62,14 +35,11 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       fontSize: scaleFont(theme.fontSizes.caption, layout),
       color: colors.muted,
     },
-    body: {
-      flex: 1,
-      marginTop: scaleSpace(theme.spacing.lg, layout),
-    },
     container: {
-      marginHorizontal: scaleSpace(theme.spacing.xl, layout),
-      rowGap: scaleSpace(theme.spacing.xl, layout),
+      paddingHorizontal: screenPadding(layout),
+      paddingTop: scaleSpace(theme.spacing.sm, layout),
       paddingBottom: scaleSpace(theme.spacing.xl, layout),
+      rowGap: scaleSpace(18, layout),
     },
     section: {
       rowGap: scaleSpace(theme.spacing.sm, layout) - 1,
@@ -198,11 +168,14 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       fontSize: scaleFont(theme.fontSizes.bodyLg, layout) - 1,
       color: colors.danger,
     },
+    // Categories.dc.html → 2: the primary action stays pinned at the bottom, 14 pt below the fields' edge.
     footer: {
-      marginTop: scaleSpace(theme.spacing.md, layout),
-      marginHorizontal: scaleSpace(theme.spacing.xl, layout),
-      marginBottom: scaleSpace(theme.spacing.xl, layout),
+      paddingTop: FOOTER_TOP,
+      paddingHorizontal: screenPadding(layout),
       rowGap: scaleSpace(theme.spacing.sm, layout),
+      backgroundColor: colors.bg,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.hairline,
     },
     saveButton: {
       minHeight: 52,

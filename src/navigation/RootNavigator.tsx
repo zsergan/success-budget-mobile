@@ -11,6 +11,7 @@ import {
   AccountDeletedScreen,
   AccountSettingsScreen,
   CategoriesScreen,
+  CategoryEditorScreen,
   ChangePasswordScreen,
   CreateSpaceScreen,
   DeleteAccountScreen,
@@ -155,6 +156,11 @@ const RootNavigator = () => {
                 <Stack.Screen
                   name={ScreenNames.CATEGORIES_SCREEN}
                   component={CategoriesScreen}
+                  options={{ headerShown: false }}
+                />
+                <Stack.Screen
+                  name={ScreenNames.CATEGORY_EDITOR_SCREEN}
+                  component={CategoryEditorScreen}
                   options={{ headerShown: false }}
                 />
                 <Stack.Screen

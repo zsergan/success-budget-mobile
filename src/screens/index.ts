@@ -4,6 +4,7 @@ export * from './Auth';
 export { default as AcceptInviteScreen } from './AcceptInvite/AcceptInviteScreen';
 export { default as ChangePasswordScreen } from './ChangePassword/ChangePasswordScreen';
 export { default as CategoriesScreen } from './Categories/CategoriesScreen';
+export { default as CategoryEditorScreen } from './CategoryEditor/CategoryEditorScreen';
 export { default as CreateSpaceScreen } from './CreateSpace/CreateSpaceScreen';
 export { default as HomeScreen } from './Home/HomeScreen';
 export { default as LaunchScreen } from './Launch/LaunchScreen';

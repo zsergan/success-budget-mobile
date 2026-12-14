@@ -34,6 +34,7 @@ import { deviceToday, shiftDays } from '@shared/utils';
 import BottomModal from '@components/Modals/BottomSheetModal/BottomSheetModal';
 import { useBackPress, useSheetPresence } from '@hooks';
 import { TransactionCategoriesScreen, TransactionEditorScreen } from '@screens/TransactionEditor';
+import CategoryEditorScreen from '@screens/CategoryEditor/CategoryEditorScreen';
 import type { RootStackParamList } from '@shared/types';
 import { useFieldRevealScroll } from '@components/RootLayout/FieldReveal';
 import TransactionFlowSheet from './TransactionFlowSheet';
@@ -303,6 +304,7 @@ const flowTree = (store: ReturnType<typeof createAppStore>) => (
           <Stack.Screen name={ScreenNames.HOME_SCREEN}>{renderHome}</Stack.Screen>
           <Stack.Screen name={ScreenNames.TRANSACTION_EDITOR_SCREEN} component={TransactionEditorScreen} />
           <Stack.Screen name={ScreenNames.TRANSACTION_CATEGORIES_SCREEN} component={TransactionCategoriesScreen} />
+          <Stack.Screen name={ScreenNames.CATEGORY_EDITOR_SCREEN} component={CategoryEditorScreen} />
           <Stack.Screen name={ScreenNames.ACCEPT_INVITE_SCREEN}>{renderInvite}</Stack.Screen>
         </Stack.Navigator>
       </NavigationContainer>
@@ -677,11 +679,19 @@ describe('TransactionFlowSheet', () => {
 
     fireEvent.press(screen.getByText('More'));
     fireEvent.press(screen.getByText('New'));
+    expect(routeNames()).toEqual([
+      ...WITH_EDITOR,
+      ScreenNames.TRANSACTION_CATEGORIES_SCREEN,
+      ScreenNames.CATEGORY_EDITOR_SCREEN,
+    ]);
     fireEvent.changeText(screen.getByPlaceholderText('My category'), 'Bonus');
-    fireEvent.press(screen.getByText('Create category'));
+    // The editor's type, after the form's own.
+    fireEvent.press(screen.getAllByRole('tab', { name: 'Income' }).at(-1)!);
+    fireEvent.press(screen.getAllByText('Create category').at(-1)!);
     await settle();
 
-    // The new category is an income one, so the expense draft keeps its pick; the form is back either way.
+    // The new category is an income one, so the expense draft keeps its pick; the form is back either way, the list
+    // leaving with the editor.
     expect(routeNames()).toEqual(WITH_EDITOR);
     expect(screen.queryByPlaceholderText('My category', { includeHiddenElements: true })).toBeNull();
     expect(flow()?.draft).toMatchObject({ amount: '12', categoryId: 9 });
@@ -2212,7 +2222,13 @@ describe('TransactionFlowSheet', () => {
     expect(screen.queryByText('Delete transaction')).toBeNull();
   });
 
-  it('creates a category from an empty grid and comes back with it picked', async () => {
+  const WITH_CATEGORY_EDITOR = [...WITH_EDITOR, ScreenNames.CATEGORY_EDITOR_SCREEN];
+  const WITH_LIST = [...WITH_EDITOR, ScreenNames.TRANSACTION_CATEGORIES_SCREEN];
+  const WITH_LIST_EDITOR = [...WITH_LIST, ScreenNames.CATEGORY_EDITOR_SCREEN];
+  const nameField = () => screen.getByPlaceholderText('My category');
+  const createCategory = () => fireEvent.press(screen.getAllByText('Create category').at(-1)!);
+
+  it('creates a category on its own screen from an empty grid, the type preselected, and comes back with it picked', async () => {
     const { open, flow } = renderFlow();
 
     open(TransactionType.INCOME);
@@ -2225,26 +2241,31 @@ describe('TransactionFlowSheet', () => {
       backgroundColor: 'transparent',
     });
     fireEvent.press(screen.getByText('Create category'));
-    expect(screen.getByPlaceholderText('My category')).toBeTruthy();
 
-    fireEvent.changeText(screen.getByPlaceholderText('My category'), 'Bonus');
-    // The sheet's own button, over the form's.
-    fireEvent.press(screen.getAllByText('Create category').at(-1)!);
+    expect(routeNames()).toEqual(WITH_CATEGORY_EDITOR);
+    expect(screen.getByRole('header', { name: 'New category' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Back to the transaction' })).toBeTruthy();
+    expect(screen.getAllByRole('tab', { name: 'Income' }).at(-1)!.props.accessibilityState).toMatchObject({
+      selected: true,
+    });
+
+    fireEvent.changeText(nameField(), 'Bonus');
+    createCategory();
     await settle();
 
+    expect(routeNames()).toEqual(WITH_EDITOR);
     expect(flow()?.draft).toMatchObject({ amount: '500', categoryId: 30 });
-    expect(screen.queryByPlaceholderText('My category')).toBeNull();
     expect(screen.getByText('Save income')).toBeTruthy();
   });
 
   describe.each([
     ['Android Back', pressBack],
     ['the back swipe', swipeBack],
-  ])('with the category sheet open, %s', (_name, leave) => {
+  ])('with the category editor open, %s', (_name, leave) => {
     it.each([
       ['an empty', ''],
       ['a changed', '500'],
-    ])('closes only the sheet over the form with %s draft', async (_draft, amount) => {
+    ])('closes only the editor over the form with %s draft', async (_draft, amount) => {
       const { open, flow } = renderFlow();
       open(TransactionType.INCOME);
       await settle();
@@ -2252,7 +2273,7 @@ describe('TransactionFlowSheet', () => {
       const before = flow()!.draft;
 
       fireEvent.press(screen.getByText('Create category'));
-      expect(screen.getByPlaceholderText('My category')).toBeTruthy();
+      expect(nameField()).toBeTruthy();
       leave();
       await settle();
 
@@ -2268,22 +2289,52 @@ describe('TransactionFlowSheet', () => {
       expect(routeNames()).toEqual(amount ? WITH_EDITOR : HOME_ONLY);
     });
 
-    it('closes only the sheet over the full list, then the list', async () => {
+    it('asks before it drops a typed category, and keeps it on Keep editing', async () => {
+      const { open, flow } = renderFlow();
+      open(TransactionType.INCOME);
+      await settle();
+      const before = flow()!.draft;
+
+      fireEvent.press(screen.getByText('Create category'));
+      fireEvent.changeText(nameField(), 'Bonus');
+      leave();
+      await settle();
+
+      expect(asked()).toEqual(['Discard changes?']);
+      expect(routeNames()).toEqual(WITH_CATEGORY_EDITOR);
+      answer('Keep editing');
+      await settle();
+      expect(nameField().props.value).toBe('Bonus');
+
+      leave();
+      await settle();
+      answer('Discard changes');
+      await settle();
+
+      expect(routeNames()).toEqual(WITH_EDITOR);
+      expect(
+        mockedRequest.mock.calls.some(
+          ([{ url, method }]) => method?.toUpperCase() === 'POST' && url.endsWith('/categories'),
+        ),
+      ).toBe(false);
+      expect(flow()?.draft).toEqual(before);
+    });
+
+    it('closes only the editor over the full list, then the list', async () => {
       const { open, flow } = renderFlow();
       open();
       await settle();
       fillExpense();
       const before = flow()!.draft;
-      const withList = [...WITH_EDITOR, ScreenNames.TRANSACTION_CATEGORIES_SCREEN];
 
       fireEvent.press(screen.getByText('More'));
       fireEvent.press(screen.getByText('New'));
-      expect(screen.getByPlaceholderText('My category')).toBeTruthy();
+      expect(routeNames()).toEqual(WITH_LIST_EDITOR);
       leave();
       await settle();
 
       expect(screen.queryByPlaceholderText('My category')).toBeNull();
-      expect(routeNames()).toEqual(withList);
+      expect(routeNames()).toEqual(WITH_LIST);
       expect(asked()).toEqual([]);
       expect(flow()?.draft).toEqual(before);
 
@@ -2295,13 +2346,13 @@ describe('TransactionFlowSheet', () => {
     });
   });
 
-  it('takes the full list and its category sheet off the stack when the space changes', async () => {
+  it('takes the full list and the category editor off the stack when the space changes', async () => {
     const { store, open, flow } = renderFlow();
     open();
     await settle();
     fireEvent.press(screen.getByText('More'));
     fireEvent.press(screen.getByText('New'));
-    expect(screen.getByPlaceholderText('My category')).toBeTruthy();
+    fireEvent.changeText(nameField(), 'Pets');
 
     act(() => {
       store.dispatch(activateSpace(2));
@@ -2311,119 +2362,96 @@ describe('TransactionFlowSheet', () => {
     expect(flow()).toBeNull();
     expect(routeNames()).toEqual(HOME_ONLY);
     expect(screen.queryByPlaceholderText('My category')).toBeNull();
+    expect(asked()).toEqual([]);
   });
 
-  it('leaves a newer category sheet and the draft alone when an earlier sheet’s request is answered late', async () => {
-    let answer: (value: unknown) => void = () => {};
-    answerCategory = () => new Promise((resolve) => (answer = resolve));
+  it('holds Back while a save runs, then returns to the form with the new category', async () => {
+    let answerNow: (value: unknown) => void = () => {};
+    answerCategory = () => new Promise((resolve) => (answerNow = resolve));
     const { open, flow } = renderFlow();
     open(TransactionType.INCOME);
     await settle();
 
     fireEvent.press(screen.getByText('Create category'));
-    fireEvent.changeText(screen.getByPlaceholderText('My category'), 'Bonus');
-    fireEvent.press(screen.getAllByText('Create category').at(-1)!);
+    fireEvent.changeText(nameField(), 'Bonus');
+    createCategory();
     await settle();
+    expect(screen.getByRole('button', { name: 'Back to the transaction' })).toBeDisabled();
+
     pressBack();
+    swipeBack();
     await settle();
-    expect(screen.queryByPlaceholderText('My category')).toBeNull();
+    expect(routeNames()).toEqual(WITH_CATEGORY_EDITOR);
+    expect(asked()).toEqual([]);
 
-    fireEvent.press(screen.getByText('Create category'));
-    fireEvent.changeText(screen.getByPlaceholderText('My category'), 'Gifts');
-    await act(async () => answer({ data: category(30, 'Bonus', TransactionType.INCOME) }));
-    await settle();
-
-    expect(screen.getByPlaceholderText('My category').props.value).toBe('Gifts');
-    expect(flow()?.draft?.categoryId).toBeNull();
-    expect(routeNames()).toEqual(WITH_EDITOR);
-  });
-
-  it('stays on the full list with the draft as it was when a dismissed sheet’s request is answered late', async () => {
-    let answer: (value: unknown) => void = () => {};
-    answerCategory = () => new Promise((resolve) => (answer = resolve));
-    const { open, flow } = renderFlow();
-    open();
-    await settle();
-    fillExpense();
-    const withList = [...WITH_EDITOR, ScreenNames.TRANSACTION_CATEGORIES_SCREEN];
-
-    fireEvent.press(screen.getByText('More'));
-    fireEvent.press(screen.getByText('New'));
-    fireEvent.changeText(screen.getByPlaceholderText('My category'), 'Pets');
-    fireEvent.press(screen.getByText('Create category'));
-    await settle();
-    pressBack();
-    await settle();
-    await act(async () => answer({ data: category(31, 'Pets') }));
-    await settle();
-
-    expect(routeNames()).toEqual(withList);
-    expect(flow()?.draft).toMatchObject({ amount: '12', categoryId: 1 });
-
-    // A category made while its sheet is still open goes to the draft and returns to the form.
-    fireEvent.press(screen.getByText('New'));
-    fireEvent.changeText(screen.getByPlaceholderText('My category'), 'Vet');
-    fireEvent.press(screen.getByText('Create category'));
-    await settle();
-    await act(async () => answer({ data: category(32, 'Vet') }));
+    await act(async () => answerNow({ data: category(30, 'Bonus', TransactionType.INCOME) }));
     await settle();
 
     expect(routeNames()).toEqual(WITH_EDITOR);
-    expect(flow()).toMatchObject({ promotedCategoryId: 32, draft: { amount: '12', categoryId: 32 } });
+    expect(flow()).toMatchObject({ promotedCategoryId: 30, draft: { categoryId: 30 } });
   });
 
-  it('leaves the full list and the draft alone when the answer comes while a swipe closes the category sheet', async () => {
-    let answer: (value: unknown) => void = () => {};
-    answerCategory = () => new Promise((resolve) => (answer = resolve));
-    const { open, flow } = renderFlow();
+  it('changes neither the draft nor the stack when the answer comes after the editor has gone', async () => {
+    let answerNow: (value: unknown) => void = () => {};
+    answerCategory = () => new Promise((resolve) => (answerNow = resolve));
+    const { store, open, flow } = renderFlow();
     open();
     await settle();
     fillExpense();
-    const withList = [...WITH_EDITOR, ScreenNames.TRANSACTION_CATEGORIES_SCREEN];
 
     fireEvent.press(screen.getByText('More'));
     fireEvent.press(screen.getByText('New'));
-    fireEvent.changeText(screen.getByPlaceholderText('My category'), 'Pets');
-    fireEvent.press(screen.getByText('Create category'));
+    fireEvent.changeText(nameField(), 'Pets');
+    createCategory();
     await settle();
 
-    // The swipe has started and its animation has not ended.
-    act(() => mockCategorySheet.startSwipe?.());
-    expect(screen.getByPlaceholderText('My category')).toBeTruthy();
-    await act(async () => answer({ data: category(31, 'Pets') }));
+    act(() => {
+      store.dispatch(activateSpace(2));
+    });
+    await settle();
+    expect(routeNames()).toEqual(HOME_ONLY);
+
+    // A new flow in the space switched to, open when the earlier editor's answer comes.
+    open();
+    await settle();
+    const before = flow()!.draft;
+    await act(async () => answerNow({ data: category(31, 'Pets') }));
     await settle();
 
-    expect(routeNames()).toEqual(withList);
-    expect(flow()?.draft).toMatchObject({ amount: '12', categoryId: 1 });
+    expect(routeNames()).toEqual(WITH_EDITOR);
+    expect(flow()?.draft).toEqual(before);
     expect(flow()?.promotedCategoryId ?? null).toBeNull();
+  });
 
-    act(() => mockCategorySheet.finishDismiss?.());
+  it('gives each opening a fresh form', async () => {
+    const { open } = renderFlow();
+    open(TransactionType.INCOME);
     await settle();
 
-    expect(screen.queryByPlaceholderText('My category')).toBeNull();
-    expect(routeNames()).toEqual(withList);
-    expect(flow()?.draft).toMatchObject({ amount: '12', categoryId: 1 });
+    fireEvent.press(screen.getByText('Create category'));
+    fireEvent.changeText(nameField(), 'Bonus');
+    pressBack();
+    await settle();
+    answer('Discard changes');
+    await settle();
 
-    // The list is still the one to pick from, and a new sheet opens over it.
-    mockCategorySheet.holdDismiss = false;
-    fireEvent.press(screen.getByText('New'));
-    expect(screen.getByPlaceholderText('My category').props.value).toBe('');
+    fireEvent.press(screen.getByText('Create category'));
+    expect(nameField().props.value).toBe('');
   });
 
   it.each([
     ['the form', false],
     ['the full list', true],
-  ])('gives Android Back to a screen opened above %s with the category sheet open', async (_name, fromList) => {
+  ])('gives Android Back to a screen opened above the category editor over %s', async (_name, fromList) => {
     const { open, flow } = renderFlow();
     open(fromList ? TransactionType.EXPENSE : TransactionType.INCOME);
     await settle();
     fireEvent.changeText(screen.getByLabelText('Amount'), '12');
     const before = flow()!.draft;
-    const owner = fromList ? [...WITH_EDITOR, ScreenNames.TRANSACTION_CATEGORIES_SCREEN] : WITH_EDITOR;
+    const owner = fromList ? WITH_LIST_EDITOR : WITH_CATEGORY_EDITOR;
 
     if (fromList) fireEvent.press(screen.getByText('More'));
     fireEvent.press(screen.getByText(fromList ? 'New' : 'Create category'));
-    expect(screen.getByPlaceholderText('My category')).toBeTruthy();
     act(() => navigationRef.navigate(ScreenNames.ACCEPT_INVITE_SCREEN));
     expect(routeNames()).toEqual([...owner, ScreenNames.ACCEPT_INVITE_SCREEN]);
 
@@ -2431,7 +2459,7 @@ describe('TransactionFlowSheet', () => {
     await settle();
 
     expect(routeNames()).toEqual(owner);
-    expect(screen.getByPlaceholderText('My category')).toBeTruthy();
+    expect(nameField()).toBeTruthy();
     expect(flow()?.draft).toEqual(before);
     expect(asked()).toEqual([]);
 
@@ -2439,7 +2467,7 @@ describe('TransactionFlowSheet', () => {
     await settle();
 
     expect(screen.queryByPlaceholderText('My category')).toBeNull();
-    expect(routeNames()).toEqual(owner);
+    expect(routeNames()).toEqual(owner.slice(0, -1));
     expect(flow()?.draft).toEqual(before);
     expect(asked()).toEqual([]);
   });

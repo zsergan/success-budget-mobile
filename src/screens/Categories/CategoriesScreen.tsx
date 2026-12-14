@@ -3,25 +3,18 @@ import { ActivityIndicator, FlatList, Text, TouchableOpacity, View } from 'react
 import DraggableFlatList from 'react-native-draggable-flatlist';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import {
-  BottomSheetModal as BottomModal,
-  CategoryEditorSheet,
-  EmptyState,
-  Icon,
-  ScreenFrame,
-  useScreenTopInset,
-} from '@components';
-import { useConfirmAction, useLayout, useScreenRefresh, useSpaceRefresh, useTheme, useThemedStyles } from '@hooks';
+import { EmptyState, Icon, ScreenFrame, useScreenTopInset } from '@components';
+import { useLayout, useScreenRefresh, useSpaceRefresh, useTheme, useThemedStyles } from '@hooks';
 import type { CategoryModel } from '@api/models';
+import { useAppSelector } from '@redux/hooks';
+import { selectCurrentSpaceId } from '@redux/state/space/selectors';
 import type { RootStackScreenProps } from '@shared/types';
-import type { ScreenNames } from '@shared/enums';
+import { ScreenNames } from '@shared/enums';
 import CategoriesEmptyState from './components/CategoriesEmptyState/CategoriesEmptyState';
 import CategoriesHeaderControls from './components/CategoriesHeaderControls/CategoriesHeaderControls';
 import { CONTROLS_ESTIMATE } from './components/CategoriesHeaderControls/style';
-import DeleteCategoryDialog from './components/DeleteCategoryDialog/DeleteCategoryDialog';
 import CategoryRow from './components/CategoryRow/CategoryRow';
 import SortMenu from './components/SortMenu/SortMenu';
-import useCategoryEditor from './hooks/useCategoryEditor';
 import type { CategorySegment } from './hooks/useCategoryList';
 import useCategoryList from './hooks/useCategoryList';
 
@@ -158,7 +151,7 @@ const CategoriesScreen = ({ navigation }: Props) => {
   const { colors } = useTheme().colorTheme;
   const styles = useThemedStyles(createStyles);
   useSpaceRefresh();
-  const categoryDeletion = useConfirmAction<CategoryModel>();
+  const spaceId = useAppSelector(selectCurrentSpaceId);
 
   const {
     segment,
@@ -180,28 +173,24 @@ const CategoriesScreen = ({ navigation }: Props) => {
     defaultTransactionType,
   } = useCategoryList();
 
-  const { editorRef, editingCategory, openCreate, openEdit } = useCategoryEditor();
-
   const isManual = sortMode === 'manual' && segment !== 'archived';
 
-  const handleRequestDelete = (category: CategoryModel) => {
-    editorRef.current?.dismiss();
-    categoryDeletion.open(category);
+  const openCreate = () => {
+    if (spaceId === null) return;
+    navigation.navigate(ScreenNames.CATEGORY_EDITOR_SCREEN, { spaceId, transactionType: defaultTransactionType });
+  };
+
+  const openEdit = (category: CategoryModel) => {
+    if (spaceId === null) return;
+    navigation.navigate(ScreenNames.CATEGORY_EDITOR_SCREEN, {
+      spaceId,
+      categoryId: category.id,
+      transactionType: category.transactionType,
+    });
   };
 
   return (
     <>
-      <BottomModal ref={editorRef} fitContent>
-        <CategoryEditorSheet
-          key={editingCategory?.id ?? 'new'}
-          category={editingCategory}
-          defaultTransactionType={defaultTransactionType}
-          onRequestDelete={handleRequestDelete}
-        />
-      </BottomModal>
-
-      <DeleteCategoryDialog deletion={categoryDeletion} />
-
       <ScreenFrame
         style={styles.root}
         edges={['top', 'left', 'right']}

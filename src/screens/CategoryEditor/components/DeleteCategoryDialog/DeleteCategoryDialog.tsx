@@ -38,11 +38,13 @@ const limitConsequences = ({ name, limit }: CategoryModel, willDelete: boolean):
 
 interface Props {
   deletion: ConfirmAction<CategoryModel>;
+  // The screen that asked goes once the category is deleted or archived; the toast is handed to where it leaves for.
+  onDone?: () => void;
 }
 
 // A category without transactions is deleted; one with history is archived instead, by the same request. The copy
 // follows the cached count, but what happened comes from the answer: the count may be out of date.
-const DeleteCategoryDialog = ({ deletion }: Props) => {
+const DeleteCategoryDialog = ({ deletion, onDone }: Props) => {
   const { target: category, isPending, error, cancel, confirm } = deletion;
   const [deleteCategory] = useDeleteCategoryMutation();
 
@@ -55,6 +57,7 @@ const DeleteCategoryDialog = ({ deletion }: Props) => {
           tone: 'success',
           text: `${nameOr(category.name, 'Category')} ${archived ? 'archived' : 'deleted'}`,
         }),
+        onDone,
       );
 
     return {

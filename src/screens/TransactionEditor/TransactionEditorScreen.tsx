@@ -12,16 +12,13 @@ import useFlowConfirmation from '@components/TransactionFlow/hooks/useFlowConfir
 import useFlowSave from './hooks/useFlowSave';
 import TransactionEditor from '@screens/TransactionEditor/components/TransactionEditor/TransactionEditor';
 import useTransactionDelete from '@components/TransactionFlow/useTransactionDelete';
-import { useSheetPresence } from '@hooks';
+import { useEditorFlow, useSheetPresence } from '@hooks';
 import { useAppDispatch } from '@redux/hooks';
 import { hasOpenSave, hasUnsavedChanges } from '@redux/state/transactionFlow/selectors';
 import { dateOpened, panelClosed, todayChanged } from '@redux/state/transactionFlow/slice';
 import { ScreenNames } from '@shared/enums';
 import type { RootStackScreenProps } from '@shared/types';
-import CategoryCreationSheet from './components/CategoryCreation/CategoryCreationSheet';
-import useCategoryCreation from './components/CategoryCreation/useCategoryCreation';
-import removeRoute from './hooks/removeRoute';
-import useEditorFlow from './hooks/useEditorFlow';
+import removeRoute from '@navigation/removeRoute';
 import usePickerDelay from './hooks/usePickerDelay';
 import useToday from './hooks/useToday';
 
@@ -63,8 +60,6 @@ const TransactionEditorScreen = ({ navigation, route }: Props) => {
   }, [getOwnFlow, navigation]);
 
   const delay = usePickerDelay(flow?.draftId);
-  const category = useCategoryCreation({ getIdleFlow, runDelayed: delay.run });
-  const getFreeFlow = () => (category.isOpen() ? null : getIdleFlow());
 
   // iOS cannot hold a back swipe, only snap the form back after it, so while there is something to ask the swipe is
   // off and Back asks; otherwise both leave at once and tell the flow on the way out.
@@ -74,16 +69,12 @@ const TransactionEditorScreen = ({ navigation, route }: Props) => {
       flow.view.name === 'date' ||
       hasUnsavedChanges(flow) ||
       hasOpenSave(flow) ||
-      category.opening !== null ||
       confirmation !== null);
   useEffect(() => {
     navigation.setOptions({ gestureEnabled: !mustAsk });
   }, [navigation, mustAsk]);
 
-  usePreventRemove(mustAsk, () => {
-    if (category.isOpen()) category.close();
-    else back();
-  });
+  usePreventRemove(mustAsk, () => back());
   useEffect(
     () =>
       navigation.addListener('beforeRemove', () => {
@@ -106,20 +97,34 @@ const TransactionEditorScreen = ({ navigation, route }: Props) => {
 
   // The full list goes with the keyboard closed, so the form comes back without it.
   const openCategories = () => {
-    if (!getFreeFlow()) return;
+    if (!getIdleFlow()) return;
 
     delay.cancel();
     Keyboard.dismiss();
     navigation.navigate(ScreenNames.TRANSACTION_CATEGORIES_SCREEN, { spaceId });
   };
 
+  // A new category of the draft's type; once saved it goes to this draft, if the draft is still the one open.
+  const createCategory = () => {
+    const current = getIdleFlow();
+    if (!current?.draft) return;
+
+    delay.cancel();
+    Keyboard.dismiss();
+    navigation.navigate(ScreenNames.CATEGORY_EDITOR_SCREEN, {
+      spaceId,
+      transactionType: current.draft.transactionType,
+      draft: { draftId: current.draftId },
+    });
+  };
+
   // Opens for the draft it was asked on, if the form is still the one in front once the keyboard has gone.
   const openDate = () => {
-    const draftId = getFreeFlow()?.draftId;
+    const draftId = getIdleFlow()?.draftId;
     if (draftId === undefined) return;
 
     delay.run(() => {
-      if (getFreeFlow()?.draftId === draftId) dispatch(dateOpened());
+      if (getIdleFlow()?.draftId === draftId) dispatch(dateOpened());
     });
   };
 
@@ -150,7 +155,7 @@ const TransactionEditorScreen = ({ navigation, route }: Props) => {
             onSave={save}
             onOpenCategories={openCategories}
             onOpenDate={openDate}
-            onCreateCategory={category.open}
+            onCreateCategory={createCategory}
             onDelete={() => shown.saved && requestDelete(shown.saved)}
             onRetryDelete={() => shown.saved && retryDelete(shown.saved)}
           />
@@ -162,8 +167,6 @@ const TransactionEditorScreen = ({ navigation, route }: Props) => {
           <DatePanel pending={picking ?? lastPicking} onCancel={() => dispatch(panelClosed())} />
         )}
       </BottomModal>
-
-      <CategoryCreationSheet creation={category} />
 
       <ConfirmationSheet confirmation={confirmation} />
     </ScreenFrame>

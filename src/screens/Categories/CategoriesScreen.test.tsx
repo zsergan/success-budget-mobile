@@ -1,8 +1,8 @@
 import { Provider } from 'react-redux';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
-import { Dimensions, FlatList, RefreshControl, StyleSheet } from 'react-native';
+import { Dimensions, FlatList, RefreshControl, StyleSheet, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import type { Category, GetCategoriesResponse } from '@api/dto';
@@ -19,8 +19,6 @@ jest.mock('react-native-worklets', () => jest.requireActual('react-native-workle
 jest.mock('react-native-reanimated', () => jest.requireActual('react-native-reanimated/mock'));
 jest.mock('@gorhom/bottom-sheet', () => jest.requireActual('@gorhom/bottom-sheet/mock'));
 jest.mock('expo-secure-store');
-jest.mock('@components/CategoryEditor/CategoryEditorSheet', () => () => null);
-jest.mock('./components/DeleteCategoryDialog/DeleteCategoryDialog', () => () => null);
 
 // The draggable list as its plain list, which hands its props on.
 const mockDraggable: {
@@ -89,6 +87,8 @@ const settle = () => act(async () => jest.advanceTimersByTimeAsync(50));
 const wait = (ms: number) => act(async () => jest.advanceTimersByTimeAsync(ms));
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
+const navigationRef = createNavigationContainerRef<RootStackParamList>();
+const renderEditor = () => <Text>Category editor</Text>;
 
 const renderScreen = async (data: GetCategoriesResponse, bottomInset = 0) => {
   answerWith(data);
@@ -103,9 +103,10 @@ const renderScreen = async (data: GetCategoriesResponse, bottomInset = 0) => {
           insets: { top: 0, right: 0, bottom: bottomInset, left: 0 },
         }}
       >
-        <NavigationContainer>
+        <NavigationContainer ref={navigationRef}>
           <Stack.Navigator screenOptions={{ headerShown: false }}>
             <Stack.Screen name={ScreenNames.CATEGORIES_SCREEN} component={CategoriesScreen} />
+            <Stack.Screen name={ScreenNames.CATEGORY_EDITOR_SCREEN}>{renderEditor}</Stack.Screen>
           </Stack.Navigator>
         </NavigationContainer>
       </SafeAreaProvider>
@@ -404,5 +405,39 @@ describe('Sort by', () => {
     chooseSort('Manual order');
 
     expect(mockDraggable.props?.data).toHaveLength(1);
+  });
+});
+
+describe('the category editor', () => {
+  const opened = () => navigationRef.getCurrentRoute();
+
+  it.each([
+    ['expense', 'Expenses', TransactionType.EXPENSE],
+    ['income', 'Income', TransactionType.INCOME],
+  ])('opens New for an %s category from the button of that segment', async (kind, segment, transactionType) => {
+    await renderScreen(all({ expenses: [food], incomes: [salary] }));
+    fireEvent.press(screen.getByRole('tab', { name: new RegExp(`^${segment}`) }));
+
+    fireEvent.press(screen.getByRole('button', { name: `New ${kind} category` }));
+    await settle();
+
+    expect(opened()).toMatchObject({
+      name: ScreenNames.CATEGORY_EDITOR_SCREEN,
+      params: { spaceId: 1, transactionType },
+    });
+    expect(opened()?.params).not.toHaveProperty('categoryId');
+  });
+
+  it('opens Edit for a tapped category with its type', async () => {
+    await renderScreen(all({ expenses: [food], incomes: [salary] }));
+    fireEvent.press(screen.getByRole('tab', { name: /^Income/ }));
+
+    fireEvent.press(screen.getByText('Salary'));
+    await settle();
+
+    expect(opened()).toMatchObject({
+      name: ScreenNames.CATEGORY_EDITOR_SCREEN,
+      params: { spaceId: 1, categoryId: 3, transactionType: TransactionType.INCOME },
+    });
   });
 });

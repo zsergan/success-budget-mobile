@@ -74,7 +74,7 @@ lineHeight, border)` gives the same box at the default size and lets it grow
 - **A pushed screen has one header.** Every signed-in screen pushed over a
   tab (Account settings, Change password, Delete account, Members, Create a
   space, Join a space, New/Edit transaction, the category list, Categories,
-  the Stats drill-down) passes `header` to `ScreenFrame` or `RootLayout`
+  New/Edit category, the Stats drill-down) passes `header` to `ScreenFrame` or `RootLayout`
   (`isPushed` to `FormLayout`): `PushedHeader` draws Back (a 34 pt tile with
   a 44 × 44 target) and a title-sm title, pinned over the status bar with
   the glass header's material, and at most one trailing item. Controls that

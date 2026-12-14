@@ -72,12 +72,13 @@ gesture of its own.
   belongs to the scroll.
 - Android Back does what a backdrop tap does. An owner that answers Back
   itself with `useBackPress` (the flow, confirmations, the currency sheet,
-  limit inspection, the category and date sheets of the editor) passes
+  limit inspection, the editor's date sheet) passes
   `handlesBackPress`.
 - While `isDismissible` is false (a write runs) no tap, drag or Back closes
   the sheet; the owner hiding it still does.
-- Recorded exceptions: the editor's back swipe is off while there is
-  something to ask (see the transaction flow below), and the limit editor
+- Recorded exceptions: the back swipe of the transaction and category
+  editors is off while there is something to ask (see the transaction flow
+  below), and the limit editor
   fills the screen, so its backdrop lies under the status bar and it closes
   by a drag or ✕, like a full-height iOS sheet.
 
@@ -130,8 +131,9 @@ Edit limit leads to the editor (`useLimitInspection`).
   a screen pushed over it (an invitation) holds the sheet back.
 - The form (New and Edit) is the `TransactionEditorScreen` route, with the
   full category list as a route over it. Date is a sheet the editor
-  owns; a new category is a sheet of whichever of the two screens it was
-  opened from (`useCategoryCreation`).
+  owns. _Create a category_, from the form or the list, pushes
+  `CategoryEditorScreen`, the screen Categories uses, with the draft's
+  type and its `draftId` (and the list's route key).
 - `useEditorRoute` pushes the editor once the flow has a form and the sheet
   has finished closing. When the flow lets the form go (a save, Back, a
   space switch) the editor removes exactly its own route, and the
@@ -140,10 +142,11 @@ Edit limit leads to the editor (`useLimitInspection`).
 - A picker that waits for the keyboard (`usePickerDelay`) opens only if it
   is still the last one asked for, on the same draft, with its screen in
   front.
-- An opening of the category sheet answers for itself: once it has ended
-  (Cancel, a swipe, Back, its screen going) a late answer to its request
-  still creates the category but changes neither the draft, the stack nor
-  a sheet opened since.
+- A category editor route answers for itself: its save goes to the draft
+  (`categoryCreated`) and takes the editor off the stack, with the list
+  when the list is right under it. Once the route has gone (Back, a space
+  switch, the flow ending or replaced) a late answer still creates the
+  category but changes neither the draft nor the stack.
 - Every way out of the editor (header Back, Android Back, the back swipe)
   goes through the flow (`useFlowClose`), so it never leaves a draft
   behind or closes during a write. iOS cannot hold a back swipe, it snaps
@@ -151,8 +154,9 @@ Edit limit leads to the editor (`useLimitInspection`).
   (changes, an open save, a write, the date picker, a sheet or
   confirmation over the form) the swipe is off and `usePreventRemove`
   sends Back to the flow. An untouched form leaves with the swipe and
-  closes its flow on `beforeRemove`. With the category sheet open, Back
-  closes that sheet alone and its screen stays.
+  closes its flow on `beforeRemove`. The category editor holds its own
+  Back the same way: it asks _Discard changes?_ when something was typed
+  and waits while a save runs.
 - A result that ends the flow from the editor (a delete, a create found
   deleted) is a toast handed to the next screen with `showAfterNavigation`,
   before the flow ends.

@@ -1,25 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { usePreventRemove } from '@react-navigation/native';
-import { Text, TextInput, View } from 'react-native';
+import { Keyboard, Text, TextInput, View } from 'react-native';
 
 import Icon from '@components/Icon/Icon';
 import FrameScrollView from '@components/ScreenFrame/FrameScrollView';
 import ScreenFrame from '@components/ScreenFrame/ScreenFrame';
 import CategoryTile, { useCategoryColumns } from '@screens/TransactionEditor/components/CategoryTile/CategoryTile';
 import SectionLoad, { listLoad } from '@screens/TransactionEditor/components/SectionLoad/SectionLoad';
-import { useTheme, useThemedStyles } from '@hooks';
+import { useEditorFlow, useTheme, useThemedStyles } from '@hooks';
 import { useAppDispatch, useSpaceArg } from '@redux/hooks';
 import { useGetCategoriesQuery } from '@redux/state/category/api';
 import { getActiveCategories } from '@redux/state/category/selectors';
 import { categoryPicked } from '@redux/state/transactionFlow/slice';
-import type { ScreenNames } from '@shared/enums';
-import { TransactionType } from '@shared/enums';
+import { ScreenNames, TransactionType } from '@shared/enums';
 import type { RootStackScreenProps } from '@shared/types';
-import CategoryCreationSheet from '../components/CategoryCreation/CategoryCreationSheet';
-import useCategoryCreation from '../components/CategoryCreation/useCategoryCreation';
-import removeRoute from '../hooks/removeRoute';
-import useEditorFlow from '../hooks/useEditorFlow';
-import usePickerDelay from '../hooks/usePickerDelay';
+import removeRoute from '@navigation/removeRoute';
 
 import createStyles from './style';
 
@@ -28,7 +22,8 @@ const SEARCH_THRESHOLD = 16;
 interface Props extends RootStackScreenProps<ScreenNames.TRANSACTION_CATEGORIES_SCREEN> {}
 
 // Every active category of the draft's type, over the form. A tap picks it for that draft and goes back; Back leaves
-// the draft as it was. The route leaves by itself once a category made here went to the draft, or the flow ended.
+// the draft as it was. The route leaves by itself once the flow ended; a category made here takes it along (the
+// editor screen removes both).
 const TransactionCategoriesScreen = ({ navigation, route }: Props) => {
   const { colors } = useTheme().colorTheme;
   const styles = useThemedStyles(createStyles);
@@ -58,27 +53,31 @@ const TransactionCategoriesScreen = ({ navigation, route }: Props) => {
     return current && !current.isSaving && navigation.isFocused() ? current : null;
   }, [getFlow, navigation]);
 
-  const delay = usePickerDelay(flow?.draftId);
-  const [isCreated, setCreated] = useState(false);
-  const markCreated = useCallback(() => setCreated(true), []);
-  const category = useCategoryCreation({ getIdleFlow, runDelayed: delay.run, onCreated: markCreated });
-
-  // Back, however it is asked for, closes the category sheet over the list before it leaves the list.
-  usePreventRemove(category.opening !== null && !!flow, category.close);
-
-  // After the guard above has let go.
-  const isLeaving = !flow || isCreated;
+  const isLeaving = !flow;
   useEffect(() => {
-    if (isLeaving) removeRoute(navigation, route.key);
+    if (isLeaving && navigation.getState().routes.some(({ key }) => key === route.key)) {
+      removeRoute(navigation, route.key);
+    }
   }, [isLeaving, navigation, route.key]);
 
   const pick = (categoryId: number) => {
-    const current = category.isOpen() ? null : getIdleFlow();
+    const current = getIdleFlow();
     if (!current) return;
 
-    delay.cancel();
     dispatch(categoryPicked({ draftId: current.draftId, categoryId }));
     navigation.goBack();
+  };
+
+  const createCategory = () => {
+    const current = getIdleFlow();
+    if (!current?.draft) return;
+
+    Keyboard.dismiss();
+    navigation.navigate(ScreenNames.CATEGORY_EDITOR_SCREEN, {
+      spaceId: route.params.spaceId,
+      transactionType: current.draft.transactionType,
+      draft: { draftId: current.draftId, listKey: route.key },
+    });
   };
 
   return (
@@ -132,7 +131,7 @@ const TransactionCategoriesScreen = ({ navigation, route }: Props) => {
             ))}
 
             {needle === '' && (
-              <CategoryTile name="New" icon="plus" columns={columns} isAction onPress={category.open} />
+              <CategoryTile name="New" icon="plus" columns={columns} isAction onPress={createCategory} />
             )}
           </View>
         )}
@@ -141,8 +140,6 @@ const TransactionCategoriesScreen = ({ navigation, route }: Props) => {
           <Text style={styles.note}>Only {typeWord} categories are shown. Archived ones stay hidden here.</Text>
         )}
       </FrameScrollView>
-
-      <CategoryCreationSheet creation={category} />
     </ScreenFrame>
   );
 };
