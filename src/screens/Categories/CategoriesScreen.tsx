@@ -162,6 +162,8 @@ const CategoriesScreen = ({ navigation }: Props) => {
         ) : isManual ? (
           <DraggableFlatList
             refreshControl={refreshControl}
+            // The library wraps the list in its own view, which collapses to no height without flex.
+            containerStyle={styles.body}
             style={styles.body}
             keyboardDismissMode="on-drag"
             contentContainerStyle={contentStyle}

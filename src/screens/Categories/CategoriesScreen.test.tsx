@@ -22,8 +22,9 @@ jest.mock('@components/CategoryEditor/CategoryEditorSheet', () => () => null);
 jest.mock('./components/DeleteCategoryDialog/DeleteCategoryDialog', () => () => null);
 
 // The draggable list as its plain list, which hands its props on.
-const mockDraggable: { props?: { onDragEnd: (params: { data: { id: number }[] }) => void; data: { id: number }[] } } =
-  {};
+const mockDraggable: {
+  props?: { onDragEnd: (params: { data: { id: number }[] }) => void; data: { id: number }[]; containerStyle?: object };
+} = {};
 jest.mock('react-native-draggable-flatlist', () => {
   const { FlatList: List } = jest.requireActual('react-native');
   const { createElement } = jest.requireActual('react');
@@ -259,4 +260,12 @@ it('shows Manual order as the selected sort chip, a text fill rather than amber'
   expect(sortChip().props.accessibilityState).toMatchObject({ selected: true });
   const pill = sortChip().findAll((node) => typeof node.type === 'string' && node !== sortChip())[0];
   expect(StyleSheet.flatten(pill.props.style).backgroundColor).toBe(colorThemes.light.colors.text);
+});
+
+it('lets the manual list fill the screen below its controls', async () => {
+  await renderScreen(all({ expenses: [food, taxi] }));
+  fireEvent.press(screen.getByText('Most used'));
+
+  expect(mockDraggable.props?.data.map(({ id }) => id)).toEqual([1, 2]);
+  expect(StyleSheet.flatten(mockDraggable.props?.containerStyle)).toMatchObject({ flex: 1 });
 });
