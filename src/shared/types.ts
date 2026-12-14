@@ -174,7 +174,8 @@ export type IconType =
   | 'lock-open'
   | 'trend-up'
   | 'trend-down'
-  | 'undo';
+  | 'undo'
+  | 'reorder';
 
 export type TransactionTypeIconType = 'income' | 'expense';
 

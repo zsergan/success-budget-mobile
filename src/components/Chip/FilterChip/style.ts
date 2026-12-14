@@ -21,6 +21,7 @@ export const CLEAR_RING_INSET = {
 const createStyles = ({ colors, glass }: ColorTheme, layout: Layout) => {
   const label = chipLabel(layout, 'free');
   const glassLabel = chipLabel(layout, 'header');
+  const fixedLabel = chipLabel(layout, 'fixed');
 
   return StyleSheet.create({
     chip: {
@@ -43,6 +44,10 @@ const createStyles = ({ colors, glass }: ColorTheme, layout: Layout) => {
     },
     fillActive: {
       backgroundColor: colors.text,
+    },
+    fillOpen: {
+      borderWidth: 1.5,
+      borderColor: colors.text,
     },
     body: {
       flexShrink: 1,
@@ -68,6 +73,7 @@ const createStyles = ({ colors, glass }: ColorTheme, layout: Layout) => {
       color: colors.text,
     },
     labelGlass: glassLabel,
+    labelFixed: fixedLabel,
     labelActive: {
       color: colors.bg,
     },

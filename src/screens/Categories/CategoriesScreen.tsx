@@ -6,7 +6,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   BottomSheetModal as BottomModal,
   CategoryEditorSheet,
-  ChoiceChip,
   EmptyState,
   Icon,
   ScreenFrame,
@@ -21,6 +20,7 @@ import CategoriesHeaderControls from './components/CategoriesHeaderControls/Cate
 import { CONTROLS_ESTIMATE } from './components/CategoriesHeaderControls/style';
 import DeleteCategoryDialog from './components/DeleteCategoryDialog/DeleteCategoryDialog';
 import CategoryRow from './components/CategoryRow/CategoryRow';
+import SortMenu from './components/SortMenu/SortMenu';
 import useCategoryEditor from './hooks/useCategoryEditor';
 import type { CategorySegment } from './hooks/useCategoryList';
 import useCategoryList from './hooks/useCategoryList';
@@ -165,7 +165,7 @@ const CategoriesScreen = ({ navigation }: Props) => {
     changeSegment,
     counts,
     sortMode,
-    toggleSortMode,
+    setSortMode,
     searchQuery,
     setSearchQuery,
     isSearching,
@@ -189,19 +189,6 @@ const CategoriesScreen = ({ navigation }: Props) => {
     categoryDeletion.open(category);
   };
 
-  const sortChip = segment !== 'archived' && (
-    <ChoiceChip
-      label={isManual ? 'Manual order' : 'Most used'}
-      icon={isManual ? 'list' : 'chart'}
-      isSelected={isManual}
-      onPress={toggleSortMode}
-      isOnGlass
-      isFixedSize
-      accessibilityRole="button"
-      accessibilityLabel={`Sort: ${isManual ? 'Manual order' : 'Most used'}`}
-    />
-  );
-
   return (
     <>
       <BottomModal ref={editorRef} fitContent>
@@ -221,7 +208,7 @@ const CategoriesScreen = ({ navigation }: Props) => {
         header={{
           title: 'Categories',
           onBack: () => navigation.goBack(),
-          trailing: sortChip,
+          trailing: segment !== 'archived' && <SortMenu value={sortMode} onChange={setSortMode} />,
           accessory: (
             <CategoriesHeaderControls
               searchQuery={searchQuery}

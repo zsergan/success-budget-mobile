@@ -11,7 +11,6 @@ import { REFRESH_COOLDOWN_MS } from '@hooks/useScreenRefresh';
 import { createAppStore } from '@redux/Store';
 import { activateSpace } from '@redux/state/space/thunks';
 import { AppColor, ScreenNames, TransactionType } from '@shared/enums';
-import { colorThemes } from '@shared/theme';
 import type { RootStackParamList } from '@shared/types';
 import CategoriesScreen from './CategoriesScreen';
 import { listBottomGap, listTopGap } from './style';
@@ -122,6 +121,11 @@ const pull = async () => {
   await settle();
 };
 const search = (text: string) => fireEvent.changeText(screen.getByPlaceholderText('Search categories'), text);
+const sortBy = () => screen.getByRole('button', { name: /^Sort by: / });
+const chooseSort = (label: string) => {
+  fireEvent.press(sortBy());
+  fireEvent.press(screen.getByRole('menuitem', { name: label }));
+};
 
 beforeEach(() => {
   mockDraggable.props = undefined;
@@ -166,7 +170,7 @@ describe('a pull on an empty result', () => {
 
   it('works in the manual order too', async () => {
     await renderScreen(all());
-    fireEvent.press(screen.getByText('Most used'));
+    chooseSort('Manual order');
     expect(mockDraggable.props?.data).toEqual([]);
     expect(screen.getByText('No categories yet')).toBeTruthy();
 
@@ -238,7 +242,7 @@ it('offers Retry, not the list, when the first load failed', async () => {
 
 it('submits the complete order after a drag, a search typed in the manual order included', async () => {
   await renderScreen(all({ expenses: [food, taxi, category(5, 'Fun')] }));
-  fireEvent.press(screen.getByText('Most used'));
+  chooseSort('Manual order');
   search('tax');
 
   const data = mockDraggable.props!.data;
@@ -251,22 +255,9 @@ it('submits the complete order after a drag, a search typed in the manual order 
   ]);
 });
 
-it('shows Manual order as the selected sort chip, a text fill rather than amber', async () => {
-  await renderScreen(all({ expenses: [food] }));
-  const sortChip = () => screen.getByRole('button', { name: /^Sort: / });
-  expect(sortChip().props.accessibilityState).toMatchObject({ selected: false });
-
-  fireEvent.press(screen.getByText('Most used'));
-
-  expect(sortChip().props.accessibilityLabel).toBe('Sort: Manual order');
-  expect(sortChip().props.accessibilityState).toMatchObject({ selected: true });
-  const pill = sortChip().findAll((node) => typeof node.type === 'string' && node !== sortChip())[0];
-  expect(StyleSheet.flatten(pill.props.style).backgroundColor).toBe(colorThemes.light.colors.text);
-});
-
 it('lets the manual list fill the screen below its controls', async () => {
   await renderScreen(all({ expenses: [food, taxi] }));
-  fireEvent.press(screen.getByText('Most used'));
+  chooseSort('Manual order');
 
   expect(mockDraggable.props?.data.map(({ id }) => id)).toEqual([1, 2]);
   expect(StyleSheet.flatten(mockDraggable.props?.containerStyle)).toMatchObject({ flex: 1 });
@@ -278,7 +269,8 @@ it.each([
   ['Archived', 'Archived'],
 ])('runs the %s list under the bottom edge, its end clear of the inset', async (_, tap) => {
   await renderScreen(all({ expenses: [food], archived: [gym] }), 34);
-  if (tap) fireEvent.press(screen.getByText(tap));
+  if (tap === 'Most used') chooseSort('Manual order');
+  else if (tap) fireEvent.press(screen.getByText(tap));
 
   expect(screen.UNSAFE_getByType(ScreenFrame).props.edges).not.toContain('bottom');
   const content = StyleSheet.flatten(screen.UNSAFE_getByType(FlatList).props.contentContainerStyle);
@@ -298,7 +290,7 @@ describe('the glass header', () => {
 
     expect(header().getByRole('button', { name: 'Back' })).toBeTruthy();
     expect(header().getByRole('header')).toHaveTextContent('Categories');
-    expect(header().getByRole('button', { name: /^Sort: / })).toBeTruthy();
+    expect(header().getByRole('button', { name: /^Sort by: / })).toBeTruthy();
     expect(header().getByPlaceholderText('Search categories')).toBeTruthy();
     expect(header().getByText('Expenses')).toBeTruthy();
     expect(header().getByText('Archived')).toBeTruthy();
@@ -336,5 +328,81 @@ describe('the glass header', () => {
     expect(screen.getByText("Couldn't load categories")).toBeTruthy();
     expect(header().getByPlaceholderText('Search categories')).toBeTruthy();
     expect(header().getByText('Income')).toBeTruthy();
+  });
+});
+
+describe('Sort by', () => {
+  const option = (label: string) => screen.getByRole('menuitem', { name: label });
+  const names = () => screen.UNSAFE_getByType(FlatList).props.data.map(({ name }: { name: string }) => name);
+  const busy = category(6, 'Busy', { transaction_count: 9 });
+  const quiet = category(7, 'Quiet', { transaction_count: 1 });
+
+  it('shows the current order and opens a menu with both, the current one checked', async () => {
+    await renderScreen(all({ expenses: [food] }));
+    expect(sortBy()).toHaveTextContent('Most used');
+    expect(sortBy().props.accessibilityState).toEqual({ expanded: false });
+
+    fireEvent.press(sortBy());
+
+    expect(sortBy().props.accessibilityState).toEqual({ expanded: true });
+    expect(screen.getByTestId('sort-menu').props).toMatchObject({
+      accessibilityRole: 'menu',
+      accessibilityLabel: 'Sort by',
+    });
+    expect(option('Most used').props.accessibilityState).toEqual({ checked: true });
+    expect(option('Manual order').props.accessibilityState).toEqual({ checked: false });
+    expect(screen.getByText('By number of transactions, highest first')).toBeTruthy();
+    expect(screen.getByText('Your saved order · drag to reorder')).toBeTruthy();
+  });
+
+  it('orders Most used by the number of transactions, highest first, and Manual order as saved', async () => {
+    await renderScreen(all({ expenses: [quiet, food, busy] }));
+    expect(names()).toEqual(['Busy', 'Quiet', 'Food']);
+
+    chooseSort('Manual order');
+
+    expect(sortBy()).toHaveTextContent('Manual order');
+    expect(mockDraggable.props?.data.map(({ id }) => id)).toEqual([7, 1, 6]);
+    expect(screen.queryByTestId('sort-menu')).toBeNull();
+
+    chooseSort('Most used');
+    expect(names()).toEqual(['Busy', 'Quiet', 'Food']);
+  });
+
+  it('closes unchanged on a tap outside', async () => {
+    await renderScreen(all({ expenses: [food] }));
+    fireEvent.press(sortBy());
+
+    // The card is modal for a screen reader, which closes it with its escape gesture instead.
+    fireEvent.press(screen.getByTestId('sort-menu-backdrop', { includeHiddenElements: true }));
+
+    expect(screen.queryByTestId('sort-menu')).toBeNull();
+    expect(sortBy()).toHaveTextContent('Most used');
+  });
+
+  it('closes unchanged on the screen reader’s escape gesture', async () => {
+    await renderScreen(all({ expenses: [food] }));
+    fireEvent.press(sortBy());
+
+    fireEvent(screen.getByTestId('sort-menu'), 'accessibilityEscape');
+
+    expect(screen.queryByTestId('sort-menu')).toBeNull();
+  });
+
+  it('is hidden in Archived', async () => {
+    await renderScreen(all({ expenses: [food], archived: [gym] }));
+
+    fireEvent.press(screen.getByText('Archived'));
+
+    expect(screen.queryByRole('button', { name: /^Sort by: / })).toBeNull();
+  });
+
+  it('shows drag handles only in Manual order', async () => {
+    await renderScreen(all({ expenses: [food] }));
+    expect(mockDraggable.props).toBeUndefined();
+
+    chooseSort('Manual order');
+
+    expect(mockDraggable.props?.data).toHaveLength(1);
   });
 });
