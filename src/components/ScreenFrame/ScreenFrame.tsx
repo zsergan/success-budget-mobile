@@ -34,7 +34,7 @@ export const useScreenTopInset = () => useContext(ScreenTopInsetContext);
 
 const ScreenFrame = ({ children, style, edges = ALL_EDGES, blurredStatusBar, header }: Props) => {
   const { top } = useSafeAreaInsets();
-  const pushed = useGlassHeader(ESTIMATED_ROWS);
+  const pushed = useGlassHeader(ESTIMATED_ROWS + (header?.accessoryEstimate ?? 0));
   const isTopCovered = !!header || blurredStatusBar;
   const topInset = header ? pushed.rowsHeight : blurredStatusBar ? top : 0;
   const contentRef = useRef<View>(null);

@@ -77,7 +77,9 @@ lineHeight, border)` gives the same box at the default size and lets it grow
   the Stats drill-down) passes `header` to `ScreenFrame` or `RootLayout`
   (`isPushed` to `FormLayout`): `PushedHeader` draws Back (a 34 pt tile with
   a 44 × 44 target) and a title-sm title, pinned over the status bar with
-  the glass header's material, and at most one trailing item. Its measured
+  the glass header's material, and at most one trailing item. Controls that
+  stay with the header (Categories' search and segments) go under the row
+  as its `accessory`, in the same glass. Its measured
   height is `useScreenTopInset()`, so `FrameScrollView` starts the content
   below it and scrolls it under it; other content reads the inset itself,
   and a scroll view with fields passes it to `useFieldRevealScroll` so a

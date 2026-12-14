@@ -107,6 +107,15 @@ it('is pinned over the status bar and starts the content below its row', () => {
   );
 });
 
+it('draws an accessory under its row in the same glass, the content starting below both', () => {
+  renderHeader({ title: 'Categories', onBack: jest.fn(), accessory: <Text>Search</Text>, accessoryEstimate: 96 });
+
+  expect(within(screen.getByTestId('pushed-header-rows')).getByText('Search')).toBeTruthy();
+  expect(StyleSheet.flatten(screen.getByTestId('content').props.contentContainerStyle).paddingTop).toBe(
+    59 + 5 + 44 + 5 + 96 + 10,
+  );
+});
+
 it('draws the tab headers’ material (GlassSurface, opaque under Reduce Transparency) behind its row', () => {
   renderHeader({ title: 'Members', onBack: jest.fn() });
 

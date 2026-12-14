@@ -19,6 +19,10 @@ export interface PushedHeaderProps {
   trailing?: ReactNode;
   // The screen's side inset, so Back lines up with its content.
   sideInset?: number;
+  // Controls under the row in the same glass (search, a segmented control); the content starts below them.
+  accessory?: ReactNode;
+  // Their height at the default text size, so the first frame already clears them.
+  accessoryEstimate?: number;
 }
 
 interface Props extends PushedHeaderProps {
@@ -36,6 +40,7 @@ const PushedHeader = ({
   backLabel = 'Back',
   trailing,
   sideInset,
+  accessory,
   rowsHeight,
   onRowsHeight,
   blurTarget,
@@ -69,6 +74,8 @@ const PushedHeader = ({
 
         {trailing && <View style={styles.trailing}>{trailing}</View>}
       </View>
+
+      {accessory}
     </GlassHeader>
   );
 };

@@ -1,7 +1,7 @@
 import { Provider } from 'react-redux';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { Dimensions, FlatList, RefreshControl, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -14,7 +14,7 @@ import { AppColor, ScreenNames, TransactionType } from '@shared/enums';
 import { colorThemes } from '@shared/theme';
 import type { RootStackParamList } from '@shared/types';
 import CategoriesScreen from './CategoriesScreen';
-import { listBottomGap } from './style';
+import { listBottomGap, listTopGap } from './style';
 
 jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/src/mock'));
 jest.mock('react-native-reanimated', () => jest.requireActual('react-native-reanimated/mock'));
@@ -283,4 +283,58 @@ it.each([
   expect(screen.UNSAFE_getByType(ScreenFrame).props.edges).not.toContain('bottom');
   const content = StyleSheet.flatten(screen.UNSAFE_getByType(FlatList).props.contentContainerStyle);
   expect(content.paddingBottom).toBe(34 + listBottomGap(Dimensions.get('window')));
+});
+
+describe('the glass header', () => {
+  const header = () => within(screen.getByTestId('pushed-header-rows'));
+  const contentTop = () => StyleSheet.flatten(screen.UNSAFE_getByType(FlatList).props.contentContainerStyle).paddingTop;
+  const measureRows = (height: number) =>
+    fireEvent(screen.getByTestId('pushed-header-rows'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 400, height } },
+    });
+
+  it('holds Back, the title, sorting, search and the segments in one layer', async () => {
+    await renderScreen(all({ expenses: [food] }));
+
+    expect(header().getByRole('button', { name: 'Back' })).toBeTruthy();
+    expect(header().getByRole('header')).toHaveTextContent('Categories');
+    expect(header().getByRole('button', { name: /^Sort: / })).toBeTruthy();
+    expect(header().getByPlaceholderText('Search categories')).toBeTruthy();
+    expect(header().getByText('Expenses')).toBeTruthy();
+    expect(header().getByText('Archived')).toBeTruthy();
+    expect(within(screen.UNSAFE_getByType(FlatList)).queryByPlaceholderText('Search categories')).toBeNull();
+  });
+
+  it('puts the result line inside the header, between search and the segments', async () => {
+    await renderScreen(all({ expenses: [food, taxi] }));
+    search('tax');
+
+    expect(header().getByText('1 of 2 expense categories')).toBeTruthy();
+  });
+
+  it('starts the list below the header and scrolls it under it, following the header as it grows', async () => {
+    await renderScreen(all({ expenses: [food] }));
+    measureRows(180);
+
+    const gap = listTopGap(Dimensions.get('window'));
+    expect(contentTop()).toBe(180 + gap);
+    expect(screen.UNSAFE_getByType(FlatList).props.scrollIndicatorInsets).toMatchObject({ top: 180 });
+    expect(control().progressViewOffset).toBe(180);
+
+    // Larger text, or the result line, makes the header taller; the list moves by exactly that much.
+    measureRows(260);
+    expect(contentTop()).toBe(260 + gap);
+  });
+
+  it('keeps search and the segments over the load error', async () => {
+    mockedRequest.mockImplementation(() =>
+      Promise.reject({ response: { status: 400, data: { statusCode: 400, message: 'No' } } }),
+    );
+    await renderScreen(all());
+    await wait(1000);
+
+    expect(screen.getByText("Couldn't load categories")).toBeTruthy();
+    expect(header().getByPlaceholderText('Search categories')).toBeTruthy();
+    expect(header().getByText('Income')).toBeTruthy();
+  });
 });
