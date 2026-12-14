@@ -50,6 +50,7 @@ const gifts: Category = {
 
 type Answer = (config: { method?: string; url: string; data?: unknown }) => Promise<unknown>;
 let answerWrite: Answer;
+let listed: Category;
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const navigationRef = createNavigationContainerRef<RootStackParamList>();
@@ -96,9 +97,10 @@ beforeEach(() => {
   mockToasts.clear();
   resetSheets();
   answerWrite = () => Promise.resolve({ data: gifts });
+  listed = gifts;
   mockedRequest.mockImplementation((config: { method?: string; url: string }) =>
     !config.method || config.method.toUpperCase() === 'GET'
-      ? Promise.resolve({ data: { expenses: [gifts], incomes: [], archived: [] } })
+      ? Promise.resolve({ data: { expenses: [listed], incomes: [], archived: [] } })
       : answerWrite(config),
   );
 });
@@ -283,5 +285,145 @@ describe('Edit category', () => {
     expect(mockToasts.shown).toEqual([
       { message: { tone: 'success', text: '“Gifts” archived' }, when: 'afterNavigation' },
     ]);
+  });
+});
+
+describe('Delete category over the editor', () => {
+  const deferWrite = () => {
+    const answer = { succeed: (_value: unknown) => {}, fail: (_reason: unknown) => {} };
+    answerWrite = () =>
+      new Promise((resolve, reject) => {
+        answer.succeed = resolve;
+        answer.fail = reject;
+      });
+    return answer;
+  };
+  const openEdit = () => renderEditor({ categoryId: 9, transactionType: TransactionType.EXPENSE });
+  const openQuestion = async () => {
+    fireEvent.press(screen.getByText('Delete category'));
+    await settle();
+  };
+  const goBack = async () => {
+    act(() => navigationRef.goBack());
+    await settle();
+  };
+  // The question's primary action shares its name with the screen's button, and renders after it.
+  const confirmDelete = () => fireEvent.press(screen.getAllByRole('button', { name: 'Delete category' }).at(-1)!);
+  const canSwipeBack = () => (navigationRef.getCurrentOptions() as { gestureEnabled?: boolean }).gestureEnabled;
+
+  it('closes only the question on Back from an unchanged editor, then Back leaves as before', async () => {
+    await openEdit();
+    await openQuestion();
+    expect(asked()).toEqual(['Archive “Gifts”?']);
+    expect(canSwipeBack()).toBe(false);
+
+    await goBack();
+    expect(asked()).toEqual([]);
+    expect(routeNames()).toEqual(WITH_EDITOR);
+    expect(canSwipeBack()).toBe(true);
+
+    await goBack();
+    expect(routeNames()).toEqual(CATEGORIES_ONLY);
+    expect(writes()).toEqual([]);
+  });
+
+  it('closes only the question on Back from a changed editor, keeping the name, then asks before discarding', async () => {
+    await openEdit();
+    fireEvent.changeText(nameField(), 'Presents');
+    await openQuestion();
+
+    await goBack();
+    expect(asked()).toEqual([]);
+    expect(routeNames()).toEqual(WITH_EDITOR);
+    expect(nameField().props.value).toBe('Presents');
+
+    await goBack();
+    expect(asked()).toEqual(['Discard changes?']);
+    expect(routeNames()).toEqual(WITH_EDITOR);
+  });
+
+  it.each([
+    ['an unchanged', null],
+    ['a changed', 'Presents'],
+  ])('holds %s editor while its archive runs, then leaves with one toast', async (_label, typed) => {
+    const answer = deferWrite();
+    await openEdit();
+    if (typed) fireEvent.changeText(nameField(), typed);
+    await openQuestion();
+    fireEvent.press(screen.getByRole('button', { name: 'Archive category' }));
+    await settle();
+    expect(writes()).toEqual([{ method: 'DELETE', url: '/spaces/1/categories/9', data: undefined }]);
+
+    await goBack();
+    expect(routeNames()).toEqual(WITH_EDITOR);
+    expect(asked()).toEqual(['Archive “Gifts”?']);
+    expect(canSwipeBack()).toBe(false);
+    expect(screen.getByRole('button', { name: 'Back to Categories' })).toBeDisabled();
+
+    await act(async () => answer.succeed({ data: { archived: true } }));
+    await settle();
+
+    expect(routeNames()).toEqual(CATEGORIES_ONLY);
+    expect(mockToasts.shown).toEqual([
+      { message: { tone: 'success', text: '“Gifts” archived' }, when: 'afterNavigation' },
+    ]);
+  });
+
+  it('deletes a category without history, keeps a rejected delete’s error in the question, and retries', async () => {
+    listed = { ...gifts, transaction_count: 0 };
+    const answer = deferWrite();
+    await openEdit();
+    await openQuestion();
+    expect(asked()).toEqual(['Delete “Gifts”?']);
+
+    confirmDelete();
+    await settle();
+    await act(async () => answer.fail({ response: { status: 409, data: { statusCode: 409, message: 'In use' } } }));
+    await settle();
+
+    expect(routeNames()).toEqual(WITH_EDITOR);
+    expect(asked()).toEqual(['Delete “Gifts”?']);
+    expect(screen.getByText('In use')).toBeTruthy();
+    expect(mockToasts.shown).toEqual([]);
+
+    answerWrite = () => Promise.resolve({ data: { archived: false } });
+    confirmDelete();
+    await settle();
+
+    expect(writes()).toHaveLength(2);
+    expect(routeNames()).toEqual(CATEGORIES_ONLY);
+    expect(mockToasts.shown).toEqual([
+      { message: { tone: 'success', text: '“Gifts” deleted' }, when: 'afterNavigation' },
+    ]);
+  });
+
+  it('goes when the space changes while the archive runs, and its late answer changes nothing', async () => {
+    const answer = deferWrite();
+    const { store } = await openEdit();
+    fireEvent.changeText(nameField(), 'Presents');
+    await openQuestion();
+    fireEvent.press(screen.getByRole('button', { name: 'Archive category' }));
+    await settle();
+
+    act(() => {
+      store.dispatch(activateSpace(2));
+    });
+    await settle();
+    expect(routeNames()).toEqual(CATEGORIES_ONLY);
+    expect(asked()).toEqual([]);
+
+    act(() =>
+      navigationRef.navigate(ScreenNames.CATEGORY_EDITOR_SCREEN, {
+        spaceId: 2,
+        transactionType: TransactionType.EXPENSE,
+      }),
+    );
+    await settle();
+    await act(async () => answer.succeed({ data: { archived: true } }));
+    await settle();
+
+    expect(routeNames()).toEqual(WITH_EDITOR);
+    expect(nameField().props.value).toBe('');
+    expect(mockToasts.shown).toEqual([]);
   });
 });

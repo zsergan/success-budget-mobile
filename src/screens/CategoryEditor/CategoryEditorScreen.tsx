@@ -173,8 +173,15 @@ const CategoryEditorForm = ({
     ? `${TYPE_LABEL[transactionType]} · ${categoryColorName(color)} · ${toBackendIcon(icon)} icon`
     : `${TYPE_LABEL[transactionType]} · ${countText}${category?.limit ? ` · in «${category.limit.name ?? 'group'}» limit` : ''}`;
 
-  // Back, however it is asked for, asks before it drops changes, and waits for a save that is under way.
-  const askDiscard = () => {
+  const isDeletionOpen = deletion.target !== null;
+
+  // Back, however it is asked for, first closes an open delete question, and waits while a save or delete runs;
+  // otherwise it asks before it drops changes.
+  const handleBack = () => {
+    if (isDeletionOpen) {
+      deletion.cancel();
+      return;
+    }
     if (isSubmitting) return;
 
     discardLock.ask((settle) => ({
@@ -194,11 +201,11 @@ const CategoryEditorForm = ({
     }));
   };
 
-  const mustAsk = !mustLeave && (hasChanges || isSubmitting);
+  const mustAsk = !mustLeave && (hasChanges || isSubmitting || isDeletionOpen);
   useEffect(() => {
     navigation.setOptions({ gestureEnabled: !mustAsk });
   }, [navigation, mustAsk]);
-  usePreventRemove(mustAsk, askDiscard);
+  usePreventRemove(mustAsk, handleBack);
 
   const footer = (
     <View style={[styles.footer, { paddingBottom: isKeyboardUp ? FOOTER_TOP : Math.max(bottom, FOOTER_TOP) }]}>
@@ -222,7 +229,7 @@ const CategoryEditorForm = ({
         contentContainerStyle={styles.container}
         header={{
           title: isNewCategory ? 'New category' : 'Edit category',
-          onBack: isSubmitting ? undefined : () => navigation.goBack(),
+          onBack: isSubmitting || deletion.isPending ? undefined : () => navigation.goBack(),
           backLabel: isFromTransaction ? 'Back to the transaction' : 'Back to Categories',
         }}
         footer={footer}

@@ -155,8 +155,9 @@ Edit limit leads to the editor (`useLimitInspection`).
   confirmation over the form) the swipe is off and `usePreventRemove`
   sends Back to the flow. An untouched form leaves with the swipe and
   closes its flow on `beforeRemove`. The category editor holds its own
-  Back the same way: it asks _Discard changes?_ when something was typed
-  and waits while a save runs.
+  Back the same way: an open delete question takes Back first (it closes
+  alone, or holds while its request runs); otherwise it asks _Discard
+  changes?_ when something was typed and waits while a save runs.
 - A result that ends the flow from the editor (a delete, a create found
   deleted) is a toast handed to the next screen with `showAfterNavigation`,
   before the flow ends.
