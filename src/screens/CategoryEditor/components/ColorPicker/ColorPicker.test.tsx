@@ -6,8 +6,6 @@ import type { CategoryColor } from '@shared/categoryColors';
 import { AppColor } from '@shared/enums';
 import ColorPicker from './ColorPicker';
 
-jest.mock('@gorhom/bottom-sheet', () => require('@gorhom/bottom-sheet/mock'));
-
 const renderPicker = (value: CategoryColor = AppColor.AMBER, saved?: CategoryColor) => {
   const onChange = jest.fn();
   const onPreview = jest.fn();

@@ -76,10 +76,12 @@ const useCategoryList = () => {
     }
   };
 
-  const toggleSortMode = () => {
+  const chooseSortMode = (mode: SortMode) => {
+    if (mode === sortMode) return;
+
     // Manual-order drags must submit the segment's complete active id list — clear any filter so it can't shrink it.
     setSearchQuery('');
-    setSortMode((mode) => (mode === 'manual' ? 'most-used' : 'manual'));
+    setSortMode(mode);
   };
 
   const handleReorder = async (orderedCategories: CategoryModel[]) => {
@@ -117,7 +119,7 @@ const useCategoryList = () => {
     changeSegment,
     counts: { expenses: expenses.length, income: incomes.length, archived: archived.length },
     sortMode,
-    toggleSortMode,
+    setSortMode: chooseSortMode,
     searchQuery,
     setSearchQuery,
     isSearching,

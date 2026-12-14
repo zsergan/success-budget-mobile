@@ -77,6 +77,14 @@ export type RootStackParamList = {
   // The full category list over the editor, for the same flow.
   [ScreenNames.TRANSACTION_CATEGORIES_SCREEN]: { spaceId: number };
   [ScreenNames.CATEGORIES_SCREEN]: undefined;
+  // New (no categoryId) or Edit category, in the space it was opened in. Opened from a transaction's form, `draft`
+  // names the draft a new category goes to and, from the full category list, that list's route, which leaves too.
+  [ScreenNames.CATEGORY_EDITOR_SCREEN]: {
+    spaceId: number;
+    categoryId?: number;
+    transactionType: TransactionType;
+    draft?: { draftId: number; listKey?: string };
+  };
   [ScreenNames.CREATE_SPACE_SCREEN]: undefined;
   [ScreenNames.MEMBERS_SCREEN]: undefined;
   // No params: a link's token stays in the invitation state, never in navigation.
@@ -174,7 +182,8 @@ export type IconType =
   | 'lock-open'
   | 'trend-up'
   | 'trend-down'
-  | 'undo';
+  | 'undo'
+  | 'reorder';
 
 export type TransactionTypeIconType = 'income' | 'expense';
 

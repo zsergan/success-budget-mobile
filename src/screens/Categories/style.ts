@@ -7,49 +7,13 @@ import theme from '@shared/theme';
 
 // Clears the add button; the screen adds the bottom inset, as the list runs under the bottom edge.
 export const listBottomGap = (layout: Pick<Layout, 'width'>) => scaleSpace(120, layout);
+// Categories.dc.html → 1: the first row starts 14 pt below the glass header's controls.
+export const listTopGap = (layout: Pick<Layout, 'width'>) => scaleSpace(14, layout);
 
 const createStyles = ({ colors, elevation }: ColorTheme, layout: Layout) =>
   StyleSheet.create({
     root: {
       flex: 1,
-    },
-    searchRow: {
-      marginTop: scaleSpace(theme.spacing.sm, layout),
-      marginHorizontal: scaleSpace(theme.spacing.xl, layout),
-      marginBottom: scaleSpace(theme.spacing.sm, layout),
-      minHeight: 44,
-      borderRadius: theme.radius.md,
-      paddingHorizontal: scaleSpace(theme.spacing.md, layout),
-      flexDirection: 'row',
-      alignItems: 'center',
-      columnGap: scaleSpace(theme.spacing.sm, layout),
-      backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.hairline,
-    },
-    searchRowActive: {
-      borderWidth: 1.5,
-      borderColor: colors.accent,
-    },
-    searchInput: {
-      flex: 1,
-      fontFamily: theme.fonts.medium,
-      fontSize: scaleFont(theme.fontSizes.bodySm, layout),
-      // Plus Jakarta Sans Medium collapses its spacing in a TextInput, as in Form/Input.
-      letterSpacing: 0.2,
-      color: colors.text,
-      padding: 0,
-    },
-    resultNote: {
-      marginHorizontal: scaleSpace(theme.spacing.xl, layout),
-      marginBottom: scaleSpace(theme.spacing.sm, layout),
-      fontFamily: theme.fonts.semiBold,
-      fontSize: scaleFont(theme.fontSizes.micro, layout),
-      color: colors.muted,
-    },
-    segmentedWrap: {
-      marginHorizontal: scaleSpace(theme.spacing.xl, layout),
-      marginBottom: scaleSpace(theme.spacing.md, layout),
     },
     body: {
       flex: 1,

@@ -71,6 +71,29 @@ describe('FilterChip', () => {
     expect(labelColor('Income')).toBe(colors.bg);
   });
 
+  it('rings its fill in the text colour and reads as expanded while its menu is open', () => {
+    const { colors } = colorThemes.light;
+    const chip = (isOpen: boolean) => (
+      <FilterChip
+        label="Most used"
+        isActive={false}
+        onPress={jest.fn()}
+        accessibilityLabel="Most used. Change filter"
+        isOpen={isOpen}
+      />
+    );
+    const { rerender } = render(chip(false));
+    const button = () => screen.getByRole('button', { name: 'Most used. Change filter' });
+
+    expect(button().props.accessibilityState).toEqual({ expanded: false });
+    expect(fillOf('Most used').borderWidth).toBeUndefined();
+
+    rerender(chip(true));
+
+    expect(button().props.accessibilityState).toEqual({ expanded: true });
+    expect(fillOf('Most used')).toMatchObject({ borderWidth: 1.5, borderColor: colors.text });
+  });
+
   it('keeps the chevron on an active filter that cannot be cleared here', () => {
     render(
       <FilterChip label="March 2026" isActive onPress={jest.fn()} accessibilityLabel="March 2026. Change filter" />,

@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { LinearGradient } from 'expo-linear-gradient';
-import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 
 import Icon from '@components/Icon/Icon';
+import { useRevealWhileFocused } from '@components/RootLayout/FieldReveal';
 import useCategoryAppearance from '@hooks/useCategoryAppearance';
 import useTheme from '@hooks/useTheme';
 import useThemedStyles from '@hooks/useThemedStyles';
@@ -64,6 +64,9 @@ const CustomColorPanel = ({ initial, draft, saved, icon, onPreview, onApply, onC
   const [lastValid, setLastValid] = useState<CustomColor>(initial);
   const [svArea, setSvArea] = useState<Area>({ width: 0, height: 0 });
   const [hueWidth, setHueWidth] = useState(0);
+  const hexRef = useRef<View>(null);
+  const [isHexFocused, setHexFocused] = useState(false);
+  const hexReveal = useRevealWhileFocused(hexRef, isHexFocused);
 
   const valid = parseHexInput(input);
   const shown = valid ?? lastValid;
@@ -193,12 +196,14 @@ const CustomColorPanel = ({ initial, draft, saved, icon, onPreview, onApply, onC
         </View>
       </GestureDetector>
 
-      <View style={styles.hexRow}>
+      <View style={styles.hexRow} ref={hexRef} onLayout={hexReveal.onLayout}>
         <View style={styles.hexColumn}>
           <Text style={styles.fieldLabel}>HEX</Text>
           <View style={[styles.hexField, valid ? styles.hexFieldValid : styles.hexFieldInvalid]}>
-            <BottomSheetTextInput
+            <TextInput
               keyboardAppearance={scheme}
+              onFocus={() => setHexFocused(true)}
+              onBlur={() => setHexFocused(false)}
               style={styles.hexInput}
               value={input}
               onChangeText={typeHex}

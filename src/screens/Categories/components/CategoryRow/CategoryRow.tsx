@@ -80,7 +80,7 @@ const CategoryRow = ({
           </TouchableOpacity>
         ) : manual ? (
           <TouchableOpacity onPressIn={onDrag} hitSlop={8}>
-            <Icon name="list" size={18} color={colors.muted} strokeWidth={2} />
+            <Icon name="reorder" size={18} color={colors.muted} strokeWidth={2} />
           </TouchableOpacity>
         ) : (
           <Icon name="forward" size={16} color={colors.muted} strokeWidth={2} />

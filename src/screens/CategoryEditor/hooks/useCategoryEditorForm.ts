@@ -1,22 +1,16 @@
 import * as yup from 'yup';
-import { useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
-import { useBottomSheet } from '@gorhom/bottom-sheet';
 
 import type { CreateCategoryRequest, UpdateCategoryRequest } from '@api/dto';
 import type { CategoryModel } from '@api/models';
 import { toBackendIcon } from '@api/models';
-import { requireSpaceId } from '@redux/api/baseApi';
-import { useAppSelector } from '@redux/hooks';
 import { useCreateCategoryMutation, useUpdateCategoryMutation } from '@redux/state/category/api';
-import { selectCurrentSpaceId } from '@redux/state/space/selectors';
 import type { CategoryColor } from '@shared/categoryColors';
 import { normalizeCategoryColor } from '@shared/categoryColors';
 import { AppColor, TransactionType } from '@shared/enums';
 import type { IconType } from '@shared/types';
 import { CATEGORY_ICON_LIST } from '@shared/icons';
-import { useSheetPresentation } from '@components/Modals/BottomSheetModal/sheetPresentation';
 import { useFormSubmitHandler } from '@hooks';
 
 export const NAME_MAX_LENGTH = 20;
@@ -41,26 +35,25 @@ const schema = yup.object().shape({
 });
 
 interface UseCategoryEditorFormProps {
+  // The space the editor was opened in; the category is saved there.
+  spaceId: number;
   category?: CategoryModel;
   defaultTransactionType?: TransactionType;
-  onSaved?: (category: CategoryModel) => void;
+  // Runs even once the screen has gone; the screen decides whether the answer is still its own.
+  onSaved: (category: CategoryModel) => void;
 }
 
-const useCategoryEditorForm = ({ category, defaultTransactionType, onSaved }: UseCategoryEditorFormProps) => {
+const useCategoryEditorForm = ({ spaceId, category, defaultTransactionType, onSaved }: UseCategoryEditorFormProps) => {
   const isNewCategory = !category;
-  const spaceId = useAppSelector(selectCurrentSpaceId);
   const [createCategory] = useCreateCategoryMutation();
   const [updateCategory] = useUpdateCategoryMutation();
-  const { close } = useBottomSheet();
-  const presentation = useSheetPresentation();
-  const submittedInRef = useRef<number | undefined>(undefined);
 
   const {
     control,
     handleSubmit,
     watch,
     reset,
-    formState: { isSubmitting, isSubmitSuccessful },
+    formState: { isSubmitting, isSubmitSuccessful, isDirty },
   } = useForm({
     resolver: yupResolver(schema),
     defaultValues: {
@@ -75,8 +68,6 @@ const useCategoryEditorForm = ({ category, defaultTransactionType, onSaved }: Us
     handleSubmit,
     formState: { isSubmitting, isSubmitSuccessful },
     onSubmit: async (formData) => {
-      submittedInRef.current = presentation?.current().id;
-
       if (isNewCategory) {
         const payload: CreateCategoryRequest = {
           name: formData.name.trim(),
@@ -85,7 +76,7 @@ const useCategoryEditorForm = ({ category, defaultTransactionType, onSaved }: Us
           color: formData.color,
         };
 
-        return createCategory({ spaceId: requireSpaceId(spaceId), data: payload }).unwrap();
+        return createCategory({ spaceId, data: payload }).unwrap();
       }
 
       const payload: UpdateCategoryRequest = {
@@ -94,16 +85,9 @@ const useCategoryEditorForm = ({ category, defaultTransactionType, onSaved }: Us
         color: formData.color,
       };
 
-      return updateCategory({ spaceId: requireSpaceId(spaceId), categoryId: category.id, data: payload }).unwrap();
+      return updateCategory({ spaceId, categoryId: category.id, data: payload }).unwrap();
     },
-    onSuccess: (saved) => {
-      // An answer that comes once this showing is closing or gone is not its result: the sheet's next one stays open.
-      const now = presentation?.current();
-      if (now && (now.id !== submittedInRef.current || now.isClosing)) return;
-
-      onSaved?.(saved);
-      close();
-    },
+    onSuccess: onSaved,
     reset,
   });
 
@@ -113,6 +97,9 @@ const useCategoryEditorForm = ({ category, defaultTransactionType, onSaved }: Us
     watch,
     onSubmit,
     isSubmitDisabled,
+    isSubmitting,
+    // Changes not saved yet; Back asks before it drops them.
+    hasChanges: isDirty && !isSubmitSuccessful,
     submitError,
   };
 };

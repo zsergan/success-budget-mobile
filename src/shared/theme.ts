@@ -54,6 +54,8 @@ export interface ThemeElevation {
   toast: ViewStyle;
   // Something lifted over the content for a moment: a dragged row, a chart tooltip.
   lifted: ViewStyle;
+  // A menu card under its trigger (Foundation → 3 · Menu).
+  menu: ViewStyle;
 }
 
 // The slate gradient card the Total limit is drawn on, with its own text and inset tones.
@@ -199,6 +201,7 @@ const lightElevation: ThemeElevation = {
     shadowRadius: 14,
     elevation: 6,
   },
+  menu: { boxShadow: '0 18px 40px -14px rgba(29, 36, 48, 0.45), 0 0 0 0.5px rgba(29, 36, 48, 0.1)' },
 };
 
 // A shadow barely reads on a dark background, so surfaces there separate by tone and hairlines instead.
@@ -231,6 +234,7 @@ const darkElevation: ThemeElevation = {
     shadowRadius: 14,
     elevation: 6,
   },
+  menu: { boxShadow: '0 18px 40px -14px rgba(0, 0, 0, 0.8), 0 0 0 0.5px rgba(255, 255, 255, 0.1)' },
 };
 
 // Per Limits.dc.html's Total limit card ("Slate gradient"); angle and stops in TotalLimitCard.

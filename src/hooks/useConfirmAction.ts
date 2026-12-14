@@ -53,10 +53,12 @@ const useConfirmAction = <T>() => {
   const cancel = () => setState((current) => (current.isPending ? current : IDLE));
 
   // `completed` describes what the request did; it is shown once the dialog has finished closing, if the user is still
-  // on the screen, session and space it was asked in.
+  // on the screen, session and space it was asked in. A result that takes its screen away passes `leave`, which runs
+  // on success instead, the message handed on to the screen it leaves for.
   const confirm = async <R>(
     action: (target: T, spaceId: number) => UnwrappableResult<R>,
     completed?: (result: R, target: T) => ToastMessage,
+    leave?: () => void,
   ) => {
     const operation = isRequestCurrent ? request : null;
 
@@ -77,7 +79,12 @@ const useConfirmAction = <T>() => {
 
     try {
       const result = await action(operation.target, operation.spaceId).unwrap();
-      if (completed && isOperationCurrent()) ticket.showAfterSheetsClose(completed(result, operation.target));
+      if (leave && isOperationCurrent()) {
+        if (completed) ticket.showAfterNavigation(completed(result, operation.target));
+        leave();
+      } else if (completed && isOperationCurrent()) {
+        ticket.showAfterSheetsClose(completed(result, operation.target));
+      }
       settle(IDLE);
     } catch (actionError) {
       settle({ request: operation, isPending: false, error: getErrorMessage(actionError) });

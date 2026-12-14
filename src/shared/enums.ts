@@ -40,6 +40,7 @@ export enum ScreenNames {
   STATS_TRANSACTIONS_SCREEN = 'StatsTransactionsScreen',
   SETTINGS_TAB = 'Settings',
   CATEGORIES_SCREEN = 'CategoriesScreen',
+  CATEGORY_EDITOR_SCREEN = 'CategoryEditorScreen',
   CREATE_SPACE_SCREEN = 'CreateSpaceScreen',
   MEMBERS_SCREEN = 'MembersScreen',
   ACCEPT_INVITE_SCREEN = 'AcceptInviteScreen',

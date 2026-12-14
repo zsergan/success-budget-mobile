@@ -24,6 +24,10 @@ interface Props {
   leading?: ReactNode;
   // In a glass header the default chip takes the glass tint instead of the track.
   isOnGlass?: boolean;
+  // A chip that opens a menu: a text-colour ring while the menu is open (Foundation → 3 · Menu).
+  isOpen?: boolean;
+  // A pushed header's trailing chip keeps its size whatever the text size.
+  isFixedSize?: boolean;
 }
 
 // A list filter: the value with a chevron that opens its choices; an active one is cleared with ×.
@@ -36,6 +40,8 @@ const FilterChip = ({
   clearAccessibilityLabel,
   leading,
   isOnGlass = false,
+  isOpen,
+  isFixedSize = false,
 }: Props) => {
   const { colors } = useTheme().colorTheme;
   const styles = useThemedStyles(createStyles);
@@ -53,6 +59,7 @@ const FilterChip = ({
           isOnGlass && styles.fillGlass,
           isPressed && !isActive && styles.fillPressed,
           isActive && styles.fillActive,
+          isOpen && styles.fillOpen,
         ]}
         pointerEvents="none"
       />
@@ -66,10 +73,19 @@ const FilterChip = ({
         onBlur={() => blur('body')}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
+        accessibilityState={isOpen === undefined ? undefined : { expanded: isOpen }}
       >
         {leading && <View style={styles.leading}>{isActive ? <InverseTheme>{leading}</InverseTheme> : leading}</View>}
 
-        <Text style={[styles.label, isOnGlass && styles.labelGlass, isActive && styles.labelActive]} numberOfLines={1}>
+        <Text
+          style={[
+            styles.label,
+            isOnGlass && styles.labelGlass,
+            isFixedSize && styles.labelFixed,
+            isActive && styles.labelActive,
+          ]}
+          numberOfLines={1}
+        >
           {label}
         </Text>
 
