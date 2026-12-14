@@ -525,7 +525,7 @@ describe('TransactionsScreen', () => {
 
     expect(list.getByText('Taxi')).toBeTruthy();
     expect(list.getByText('Income')).toBeTruthy();
-    expect(list.getByTestId('search-status')).toBeTruthy();
+    expect(list.queryByTestId('search-status')).toBeNull();
     expect(screen.getByRole('button', { name: 'Search transactions' })).toBeTruthy();
     expect(screen.getByText('History')).toBeTruthy();
     expect(list.queryByText('History')).toBeNull();
@@ -1006,7 +1006,7 @@ describe('TransactionsScreen', () => {
       expect(screen.getByText('Coffee')).toBeTruthy();
     });
 
-    it('keeps one field and one status row before, through and after a whole search', async () => {
+    it('keeps one field through a whole search, and one status row while a search is sent', async () => {
       let answer: (value: unknown) => void = () => {};
       mockedRequest.mockImplementation(({ url, params }: RequestConfig) => {
         if (url !== FEED) return Promise.resolve({ data: null });
@@ -1015,22 +1015,24 @@ describe('TransactionsScreen', () => {
       });
       renderTransactions(undefined);
       await settle();
-      const statusRow = screen.getByTestId('search-status');
+      expect(screen.queryByTestId('search-status')).toBeNull();
 
       const field = await openSearch();
       const isSameField = () => screen.getByPlaceholderText('Search description or category') === field;
-      expect(screen.getByTestId('search-status')).toBe(statusRow);
+      expect(screen.queryByTestId('search-status')).toBeNull();
 
       fireEvent.changeText(field, 'coffee');
       fireEvent(field, 'submitEditing');
       await settle();
       expect(screen.getByText('Searching…')).toBeTruthy();
       expect(isSameField()).toBe(true);
+      const statusRow = screen.getByTestId('search-status');
 
       await act(async () => answer({ data: feedDto([coffee]) }));
       await settle();
       expect(screen.getByText('1 match')).toBeTruthy();
       expect(isSameField()).toBe(true);
+      expect(screen.getByTestId('search-status')).toBe(statusRow);
 
       fireEvent.changeText(field, 'tea');
       fireEvent(field, 'submitEditing');
@@ -1045,12 +1047,12 @@ describe('TransactionsScreen', () => {
 
       fireEvent.press(screen.getByLabelText('Clear search'));
       await settle();
-      expect(screen.getByTestId('search-status')).toBe(statusRow);
+      expect(screen.queryByTestId('search-status')).toBeNull();
       expect(isSameField()).toBe(true);
 
       fireEvent.press(screen.getByText('Cancel'));
       await settle();
-      expect(screen.getByTestId('search-status')).toBe(statusRow);
+      expect(screen.queryByTestId('search-status')).toBeNull();
     });
 
     it('keeps the text and says the totals are unknown when a search fails, and Retry asks again', async () => {
