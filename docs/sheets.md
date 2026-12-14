@@ -62,6 +62,13 @@ gesture of its own.
   from its top. Any drag puts the keyboard away first
   (`enableBlurKeyboardOnGesture`): a content drag with the keyboard up
   otherwise left the sheet halfway down beneath it.
+- A control inside a sheet that follows a drag (the custom colour's
+  saturation area and hue bar) takes it with its own Gesture Handler pan
+  (`minDistance(0)`), which starts before the sheet's or the scroll view's
+  pan can. A JS responder cannot keep it: the sheet's native pan cancels it
+  after a few points, even with `onResponderTerminationRequest` refusing.
+  As anywhere on iOS, a touch on a scroll view still moving after a flick
+  belongs to the scroll.
 - Android Back does what a backdrop tap does. An owner that answers Back
   itself with `useBackPress` (the flow, confirmations, the currency sheet,
   limit inspection, the category and date sheets of the editor) passes
