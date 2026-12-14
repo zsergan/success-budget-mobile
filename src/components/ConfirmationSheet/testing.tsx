@@ -95,14 +95,27 @@ export const swipeDownSheet = () =>
     if (sheet && sheet.props.enablePanDownToClose !== false) sheet.dismiss();
   });
 
-// As the library's backdrop: its onPress, then a close when its press behaviour says so.
+type BackdropElement = ReactElement<{ onPress?: () => void; pressBehavior?: string }>;
+
+// A tap as on a device: the owner's backdrop hands it to the owner; the library's takes none with
+// pressBehavior 'none', not even for its onPress, and with 'close' closes the sheet after its onPress.
+export const tapBackdrop = (backdrop: BackdropElement | undefined, close: () => void) => {
+  if (!backdrop) return;
+  // Required here: this file is loaded while '@gorhom/bottom-sheet' is being mocked, and the backdrop imports it.
+  const OwnedBackdrop = jest.requireActual('@components/Modals/BottomSheetModal/OwnedBackdrop').default;
+  if (backdrop.type === OwnedBackdrop) {
+    backdrop.props.onPress?.();
+    return;
+  }
+  if (backdrop.props.pressBehavior === 'none') return;
+  backdrop.props.onPress?.();
+  if (backdrop.props.pressBehavior === 'close') close();
+};
+
 export const pressSheetBackdrop = () =>
   act(() => {
     const sheet = topSheet();
-    const backdrop = sheet?.props.backdropComponent?.({}) as
-      { props: { onPress?: () => void; pressBehavior?: string } } | undefined;
-    backdrop?.props.onPress?.();
-    if (backdrop?.props.pressBehavior === 'close') sheet?.dismiss();
+    if (sheet) tapBackdrop(sheet.props.backdropComponent?.({}) as BackdropElement | undefined, sheet.dismiss);
   });
 
 export const holdDismissals = () => {

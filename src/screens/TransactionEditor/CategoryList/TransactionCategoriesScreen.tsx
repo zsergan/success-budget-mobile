@@ -90,7 +90,11 @@ const TransactionCategoriesScreen = ({ navigation, route }: Props) => {
         trailing: load === 'ready' && <Text style={styles.count}>{categories.length}</Text>,
       }}
     >
-      <FrameScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+      <FrameScrollView
+        contentContainerStyle={styles.body}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      >
         {load !== 'ready' && <SectionLoad load={load} name="categories" onRetry={categoriesQuery.refetch} />}
 
         {categories.length > SEARCH_THRESHOLD && (

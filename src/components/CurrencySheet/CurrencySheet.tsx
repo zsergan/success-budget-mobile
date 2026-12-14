@@ -216,7 +216,7 @@ const CurrencySheet = ({
   };
 
   return (
-    <BottomModal ref={ref} snapPoint="85%" topInset={insets.top} showHandle onDismiss={handleDismiss}>
+    <BottomModal ref={ref} snapPoint="85%" topInset={insets.top} showHandle handlesBackPress onDismiss={handleDismiss}>
       <View style={styles.root}>
         <View style={styles.header}>
           {isBrowsing && !isSearching && (

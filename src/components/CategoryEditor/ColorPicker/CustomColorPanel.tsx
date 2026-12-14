@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import type { GestureResponderEvent, LayoutChangeEvent } from 'react-native';
+import type { LayoutChangeEvent } from 'react-native';
 import { Text, TouchableOpacity, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 
@@ -41,14 +42,16 @@ interface Area {
 
 const fraction = (value: number, size: number) => (size > 0 ? Math.min(1, Math.max(0, value / size)) : 0);
 
-// A drag area of its own: a touch that starts here stays here, so neither the sheet nor its scroll takes it over.
-const dragHandlers = (onMove: (event: GestureResponderEvent) => void) => ({
-  onStartShouldSetResponder: () => true,
-  onMoveShouldSetResponder: () => true,
-  onResponderTerminationRequest: () => false,
-  onResponderGrant: onMove,
-  onResponderMove: onMove,
-});
+// A touch that starts in a control stays with it. A JS responder cannot hold it: the sheet's native pan takes over
+// after a few points. This pan starts on the first movement, before the sheet's or the scroll view's can.
+const controlDrag = (onPick: (x: number, y: number) => void, testId: string) =>
+  Gesture.Pan()
+    .minDistance(0)
+    .shouldCancelWhenOutside(false)
+    .runOnJS(true)
+    .withTestId(testId)
+    .onBegin(({ x, y }) => onPick(x, y))
+    .onUpdate(({ x, y }) => onPick(x, y));
 
 // The custom colour of the draft, picked by saturation and brightness, hue, or six hex digits. Nothing reaches the
 // draft until Apply; a partly typed HEX stays here, and the preview keeps the last complete colour.
@@ -77,19 +80,15 @@ const CustomColorPanel = ({ initial, draft, saved, icon, onPreview, onApply, onC
     onPreview(color);
   };
 
-  const pickSv = ({ nativeEvent }: GestureResponderEvent) => {
-    const next = {
-      ...hsv,
-      s: fraction(nativeEvent.locationX, svArea.width),
-      v: 1 - fraction(nativeEvent.locationY, svArea.height),
-    };
+  const svDrag = controlDrag((x, y) => {
+    const next = { ...hsv, s: fraction(x, svArea.width), v: 1 - fraction(y, svArea.height) };
     take(hsvToHex(next), next);
-  };
+  }, 'custom-colour-sv-drag');
 
-  const pickHue = ({ nativeEvent }: GestureResponderEvent) => {
-    const next = { ...hsv, h: fraction(nativeEvent.locationX, hueWidth) * 360 };
+  const hueDrag = controlDrag((x) => {
+    const next = { ...hsv, h: fraction(x, hueWidth) * 360 };
     take(hsvToHex(next), next);
-  };
+  }, 'custom-colour-hue-drag');
 
   const step = (change: Partial<Hsv>) => {
     const next = {
@@ -130,67 +129,69 @@ const CustomColorPanel = ({ initial, draft, saved, icon, onPreview, onApply, onC
         <Text style={styles.panelStatus}>{status}</Text>
       </View>
 
-      <View
-        style={[styles.svArea, { backgroundColor: hueColor }]}
-        onLayout={({ nativeEvent }: LayoutChangeEvent) =>
-          setSvArea({ width: nativeEvent.layout.width, height: nativeEvent.layout.height })
-        }
-        accessible
-        accessibilityRole="adjustable"
-        accessibilityLabel="Saturation and brightness"
-        accessibilityValue={{ text: `Saturation ${percent(hsv.s)}, brightness ${percent(hsv.v)}` }}
-        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-        onAccessibilityAction={({ nativeEvent }) =>
-          step({ v: hsv.v + (nativeEvent.actionName === 'increment' ? 0.1 : -0.1) })
-        }
-        {...dragHandlers(pickSv)}
-      >
-        <LinearGradient
-          style={styles.fill}
-          colors={[WHITE, clear(WHITE)]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          pointerEvents="none"
-        />
-        <LinearGradient
-          style={styles.fill}
-          colors={[clear(BLACK), BLACK]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 0, y: 1 }}
-          pointerEvents="none"
-        />
+      <GestureDetector gesture={svDrag}>
         <View
-          pointerEvents="none"
-          style={[styles.svThumb, { left: hsv.s * svArea.width - 10, top: (1 - hsv.v) * svArea.height - 10 }]}
+          style={[styles.svArea, { backgroundColor: hueColor }]}
+          onLayout={({ nativeEvent }: LayoutChangeEvent) =>
+            setSvArea({ width: nativeEvent.layout.width, height: nativeEvent.layout.height })
+          }
+          accessible
+          accessibilityRole="adjustable"
+          accessibilityLabel="Saturation and brightness"
+          accessibilityValue={{ text: `Saturation ${percent(hsv.s)}, brightness ${percent(hsv.v)}` }}
+          accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+          onAccessibilityAction={({ nativeEvent }) =>
+            step({ v: hsv.v + (nativeEvent.actionName === 'increment' ? 0.1 : -0.1) })
+          }
         >
-          <View style={[styles.thumbInner, { backgroundColor: shown }]} />
+          <LinearGradient
+            style={styles.fill}
+            colors={[WHITE, clear(WHITE)]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            pointerEvents="none"
+          />
+          <LinearGradient
+            style={styles.fill}
+            colors={[clear(BLACK), BLACK]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 0, y: 1 }}
+            pointerEvents="none"
+          />
+          <View
+            pointerEvents="none"
+            style={[styles.svThumb, { left: hsv.s * svArea.width - 10, top: (1 - hsv.v) * svArea.height - 10 }]}
+          >
+            <View style={[styles.thumbInner, { backgroundColor: shown }]} />
+          </View>
         </View>
-      </View>
+      </GestureDetector>
 
-      <View
-        style={styles.hueBar}
-        onLayout={({ nativeEvent }: LayoutChangeEvent) => setHueWidth(nativeEvent.layout.width)}
-        accessible
-        accessibilityRole="adjustable"
-        accessibilityLabel="Hue"
-        accessibilityValue={{ min: 0, max: 360, now: Math.round(hsv.h) }}
-        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-        onAccessibilityAction={({ nativeEvent }) =>
-          step({ h: hsv.h + (nativeEvent.actionName === 'increment' ? 10 : -10) })
-        }
-        {...dragHandlers(pickHue)}
-      >
-        <LinearGradient
-          style={styles.hueTrack}
-          colors={HUE_STOPS}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          pointerEvents="none"
-        />
-        <View pointerEvents="none" style={[styles.hueThumbOuter, { left: (hsv.h / 360) * hueWidth - 11 }]}>
-          <View style={[styles.thumbInner, { backgroundColor: hueColor }]} />
+      <GestureDetector gesture={hueDrag}>
+        <View
+          style={styles.hueBar}
+          onLayout={({ nativeEvent }: LayoutChangeEvent) => setHueWidth(nativeEvent.layout.width)}
+          accessible
+          accessibilityRole="adjustable"
+          accessibilityLabel="Hue"
+          accessibilityValue={{ min: 0, max: 360, now: Math.round(hsv.h) }}
+          accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+          onAccessibilityAction={({ nativeEvent }) =>
+            step({ h: hsv.h + (nativeEvent.actionName === 'increment' ? 10 : -10) })
+          }
+        >
+          <LinearGradient
+            style={styles.hueTrack}
+            colors={HUE_STOPS}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            pointerEvents="none"
+          />
+          <View pointerEvents="none" style={[styles.hueThumbOuter, { left: (hsv.h / 360) * hueWidth - 11 }]}>
+            <View style={[styles.thumbInner, { backgroundColor: hueColor }]} />
+          </View>
         </View>
-      </View>
+      </GestureDetector>
 
       <View style={styles.hexRow}>
         <View style={styles.hexColumn}>

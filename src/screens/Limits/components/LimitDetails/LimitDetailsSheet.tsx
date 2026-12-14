@@ -64,7 +64,13 @@ const LimitDetailsSheet = ({ inspection, currencyCode, refresh, onClose, onEdit,
 
   return (
     // The keyboard raises it only as far as the status bar, so the title and Close stay in view.
-    <BottomModal ref={ref} fitContent topInset={top + theme.spacing.sm} onDismiss={() => onDismissed(settleDismiss())}>
+    <BottomModal
+      ref={ref}
+      fitContent
+      topInset={top + theme.spacing.sm}
+      handlesBackPress
+      onDismiss={() => onDismissed(settleDismiss())}
+    >
       {shown && (
         <LimitDetails
           key={shown.key}

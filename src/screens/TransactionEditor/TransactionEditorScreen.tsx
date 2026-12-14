@@ -157,7 +157,7 @@ const TransactionEditorScreen = ({ navigation, route }: Props) => {
         )}
       </KeyboardAvoidingView>
 
-      <BottomModal ref={dateSheetRef} fitContent onDismiss={handleDateDismiss}>
+      <BottomModal ref={dateSheetRef} fitContent handlesBackPress onDismiss={handleDateDismiss}>
         {lastPicking !== null && (
           <DatePanel pending={picking ?? lastPicking} onCancel={() => dispatch(panelClosed())} />
         )}

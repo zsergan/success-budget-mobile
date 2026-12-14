@@ -1,4 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { State } from 'react-native-gesture-handler';
+import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 
 import type { CategoryColor } from '@shared/categoryColors';
 import { AppColor } from '@shared/enums';
@@ -16,6 +18,21 @@ const renderPicker = (value: CategoryColor = AppColor.AMBER, saved?: CategoryCol
 };
 
 const hexField = () => screen.getByLabelText('Hex colour');
+// A re-rendered gesture takes its new callbacks in a microtask.
+const layout = async (label: string, width: number, height: number) => {
+  fireEvent(screen.getByLabelText(label), 'layout', { nativeEvent: { layout: { width, height } } });
+  await act(async () => {});
+};
+const drag = (testId: string, points: { x: number; y: number }[]) => {
+  const [first, ...rest] = points;
+  act(() =>
+    fireGestureHandler(getByGestureTestId(testId), [
+      { state: State.BEGAN, ...first },
+      ...rest.map((point) => ({ state: State.ACTIVE, ...point })),
+      { state: State.END, ...points[points.length - 1] },
+    ]),
+  );
+};
 const apply = () => screen.getByRole('button', { name: 'Apply' });
 
 describe('ColorPicker', () => {
@@ -129,6 +146,42 @@ describe('ColorPicker', () => {
 
     expect(hexField().props.value).toBe('#FF2A00');
     expect(onPreview).toHaveBeenLastCalledWith('#FF2A00');
+  });
+
+  it('follows a drag across saturation and brightness to where the finger lifts', async () => {
+    const { onChange, onPreview } = renderPicker('#FF0000');
+    fireEvent.press(screen.getByRole('radio', { name: 'Custom colour' }));
+    await layout('Saturation and brightness', 200, 100);
+
+    drag('custom-colour-sv-drag', [
+      { x: 60, y: 15 },
+      { x: 100, y: 50 },
+      { x: 140, y: 85 },
+    ]);
+
+    expect(screen.getByLabelText('Saturation and brightness').props.accessibilityValue).toEqual({
+      text: 'Saturation 70%, brightness 15%',
+    });
+    expect(hexField().props.value).toBe('#260B0B');
+    expect(onPreview).toHaveBeenLastCalledWith('#260B0B');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('picks the hue under the finger, from its first touch through a drag either way', async () => {
+    renderPicker('#FF0000');
+    fireEvent.press(screen.getByRole('radio', { name: 'Custom colour' }));
+    await layout('Hue', 360, 24);
+
+    drag('custom-colour-hue-drag', [{ x: 240, y: 12 }]);
+    expect(screen.getByLabelText('Hue').props.accessibilityValue).toMatchObject({ now: 240 });
+
+    drag('custom-colour-hue-drag', [
+      { x: 300, y: 12 },
+      { x: 200, y: 12 },
+      { x: 120, y: 12 },
+    ]);
+    expect(screen.getByLabelText('Hue').props.accessibilityValue).toMatchObject({ now: 120 });
+    expect(hexField().props.value).toBe('#00FF00');
   });
 
   it('says when a very light colour is drawn darker for its icon', () => {
