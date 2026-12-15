@@ -2632,7 +2632,7 @@ describe('TransactionFlowSheet', () => {
     expect(flow()?.draft?.amount).toBe('1234.50');
     expect(screen.getByLabelText('Amount').props.value).toBe('1 234.50');
     expect(screen.getByText('Save expense')).toBeEnabled();
-    expect(screen.getByText('−', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByText(/^[+−]$/, { includeHiddenElements: true })).toBeNull();
   });
 
   it.each(['1,234.50', '1.234,50', '1 234,50', '1234.50'])('creates with the value of a pasted %j', async (pasted) => {

@@ -337,7 +337,6 @@ const TransactionEditor = ({
               onChange={(amount) => change({ amount })}
               autoFocus={flow.view.name === 'create' && flow.view.focusAmount}
               typeColor={typeColor}
-              isIncome={isIncome}
               currencyCode={currencyCode}
               error={amountError}
               onFocusChange={setAmountFocused}
