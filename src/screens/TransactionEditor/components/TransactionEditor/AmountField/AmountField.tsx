@@ -5,7 +5,7 @@ import useThemedStyles from '@hooks/useThemedStyles';
 import { useEffect, useRef, useState } from 'react';
 import { Text, TextInput, useWindowDimensions, View } from 'react-native';
 
-import createStyles, { amountFontSize, amountInputHeight, signSlotWidth } from './style';
+import createStyles, { amountFontSize, amountInputHeight } from './style';
 import { currencySymbol } from '@shared/utils/currency';
 
 interface Props {
@@ -13,7 +13,6 @@ interface Props {
   onChange: (value: string) => void;
   autoFocus: boolean;
   typeColor: string;
-  isIncome: boolean;
   currencyCode?: string;
   // Why a typed or pasted value is not an amount; empty input is not an error here.
   error?: string;
@@ -21,18 +20,9 @@ interface Props {
   onFocusChange?: (isFocused: boolean) => void;
 }
 
-// Only an amount gets in, and its thousands show apart as they are typed; the draft keeps it plain. The sign comes
-// from the type.
-const AmountField = ({
-  value,
-  onChange,
-  autoFocus,
-  typeColor,
-  isIncome,
-  currencyCode,
-  error,
-  onFocusChange,
-}: Props) => {
+// Only an amount gets in, and its thousands show apart as they are typed; the draft keeps it plain. No sign: the type
+// colour carries it.
+const AmountField = ({ value, onChange, autoFocus, typeColor, currencyCode, error, onFocusChange }: Props) => {
   const { scheme, colorTheme } = useTheme();
   const { colors } = colorTheme;
   const styles = useThemedStyles(createStyles);
@@ -47,7 +37,6 @@ const AmountField = ({
     if (autoFocus) inputRef.current?.focus();
   }, [autoFocus]);
 
-  const hasValue = value.trim() !== '';
   const textProps = useAmountInput(value, onChange);
   const fontSize = amountFontSize(textProps.value);
   const lineColor = error ? colors.danger : isFocused ? typeColor : colors.hairline;
@@ -57,17 +46,6 @@ const AmountField = ({
       <Text style={styles.label}>Amount</Text>
 
       <View style={[styles.row, { borderBottomColor: lineColor }, (isFocused || !!error) && styles.rowActive]}>
-        <View
-          testID="amount-sign-slot"
-          style={{ width: signSlotWidth(fontScale) }}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        >
-          <Text style={[styles.sign, { color: typeColor, fontSize, opacity: hasValue ? 1 : 0 }]}>
-            {isIncome ? '+' : '−'}
-          </Text>
-        </View>
-
         <TextInput
           keyboardAppearance={scheme}
           ref={inputRef}
