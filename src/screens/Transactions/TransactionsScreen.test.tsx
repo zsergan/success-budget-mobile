@@ -179,7 +179,11 @@ describe('TransactionsScreen', () => {
       );
     });
 
-    it("opens on Home's month, type and assignment, and takes each filter off on its own", async () => {
+    const openFilters = (name: string | RegExp = /^Filters, /) => fireEvent.press(screen.getByRole('button', { name }));
+    const option = (name: string | RegExp, selected = false) => screen.getByRole('button', { name, selected });
+    const type = (name: string, selected = false) => screen.getByRole('tab', { name, selected });
+
+    it("opens on Home's month, type and assignment, counts them on Filters, and changes each on its own", async () => {
       renderTransactions({
         focus: {
           spaceId: 1,
@@ -199,22 +203,30 @@ describe('TransactionsScreen', () => {
       });
       expect(navigationRef.getCurrentRoute()?.params).toEqual({});
 
-      fireEvent.press(screen.getByLabelText('Remove the Lena filter'));
+      openFilters('Filters, 2 active');
+      expect(screen.getByText('2 filters on · changes apply at once')).toBeTruthy();
+      expect(type('Expenses', true)).toBeTruthy();
+      expect(option('Lena', true)).toBeTruthy();
+
+      fireEvent.press(option(/^All transactions/));
       await settle();
       expect(listRequests().at(-1)?.params).not.toHaveProperty('assignment');
       expect(listRequests().at(-1)?.params).toMatchObject({ transaction_type: 'expense' });
+      expect(screen.getByText('1 filter on · changes apply at once')).toBeTruthy();
 
-      fireEvent.press(screen.getByLabelText('Remove the Expenses filter'));
+      fireEvent.press(type('All'));
       await settle();
       expect(listRequests().at(-1)?.params).not.toHaveProperty('transaction_type');
+      expect(screen.getByText('Changes apply at once')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Filters, none active' })).toBeTruthy();
     });
 
     it('narrows to a person, the whole space or a former member from the Assigned to choices', async () => {
       renderTransactions(undefined);
       await settle();
 
-      fireEvent.press(screen.getByLabelText('All transactions. Change filter'));
-      expect(screen.getByText('Show transactions for one person or a shared bucket.')).toBeTruthy();
+      openFilters('Filters, none active');
+      expect(screen.getByText('Assigned to')).toBeTruthy();
       expect(screen.getByText('You')).toBeTruthy();
       expect(screen.getByText('Former members')).toBeTruthy();
       fireEvent.press(screen.getByText('Whole space'));
@@ -222,34 +234,30 @@ describe('TransactionsScreen', () => {
 
       expect(listRequests().at(-1)?.params).toMatchObject({ assignment: 'space' });
 
-      fireEvent.press(screen.getByLabelText('Whole space. Change filter'));
       fireEvent.press(screen.getByText('Mark · Former member'));
       await settle();
       expect(listRequests().at(-1)?.params).toMatchObject({ assignment: 'member:40' });
+      expect(option(/^Mark/, true)).toBeTruthy();
     });
 
-    const option = (name: string | RegExp, selected = false) => screen.getByRole('button', { name, selected });
-
-    it('applies a type, shows it chosen on the next opening, and goes back to all types', async () => {
+    it('applies a type at once, keeps the sheet open on it, and goes back to all types', async () => {
       renderTransactions(undefined);
       await settle();
 
-      fireEvent.press(screen.getByLabelText('All types. Change filter'));
-      expect(option('All types', true)).toBeTruthy();
-      fireEvent.press(option('Expenses'));
+      openFilters();
+      expect(type('All', true)).toBeTruthy();
+      fireEvent.press(type('Expenses'));
       await settle();
 
-      expect(screen.queryByRole('button', { name: 'Income' })).toBeNull();
       expect(listRequests().at(-1)?.params).toMatchObject({ transaction_type: 'expense' });
+      expect(type('Expenses', true)).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Filters, 1 active' })).toBeTruthy();
 
-      fireEvent.press(screen.getByLabelText('Expenses. Change filter'));
-      expect(option('Expenses', true)).toBeTruthy();
-      fireEvent.press(option('Income'));
+      fireEvent.press(type('Income'));
       await settle();
       expect(listRequests().at(-1)?.params).toMatchObject({ transaction_type: 'income' });
 
-      fireEvent.press(screen.getByLabelText('Income. Change filter'));
-      fireEvent.press(option('All types'));
+      fireEvent.press(type('All'));
       await settle();
       expect(listRequests().at(-1)?.params).not.toHaveProperty('transaction_type');
     });
@@ -258,12 +266,16 @@ describe('TransactionsScreen', () => {
       renderTransactions(undefined);
       await settle();
 
-      fireEvent.press(screen.getByLabelText('All transactions. Change filter'));
+      openFilters();
       fireEvent.press(option('Lena'));
       await settle();
       expect(listRequests().at(-1)?.params).toMatchObject({ assignment: 'member:31' });
 
-      fireEvent.press(screen.getByLabelText('Lena. Change filter'));
+      fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+      await settle();
+      expect(screen.queryByText('Assigned to')).toBeNull();
+
+      openFilters('Filters, 1 active');
       expect(option('Lena', true)).toBeTruthy();
       fireEvent.press(option(/^All transactions/));
       await settle();
@@ -274,25 +286,40 @@ describe('TransactionsScreen', () => {
       renderTransactions(undefined);
       await settle();
 
-      fireEvent.press(screen.getByLabelText('All types. Change filter'));
-      fireEvent.press(option('Expenses'));
+      openFilters();
+      fireEvent.press(type('Expenses'));
       await settle();
-      fireEvent.press(screen.getByLabelText('All transactions. Change filter'));
       fireEvent.press(option(/^Whole space/));
       await settle();
       expect(listRequests().at(-1)?.params).toMatchObject({ transaction_type: 'expense', assignment: 'space' });
 
-      fireEvent.press(screen.getByLabelText('Expenses. Change filter'));
-      fireEvent.press(option('All types'));
+      fireEvent.press(type('All'));
       await settle();
       expect(listRequests().at(-1)?.params).not.toHaveProperty('transaction_type');
       expect(listRequests().at(-1)?.params).toMatchObject({ assignment: 'space' });
     });
 
-    it('shows choices that change while the Assigned to sheet is open', async () => {
+    it('clears both filters from the sheet, which then offers Clear filters no more', async () => {
+      renderTransactions({
+        focus: { spaceId: 1, month: august, transactionType: TransactionType.INCOME, assignment: 'space' },
+      });
+      await settle();
+
+      openFilters('Filters, 2 active');
+      fireEvent.press(screen.getByText('Clear filters'));
+      await settle();
+
+      expect(listRequests().at(-1)?.params).not.toHaveProperty('transaction_type');
+      expect(listRequests().at(-1)?.params).not.toHaveProperty('assignment');
+      expect(type('All', true)).toBeTruthy();
+      expect(option(/^All transactions/, true)).toBeTruthy();
+      expect(screen.queryByText('Clear filters')).toBeNull();
+    });
+
+    it('shows choices that change while the sheet is open', async () => {
       const store = renderTransactions(undefined);
       await settle();
-      fireEvent.press(screen.getByLabelText('All transactions. Change filter'));
+      openFilters();
       expect(screen.queryByText('Olga')).toBeNull();
 
       mockedRequest.mockImplementation(({ url }: RequestConfig) =>
@@ -317,10 +344,7 @@ describe('TransactionsScreen', () => {
       expect(listRequests().at(-1)?.params).toMatchObject({ assignment: 'member:50' });
     });
 
-    it.each([
-      ['Type', 'Expenses. Change filter', 'Income'],
-      ['Assigned to', 'Lena. Change filter', 'You'],
-    ])('leaves the %s filter as it was when its sheet is swiped away', async (_name, chip, other) => {
+    it('leaves the filters as they were when the sheet is swiped away, and opens again', async () => {
       renderTransactions({
         focus: {
           spaceId: 1,
@@ -333,18 +357,17 @@ describe('TransactionsScreen', () => {
       await settle();
       const requests = listRequests().length;
 
-      fireEvent.press(screen.getByLabelText(chip));
-      expect(option(other)).toBeTruthy();
+      openFilters('Filters, 2 active');
+      expect(option('You')).toBeTruthy();
       fireEvent.press(screen.getByTestId('sheet-closes-itself'));
       await settle();
 
-      expect(screen.queryByRole('button', { name: other })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'You' })).toBeNull();
       expect(listRequests()).toHaveLength(requests);
-      expect(screen.getByLabelText('Expenses. Change filter')).toBeTruthy();
-      expect(screen.getByLabelText('Lena. Change filter')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Filters, 2 active' })).toBeTruthy();
 
-      fireEvent.press(screen.getByLabelText(chip));
-      expect(option(other)).toBeTruthy();
+      openFilters('Filters, 2 active');
+      expect(option('You')).toBeTruthy();
     });
 
     it('opens a record shown from elsewhere around it, unfiltered, even when the filtered list had it', async () => {
@@ -373,7 +396,7 @@ describe('TransactionsScreen', () => {
         to_date: '2026-08-31',
         around_id: 'tx-aug',
       });
-      expect(screen.queryByLabelText('Remove the Lena filter')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Filters, none active' })).toBeTruthy();
       expect(screen.getByText('Taxi')).toBeTruthy();
       expect(landings.at(-1)).toEqual({ id: 'tx-aug', viewPosition: 0.4 });
       restore();
@@ -502,14 +525,14 @@ describe('TransactionsScreen', () => {
 
     expect(list.getByText('Taxi')).toBeTruthy();
     expect(list.getByText('Income')).toBeTruthy();
-    expect(list.getByTestId('search-status')).toBeTruthy();
+    expect(list.queryByTestId('search-status')).toBeNull();
     expect(screen.getByRole('button', { name: 'Search transactions' })).toBeTruthy();
     expect(screen.getByText('History')).toBeTruthy();
     expect(list.queryByText('History')).toBeNull();
     expect(list.queryByRole('button', { name: 'Search transactions' })).toBeNull();
     expect(list.queryByLabelText(/\. Change period$/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'All types. Change filter' })).toBeTruthy();
-    expect(list.queryByRole('button', { name: 'All types. Change filter' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Filters, none active' })).toBeTruthy();
+    expect(list.queryByRole('button', { name: 'Filters, none active' })).toBeNull();
   });
 
   it('changes the period from its chip on the header and goes back to the month the same way', async () => {
@@ -890,8 +913,7 @@ describe('TransactionsScreen', () => {
       expect(params).not.toHaveProperty('q');
       expect(params).not.toHaveProperty('transaction_type');
       expect(params).not.toHaveProperty('assignment');
-      expect(screen.getByLabelText('All types. Change filter')).toBeTruthy();
-      expect(screen.getByLabelText('All transactions. Change filter')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Filters, none active' })).toBeTruthy();
       expect(screen.queryByText('Search results')).toBeNull();
     });
 
@@ -984,7 +1006,7 @@ describe('TransactionsScreen', () => {
       expect(screen.getByText('Coffee')).toBeTruthy();
     });
 
-    it('keeps one field and one status row before, through and after a whole search', async () => {
+    it('keeps one field through a whole search, and one status row while a search is sent', async () => {
       let answer: (value: unknown) => void = () => {};
       mockedRequest.mockImplementation(({ url, params }: RequestConfig) => {
         if (url !== FEED) return Promise.resolve({ data: null });
@@ -993,22 +1015,24 @@ describe('TransactionsScreen', () => {
       });
       renderTransactions(undefined);
       await settle();
-      const statusRow = screen.getByTestId('search-status');
+      expect(screen.queryByTestId('search-status')).toBeNull();
 
       const field = await openSearch();
       const isSameField = () => screen.getByPlaceholderText('Search description or category') === field;
-      expect(screen.getByTestId('search-status')).toBe(statusRow);
+      expect(screen.queryByTestId('search-status')).toBeNull();
 
       fireEvent.changeText(field, 'coffee');
       fireEvent(field, 'submitEditing');
       await settle();
       expect(screen.getByText('Searching…')).toBeTruthy();
       expect(isSameField()).toBe(true);
+      const statusRow = screen.getByTestId('search-status');
 
       await act(async () => answer({ data: feedDto([coffee]) }));
       await settle();
       expect(screen.getByText('1 match')).toBeTruthy();
       expect(isSameField()).toBe(true);
+      expect(screen.getByTestId('search-status')).toBe(statusRow);
 
       fireEvent.changeText(field, 'tea');
       fireEvent(field, 'submitEditing');
@@ -1023,12 +1047,12 @@ describe('TransactionsScreen', () => {
 
       fireEvent.press(screen.getByLabelText('Clear search'));
       await settle();
-      expect(screen.getByTestId('search-status')).toBe(statusRow);
+      expect(screen.queryByTestId('search-status')).toBeNull();
       expect(isSameField()).toBe(true);
 
       fireEvent.press(screen.getByText('Cancel'));
       await settle();
-      expect(screen.getByTestId('search-status')).toBe(statusRow);
+      expect(screen.queryByTestId('search-status')).toBeNull();
     });
 
     it('keeps the text and says the totals are unknown when a search fails, and Retry asks again', async () => {

@@ -15,12 +15,17 @@ export const ICON_SIZE = 12;
 // header never covers what it filters; a pushed header's trailing chip keeps its size.
 export type LabelScale = 'free' | 'header' | 'fixed';
 
-export const chipLabel = (layout: Layout, scale: LabelScale) => {
+export const chipLabel = (
+  layout: Layout,
+  scale: LabelScale,
+  fontSize = 12.5,
+  lineHeight: number = theme.lineHeights.caption,
+) => {
   const size = (value: number) =>
     scale === 'free' ? value : scale === 'header' ? capRole('titleMd', value, layout) : cappedSize(value, 1, layout);
 
   return {
-    fontSize: size(scaleFont(12.5, layout)),
-    lineHeight: size(scaleFont(theme.lineHeights.caption, layout)),
+    fontSize: size(scaleFont(fontSize, layout)),
+    lineHeight: size(scaleFont(lineHeight, layout)),
   };
 };

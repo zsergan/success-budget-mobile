@@ -7,22 +7,63 @@ import theme from '@shared/theme';
 
 const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
   StyleSheet.create({
+    // Transactions → History, nw-T2: title, what is on and Close; then Type and Assigned to.
     header: {
       paddingHorizontal: screenPadding(layout),
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      columnGap: scaleSpace(10, layout),
+    },
+    titleBlock: {
+      flex: 1,
+      minWidth: 0,
       paddingTop: scaleSpace(theme.spacing.sm, layout),
-      paddingBottom: scaleSpace(theme.spacing.md, layout),
-      rowGap: scaleSpace(4, layout),
+      rowGap: scaleSpace(theme.spacing.xs, layout),
     },
     title: {
       fontFamily: theme.fonts.bold,
       ...textRole('titleSm', layout),
       color: colors.text,
     },
-    description: {
+    summary: {
       fontFamily: theme.fonts.medium,
-      fontSize: scaleFont(theme.fontSizes.bodySm, layout),
-      lineHeight: scaleFont(theme.lineHeights.bodySm, layout),
+      fontSize: scaleFont(12.5, layout),
+      lineHeight: scaleFont(18, layout),
       color: colors.muted,
+    },
+    // A 44 pt target around the 32 pt circle.
+    closeButton: {
+      width: 44,
+      height: 44,
+      marginRight: -6,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    closeCircle: {
+      width: 32,
+      height: 32,
+      borderRadius: 16,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.track,
+    },
+    sectionTitle: {
+      paddingHorizontal: screenPadding(layout),
+      fontFamily: theme.fonts.bold,
+      fontSize: scaleFont(15, layout),
+      lineHeight: scaleFont(theme.lineHeights.label, layout),
+      color: colors.text,
+    },
+    typeTitle: {
+      marginTop: scaleSpace(theme.spacing.lg, layout),
+    },
+    segments: {
+      marginTop: scaleSpace(theme.spacing.sm, layout),
+      marginHorizontal: screenPadding(layout),
+    },
+    assignmentTitle: {
+      marginTop: scaleSpace(theme.spacing.xl, layout),
+      marginBottom: scaleSpace(theme.spacing.xs, layout),
     },
     section: {
       paddingHorizontal: screenPadding(layout),
@@ -61,6 +102,10 @@ const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
       fontSize: scaleFont(theme.fontSizes.label, layout),
       lineHeight: scaleFont(theme.lineHeights.label, layout),
       color: colors.text,
+    },
+    clear: {
+      marginTop: scaleSpace(theme.spacing.md, layout),
+      marginHorizontal: screenPadding(layout),
     },
     sub: {
       fontFamily: theme.fonts.medium,

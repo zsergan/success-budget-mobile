@@ -17,7 +17,7 @@ constraints that are easy to break when adding a caller.
   only when the sheet closed itself (swipe, backdrop), so the owner can
   treat that as a cancel, while a close the owner asked for is not one.
 - Keep rendering the last content while the sheet animates away
-  (`ConfirmationSheet` and History's `FilterSheet` cache it); the owner's
+  (`ConfirmationSheet` and `LimitDetailsSheet` cache it); the owner's
   value is already null by then.
 
 ## Sizing and motion
@@ -25,7 +25,7 @@ constraints that are easy to break when adding a caller.
 Pick the sizing by the shape of the content:
 
 - `dynamicSizing`: the content's root is one `BottomSheetView` or
-  `BottomSheetScrollView` holding all of it (History's `FilterSheet`, the
+  `BottomSheetScrollView` holding all of it (History's `FiltersSheet`, the
   range picker). The library measures it, waits for that before opening,
   and caps it below the top inset; a longer scroll view scrolls.
   `showHandle` adds the drag handle.

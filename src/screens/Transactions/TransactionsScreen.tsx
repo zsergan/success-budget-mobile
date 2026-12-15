@@ -20,7 +20,6 @@ import {
   useTransactionFlow,
 } from '@components';
 import { usePeriod, useConfirmation, useRefreshFailure, useSpaceRefresh, useThemedStyles } from '@hooks';
-import type { AssignmentKey } from '@api/models';
 import { useAppSelector, useSpaceArg } from '@redux/hooks';
 import { selectProfileId } from '@redux/state/profile/selectors';
 import { useGetTransactionAssigneesQuery } from '@redux/state/transaction/api';
@@ -39,10 +38,9 @@ import TransactionsEmptyState from './components/TransactionsEmptyState/Transact
 import TransactionsHeader from './components/TransactionsHeader/TransactionsHeader';
 import TransactionsList from './components/TransactionsList/TransactionsList';
 import useSearch from './hooks/useSearch';
-import FilterSheet from './components/FilterSheet/FilterSheet';
-import type { FilterSheetContent } from './components/FilterSheet/FilterSheet';
+import FiltersSheet from './components/FiltersSheet/FiltersSheet';
 import HistoryFilters from './components/HistoryFilters/HistoryFilters';
-import { assigneeOptions, TYPE_OPTIONS } from './historyFilterOptions';
+import { activeFilterCount, assigneeOptions } from './historyFilterOptions';
 import type { HistoryFilters as Filters } from './hooks/useTransactionsData';
 import useTransactionsData from './hooks/useTransactionsData';
 import { feedListProps } from './feedListProps';
@@ -51,7 +49,7 @@ import { MAX_SEARCH_LENGTH } from './search';
 import createStyles from './style';
 
 const HIGHLIGHT_MS = 2500;
-// The title row and one row of filters, 44 pt each.
+// The title row and the chip row, 44 pt each.
 const ESTIMATED_HEADER_ROWS = 88;
 
 interface Anchor {
@@ -86,7 +84,7 @@ const TransactionsScreen = () => {
   const q = search.submitted;
   // The type and assignment the list is narrowed to, as Home or the user set them; they belong to the space.
   const [filters, setFilters] = useState<Filters>({});
-  const [openFilter, setOpenFilter] = useState<'type' | 'assignment' | null>(null);
+  const [isFiltersOpen, setFiltersOpen] = useState(false);
   const selfId = useAppSelector(selectProfileId);
   const assigneesQuery = useGetTransactionAssigneesQuery(useSpaceArg());
 
@@ -205,27 +203,7 @@ const TransactionsScreen = () => {
     setRestoreId(null);
   };
 
-  const typeSheet: FilterSheetContent<TransactionType> = {
-    title: 'Type',
-    options: TYPE_OPTIONS,
-    selected: filters.transactionType,
-    onSelect: (transactionType) => {
-      changeFilters((current) => ({ ...current, transactionType }));
-      setOpenFilter(null);
-    },
-  };
   const assignmentChoices = assigneeOptions(assigneesQuery.currentData, selfId);
-  const assignmentSheet: FilterSheetContent<AssignmentKey> = {
-    title: 'Assigned to',
-    description: 'Show transactions for one person or a shared bucket.',
-    options: assignmentChoices,
-    selected: filters.assignment,
-    onSelect: (assignment) => {
-      const option = assignmentChoices.find(({ value }) => value === assignment);
-      changeFilters((current) => ({ ...current, assignment, assignmentName: assignment ? option?.label : undefined }));
-      setOpenFilter(null);
-    },
-  };
 
   // A record already listed is only scrolled to; any other opens its month around it. A list narrowed by a search or a
   // filter is not the one the reveal shows, so its rows say nothing about where the record is in the plain month.
@@ -438,13 +416,8 @@ const TransactionsScreen = () => {
             periodLabel={formatRangeLabel(range)}
             isPeriodSet={canReset}
             onOpenPeriod={handleOpenPicker}
-            filters={filters}
-            onOpenType={() => setOpenFilter('type')}
-            onOpenAssignment={() => setOpenFilter('assignment')}
-            onClearType={() => changeFilters(({ transactionType: _type, ...rest }) => rest)}
-            onClearAssignment={() =>
-              changeFilters(({ assignment: _assignment, assignmentName: _name, ...rest }) => rest)
-            }
+            filterCount={activeFilterCount(filters)}
+            onOpenFilters={() => setFiltersOpen(true)}
           />
         </GlassHeader>
       </ScreenFrame>
@@ -456,11 +429,17 @@ const TransactionsScreen = () => {
         />
       )}
 
-      <FilterSheet content={openFilter === 'type' ? typeSheet : null} onClose={() => setOpenFilter(null)} />
-      <FilterSheet
-        content={openFilter === 'assignment' ? assignmentSheet : null}
+      <FiltersSheet
+        isOpen={isFiltersOpen}
+        filters={filters}
+        assignmentOptions={assignmentChoices}
         selfId={selfId}
-        onClose={() => setOpenFilter(null)}
+        onChangeType={(transactionType) => changeFilters((current) => ({ ...current, transactionType }))}
+        onChangeAssignment={({ value: assignment, label }) =>
+          changeFilters((current) => ({ ...current, assignment, assignmentName: assignment ? label : undefined }))
+        }
+        onClear={() => changeFilters(() => ({}))}
+        onClose={() => setFiltersOpen(false)}
       />
 
       <ConfirmationSheet confirmation={deleteConfirmation} />

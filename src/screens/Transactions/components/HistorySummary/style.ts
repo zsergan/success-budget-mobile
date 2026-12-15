@@ -10,10 +10,13 @@ const TOTAL_PLACEHOLDER_HEIGHT = 17;
 // The small spinner's size: the row keeps it once the spinner is gone.
 const SEARCH_ROW_HEIGHT = 20;
 
+// With the list's 4 pt below the header rows, the first block starts 18 pt below them, as on Limits (tx-rules, Header).
+const TOP_GAP = 14;
+
 const createStyles = ({ colors }: ColorTheme, layout: Layout) =>
   StyleSheet.create({
     root: {
-      paddingTop: scaleSpace(theme.spacing.xs, layout),
+      paddingTop: scaleSpace(TOP_GAP, layout),
       rowGap: scaleSpace(theme.spacing.sm, layout),
     },
     // Half a row each would break the amounts over several lines under large text; the cards stack instead.

@@ -7,9 +7,10 @@ import Icon from '@components/Icon/Icon';
 import InverseTheme from '@components/ThemeProvider/InverseTheme';
 import useTheme from '@hooks/useTheme';
 import useThemedStyles from '@hooks/useThemedStyles';
+import type { IconType } from '@shared/types';
 import { ICON_SIZE, ROUND } from '../metrics';
 
-import createStyles, { CLEAR_RING_INSET, FILL_INSET } from './style';
+import createStyles, { CLEAR_RING_INSET, FILL_INSET, LEADING_ICON_SIZE } from './style';
 
 type Action = 'body' | 'clear';
 
@@ -22,6 +23,10 @@ interface Props {
   onClear?: () => void;
   clearAccessibilityLabel?: string;
   leading?: ReactNode;
+  // What the chip stands for when its label is a name rather than a value (History's Filters).
+  icon?: IconType;
+  // How many filters it holds; shown in a badge from 1.
+  count?: number;
   // In a glass header the default chip takes the glass tint instead of the track.
   isOnGlass?: boolean;
   // A chip that opens a menu: a text-colour ring while the menu is open (Foundation → 3 · Menu).
@@ -39,6 +44,8 @@ const FilterChip = ({
   onClear,
   clearAccessibilityLabel,
   leading,
+  icon,
+  count = 0,
   isOnGlass = false,
   isOpen,
   isFixedSize = false,
@@ -77,6 +84,8 @@ const FilterChip = ({
       >
         {leading && <View style={styles.leading}>{isActive ? <InverseTheme>{leading}</InverseTheme> : leading}</View>}
 
+        {icon && <Icon name={icon} size={LEADING_ICON_SIZE} color={fg} strokeWidth={1.9} />}
+
         <Text
           style={[
             styles.label,
@@ -88,6 +97,21 @@ const FilterChip = ({
         >
           {label}
         </Text>
+
+        {count > 0 && (
+          <View style={[styles.count, isActive && styles.countActive]} testID="filter-chip-count">
+            <Text
+              style={[
+                styles.countLabel,
+                isOnGlass && styles.countLabelGlass,
+                isFixedSize && styles.countLabelFixed,
+                isActive && styles.countLabelActive,
+              ]}
+            >
+              {count}
+            </Text>
+          </View>
+        )}
 
         {!canClear && <Icon name="chevron-down" size={ICON_SIZE} color={fg} strokeWidth={2.2} />}
       </Pressable>

@@ -49,19 +49,17 @@ const HistorySummary = ({ income, expense, isLoading, search, currencyCode }: Pr
 
   return (
     <View style={styles.root}>
-      {/* Always kept, at one height, so neither opening search nor its status shifts what is under it. */}
-      <View style={styles.searchRow} testID="search-status">
-        {search && (
-          <>
-            <View style={styles.searchLabelRow}>
-              {search.state === 'searching' && <ActivityIndicator size="small" color={colors.muted} />}
-              <Text style={styles.searchLabel}>{search.state === 'searching' ? 'Searching…' : 'Search results'}</Text>
-            </View>
+      {/* Only for a sent search, whose list replaces the history anyway; one height, so its states never shift it. */}
+      {search && (
+        <View style={styles.searchRow} testID="search-status">
+          <View style={styles.searchLabelRow}>
+            {search.state === 'searching' && <ActivityIndicator size="small" color={colors.muted} />}
+            <Text style={styles.searchLabel}>{search.state === 'searching' ? 'Searching…' : 'Search results'}</Text>
+          </View>
 
-            <Text style={styles.searchCount}>{search.state === 'found' ? matchCount(search.count) : UNKNOWN}</Text>
-          </>
-        )}
-      </View>
+          <Text style={styles.searchCount}>{search.state === 'found' ? matchCount(search.count) : UNKNOWN}</Text>
+        </View>
+      )}
 
       <View style={styles.totalsRow}>
         <View style={styles.totalCard}>

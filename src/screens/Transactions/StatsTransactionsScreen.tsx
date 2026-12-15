@@ -12,7 +12,7 @@ import {
   useTransactionDelete,
   useTransactionFlow,
 } from '@components';
-import { CONTENT_GAP } from '@components/GlassHeader/style';
+import { CONTENT_GAP, EDGE_BELOW_ROWS } from '@components/GlassHeader/style';
 import { useConfirmation, useRefreshFailure, useSpaceRefresh, useThemedStyles } from '@hooks';
 import { useAppSelector } from '@redux/hooks';
 import { selectCurrentSpaceId } from '@redux/state/space/selectors';
@@ -28,9 +28,10 @@ import useTransactionsData from './hooks/useTransactionsData';
 
 import createStyles from './style';
 
-// Under ScreenFrame, so it starts below the pinned header as last measured and scrolls under it.
+// Under ScreenFrame, so it starts below the pinned header as last measured and scrolls under it. Its first line is a
+// context, not a card, so at rest it starts past the header's fade (Stats → 6, nw-S7).
 const ClearedList = (props: ComponentProps<typeof TransactionsList>) => (
-  <TransactionsList {...props} contentTop={useScreenTopInset() + CONTENT_GAP} />
+  <TransactionsList {...props} contentTop={useScreenTopInset() + EDGE_BELOW_ROWS + CONTENT_GAP} />
 );
 
 interface Props {
